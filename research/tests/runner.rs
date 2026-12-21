@@ -188,7 +188,7 @@ fn compare_recomputes_results_and_rejects_unlike_raw_runs() {
     assert!(!compare().status.success());
     assert!(!report.exists());
     let mut changed = clean.clone();
-    changed["revision"] = "b".repeat(40).into();
+    changed["revision"] = "b".repeat(64).into();
     changed["samples"][0]["ns"] = 200.into();
     changed["samples"][1]["ns"] = 400.into();
     write(&b, &changed);

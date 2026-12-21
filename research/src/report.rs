@@ -43,7 +43,7 @@ fn read(directory: &str) -> Fallible<Run> {
         || !run
             .revision
             .as_deref()
-            .is_some_and(|s| s.len() == 40 && hex(s))
+            .is_some_and(|s| matches!(s.len(), 40 | 64) && hex(s))
         || run.fixture.len() != 64
         || !hex(&run.fixture)
         || run.samples.is_empty()
