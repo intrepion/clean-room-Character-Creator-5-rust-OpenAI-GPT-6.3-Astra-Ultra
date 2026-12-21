@@ -1,10 +1,36 @@
 import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
 import { expect, test } from '@playwright/test';
 test('fresh launch opens a live portrait and editable shape controls', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('slider', { name: 'Jaw width' })).toHaveValue('0');
   await expect(page.getByTestId('backend')).toHaveText(/WebGPU|WebGL2/);
   await expect(page.locator('canvas')).toBeVisible();
+  const manifest = await page.evaluate(async () => {
+    const url = document.querySelector<HTMLLinkElement>('link[rel=manifest]')!.href;
+    const json = await (await fetch(url)).json();
+    return [new URL(json.scope, url).href, new URL(json.start_url, url).href];
+  });
+  expect(manifest).toEqual([page.url(), page.url()]);
+  const portrait = async () => {
+    const box = (await page.locator('canvas').boundingBox())!;
+    const screenshot = await page.screenshot({
+      clip: {
+        x: Math.round(box.x + box.width / 2) - 90,
+        y: Math.round(box.y + box.height / 2) - 130,
+        width: 180,
+        height: 250,
+      },
+    });
+    const stats = await sharp(screenshot).stats();
+    return stats.channels[0].mean - stats.channels[2].mean;
+  };
+  // Skin is distinctly warmer than clay at matched framing. This also rejects blank surfaces.
+  await expect.poll(portrait).toBeGreaterThan(45);
+  await page.screenshot({ path: test.info().outputPath('portrait.png') });
+  await page.getByRole('button', { name: 'Clay material' }).click();
+  await expect.poll(portrait).toBeLessThan(30);
+  await page.screenshot({ path: test.info().outputPath('clay.png') });
 });
 
 test('edit, undo, redo, search and reset a region independently', async ({ page }) => {
@@ -124,4 +150,58 @@ test.describe('narrow touch layout', () => {
     await page.getByRole('slider', { name: 'Height (cm)' }).tap({ position: { x: 30, y: 12 } });
     await expect(page.getByRole('spinbutton', { name: 'Height (cm) value' })).not.toHaveValue('174');
   });
+});
+
+test('switching projects preserves the previous save for recovery', async ({ page }) => {
+  await page.goto('./');
+  const jaw = page.getByRole('slider', { name: 'Jaw width' });
+  await jaw.press('Home');
+  await jaw.press('End');
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible();
+  const action = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await action('Project and variations');
+  await action('New project');
+  await action('Open project');
+  await page.getByRole('button', { name: /Untitled • /, disabled: false }).click();
+  await expect(jaw).toHaveValue('100');
+  await action('Open project');
+  await action('Recover previous save as a copy');
+  await expect(jaw).toHaveValue('-100');
+});
+
+test('divergent browser tabs retain both edits', async ({ page, context }) => {
+  await page.goto('./');
+  const jaw = page.getByRole('slider', { name: 'Jaw width' });
+  await jaw.press('End');
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto('./');
+  const stale = other.getByRole('slider', { name: 'Jaw width' });
+  await expect(stale).toHaveValue('100');
+  await jaw.press('Home');
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible();
+  const conflict = other.waitForEvent('dialog');
+  const action = stale.press('ArrowLeft');
+  const dialog = await conflict;
+  expect(dialog.message()).toContain('Both copies');
+  await dialog.accept();
+  await action;
+  await expect(stale).toHaveValue('99');
+  await other.getByRole('button', { name: 'Open project' }).click();
+  await other.getByRole('button', { name: /Untitled • /, disabled: false }).click();
+  await expect(stale).toHaveValue('-100');
+});
+
+test('fixture import and Wasm replay preserve the native fingerprint', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Open project' }).click();
+  await page.locator('input[type=file]').setInputFiles('../fixtures/rowan.sitterlight');
+  await page.getByRole('button', { name: 'Open as separate copy' }).click();
+  await expect(page.getByRole('slider', { name: 'Jaw width' })).toHaveValue('-16');
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save project' }).click();
+  const file = await downloaded;
+  expect(JSON.parse(await readFile(await file.path(), 'utf8')).fingerprint).toBe(
+    '500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e',
+  );
 });
