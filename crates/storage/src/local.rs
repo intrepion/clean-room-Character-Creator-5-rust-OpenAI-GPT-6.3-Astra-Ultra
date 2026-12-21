@@ -63,6 +63,9 @@ pub fn save(path: &Path, project: &Project, expected: Option<&str>) -> Result<()
             .map_err(|e| format!("Cannot lock project: {e}"))?;
         let mut original: Document = serde_json::from_slice(&read(path)?)
             .map_err(|_| "Save a new copy to preserve the original")?;
+        if original.format != 2 {
+            return Err("Save a separate copy to preserve the older format".into());
+        }
         if original.predecessor_of.is_some() || path.is_symlink() {
             return Err("Save recovery copies and symbolic links to a new path".into());
         }
