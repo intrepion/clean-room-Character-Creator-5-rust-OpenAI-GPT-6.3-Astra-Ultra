@@ -3,6 +3,7 @@ use glam::{Mat4, Vec4, vec4};
 
 #[derive(Clone, Copy, Debug)]
 pub struct View {
+    pub preview: Preview,
     pub yaw: f32,
     pub pitch: f32,
     pub zoom: f32,
@@ -15,6 +16,7 @@ pub struct View {
 impl Default for View {
     fn default() -> Self {
         Self {
+            preview: Preview::Rest,
             yaw: 0.,
             pitch: 0.,
             zoom: 1.,
@@ -72,7 +74,7 @@ pub fn pick(c: &Character, view: &View, x: f32, y: f32, aspect: f32) -> Option<&
     let ray = |depth| inverse.project_point3(vec3(x * 2. - 1., 1. - y * 2., depth)) / scale;
     let origin = ray(0.);
     let dir = (ray(1.) - origin).normalize();
-    let mesh = model(c);
+    let mesh = posed(c, view.preview);
     let mut near = f32::INFINITY;
     let mut material = SKIN;
     for face in mesh.indices.as_chunks::<3>().0 {

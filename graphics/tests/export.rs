@@ -11,3 +11,21 @@ fn portable_file_includes_its_own_maps_and_geometry() {
     assert!(doc["images"][0]["bufferView"].is_number());
     assert!(doc["meshes"][0]["primitives"][0]["attributes"]["COLOR_0"].is_number());
 }
+
+#[test]
+fn rigged_delivery_keeps_a_skin_and_expression_shapes() {
+    let bytes = graphics::rigged_glb(&engine::Character::default());
+    let length = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+    let scene: serde_json::Value = serde_json::from_slice(&bytes[20..20 + length]).unwrap();
+    assert_eq!(scene["nodes"][0]["skin"], 0);
+    assert_eq!(scene["skins"][0]["joints"].as_array().unwrap().len(), 17);
+    assert_eq!(
+        scene["meshes"][0]["extras"]["targetNames"],
+        serde_json::json!(["Blink", "Smile"])
+    );
+    for part in scene["meshes"][0]["primitives"].as_array().unwrap() {
+        assert!(part["attributes"]["JOINTS_0"].is_number());
+        assert!(part["attributes"]["WEIGHTS_0"].is_number());
+        assert_eq!(part["targets"].as_array().unwrap().len(), 2);
+    }
+}

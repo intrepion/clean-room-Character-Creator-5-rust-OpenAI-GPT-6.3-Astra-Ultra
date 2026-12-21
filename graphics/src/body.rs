@@ -33,6 +33,9 @@ fn loft(mesh: &mut Mesh, rows: &[[f32; 4]], x: impl Fn(f32) -> f32, material: f3
 }
 
 pub fn model(c: &Character) -> Mesh {
+    posed(c, Preview::Rest)
+}
+pub fn posed(c: &Character, preview: Preview) -> Mesh {
     let mut mesh = Mesh::default();
     let shirt = palette(c, "outfit");
     let waist = value(c, "waist") * 34.;
@@ -99,6 +102,7 @@ pub fn model(c: &Character) -> Mesh {
         FABRIC,
         fabric,
     );
+    mesh.legs.start = mesh.vertices.len();
     for side in [-1., 1.] {
         let offset = |y: f32| side * (88. + (y / 860.).min(1.) * (hips * 0.5 - 12.));
         loft(
@@ -131,11 +135,19 @@ pub fn model(c: &Character) -> Mesh {
             rgb(36., 34., 34.),
         );
     }
+    mesh.legs.end = mesh.vertices.len();
+    mesh.arms.start = mesh.vertices.len();
     arms(&mut mesh, c, shirt, 1.);
     arms(&mut mesh, c, shirt, -1.);
+    mesh.arms.end = mesh.vertices.len();
     collar(&mut mesh, c, shirt);
-    head::build(&mut mesh, c);
+    mesh.head = mesh.vertices.len();
+    head::build(&mut mesh, c, preview);
     mesh.finish(value(c, "height"));
+    if matches!(preview, Preview::OpenArms | Preview::Greeting) {
+        rig::Armature::new(c).deform(&mut mesh, preview);
+        mesh.recalculate_normals();
+    }
     mesh
 }
 
