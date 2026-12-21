@@ -77,3 +77,9 @@ After checking a profile and a front portrait in the same light, we reshaped the
 The shape tests measure ear depth and the recessed canal on both sides. They check the hairline against the shaved version of the same face, distinguish the crop from the bob at the nape and check the jacket fastener at three sizes. The head and body modules now exercise all measured runtime lines and branches. Other graphics code has separate lower measured floors. This remains a stylized figure. Check the ears, hairline and collar in profile before using an export.
 
 The earlier performance comparison concerns the optimization at the revisions stated there. Artistic changes intentionally affect the mesh and rendered pixels. Re-establish timing baselines with matching inputs and outputs for future optimization work.
+
+## Verify the variation in the saved project
+
+In the [Linux X11 run for b1ddb53](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-GPT-6.3-Astra-Ultra/actions/runs/50885722857/job/157068698961), a debug session changed the original character after the scripted input missed New variation. Compare still showed the previous appearance and the screenshot check passed. The packaged release in the same job recorded the intended second character.
+
+The window check now captures the naming dialog and requires the six saved commands in order. These are a jaw edit, Undo, Redo, creation of Aspen, a new jaw edit and a skin edit. The expected final fingerprint is `3fa9554a3a6ad146359baba12a706cf8b72b5b4823ceaa3b596c31fa532a326f`. The replay must reproduce it. When a check fails, inspect the first different command alongside the screenshots before assuming a renderer or replay fault.

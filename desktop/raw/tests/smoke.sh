@@ -53,7 +53,10 @@ xdotool key ctrl+e
 enter Rowan
 test -s Rowan.glb
 xdotool key f
-xdotool mousemove --window "$win" 1195 750 click 1
+# Allow the portrait and pointer position to reach winit before pressing.
+# Record the modal so a missed or misdirected click is visible in CI evidence.
+xdotool mousemove --window "$win" 1195 750 sleep 0.4 click 1
+capture variation-dialog
 enter Aspen
 xdotool mousemove --window "$win" 1004 285 click 1
 xdotool mousemove --window "$win" 40 250 click 1
@@ -69,7 +72,17 @@ cp Rowan.sitterlight "$out/Rowan.sitterlight"
 python3 - "$out" <<'PY'
 import json, pathlib, sys
 out=pathlib.Path(sys.argv[1])
-p=json.loads(pathlib.Path('Rowan.sitterlight').read_bytes())
+p=json.loads((out/'Rowan.sitterlight').read_bytes())
+commands = [step['command'] for step in p['recording']['steps']]
+assert commands == [
+    {'op': 'edit', 'id': 'jaw', 'value': 79},
+    {'op': 'undo'},
+    {'op': 'redo'},
+    {'op': 'fork', 'name': 'Aspen'},
+    {'op': 'edit', 'id': 'jaw', 'value': -87},
+    {'op': 'edit', 'id': 'skin', 'value': 76},
+], f"Expected a separate Aspen variation before further edits, got {commands}"
+assert p['fingerprint'] == '3fa9554a3a6ad146359baba12a706cf8b72b5b4823ceaa3b596c31fa532a326f'
 assert p['fingerprint'] in (out/'replay.txt').read_text()
 assert pathlib.Path('Rowan.glb').read_bytes()[:4] == b'glTF'
 import subprocess, shutil
