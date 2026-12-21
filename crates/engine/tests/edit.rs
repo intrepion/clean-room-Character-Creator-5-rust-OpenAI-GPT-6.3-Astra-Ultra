@@ -41,6 +41,8 @@ fn an_edit_changes_one_parameter_and_its_fingerprint() {
 #[test]
 fn undo_redo_track_changes_but_skip_noops_and_invalid_edits() {
     let mut p = Project::default();
+    assert!(!p.can_undo());
+    assert!(!p.can_redo());
     assert!(!p.undo());
     assert!(!p.redo());
     p.edit("jaw", 10).unwrap();
@@ -83,6 +85,7 @@ fn resetting_a_region_is_one_reversible_change_without_losing_other_edits() {
 #[test]
 fn changes_to_a_named_variation_have_independent_history() {
     let mut p = Project::default();
+    assert_eq!(p.active(), 0);
     p.rename("Rowan").unwrap();
     p.edit("hips", 30).unwrap();
     p.fork("Rowan – second").unwrap();
@@ -152,7 +155,10 @@ fn checkpoint_compaction_preserves_the_last_sixty_four_changes() {
         );
     }
     assert!(!restored.undo());
-    while restored.redo() {}
+    for _ in 0..64 {
+        assert!(restored.redo());
+    }
+    assert!(!restored.redo());
     assert_eq!(restored.fingerprint(), p.fingerprint());
 }
 
@@ -164,4 +170,15 @@ fn invalid_history_commands_and_reselecting_the_active_variation_are_atomic() {
     assert!(p.apply(&Command::Redo {}).is_err());
     p.select(0).unwrap();
     assert_eq!(p, Project::default());
+}
+
+#[test]
+fn choices_stay_inside_the_bundled_catalog() {
+    let mut p = Project::default();
+    p.rename(&"å".repeat(32)).unwrap();
+    for (id, last) in [("iris", 5), ("hair", 2), ("hair_color", 5), ("outfit", 5)] {
+        assert!(p.edit(id, -1).is_err());
+        p.edit(id, last).unwrap();
+        assert!(p.edit(id, last + 1).is_err());
+    }
 }

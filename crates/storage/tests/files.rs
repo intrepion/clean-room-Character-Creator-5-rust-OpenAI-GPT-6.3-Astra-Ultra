@@ -137,3 +137,28 @@ fn rotating_backups_preserve_foreign_projects_and_recover_interrupted_replacemen
     assert_eq!(std::fs::read(&backup).unwrap(), historic);
     assert_eq!(load(&path).unwrap(), final_version);
 }
+
+#[test]
+fn the_document_size_limit_applies_to_the_whole_file_including_valid_padding() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("padded");
+    let p = Project::default();
+    let mut bytes = storage::encode(&p).unwrap();
+    bytes.resize(2_097_152, b' ');
+    std::fs::write(&path, &bytes).unwrap();
+    assert_eq!(load(&path).unwrap(), p);
+    bytes.push(b' ');
+    std::fs::write(&path, &bytes).unwrap();
+    assert!(load(&path).is_err());
+    assert!(storage::decode(&bytes).is_err());
+}
+
+#[test]
+fn failures_explain_why_the_requested_write_was_refused() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("existing");
+    let p = Project::default();
+    save(&path, &p, None).unwrap();
+    let reason = save(&path, &p, None).unwrap_err();
+    assert!(reason.len() > 8, "{reason}");
+}

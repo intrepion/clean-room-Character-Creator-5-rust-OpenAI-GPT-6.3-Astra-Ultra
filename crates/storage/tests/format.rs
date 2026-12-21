@@ -97,7 +97,19 @@ fn rejects_malformed_snapshots_even_when_no_later_command_uses_them() {
     ] {
         let mut changed = base.clone();
         *changed.pointer_mut(pointer).unwrap() = value;
-        assert!(decode(changed.to_string().as_bytes()).is_err(), "{pointer}");
+        let failure = decode(changed.to_string().as_bytes()).unwrap_err();
+        let expected = match pointer {
+            "/recording/checkpoint" => "Mismatch at checkpoint 0",
+            "/recording/initial/variations/0/name" => "Use a name",
+            "/recording/initial/variations/0/future" => "Invalid variation history",
+            "/recording/initial/variations"
+                if changed.pointer(pointer).unwrap().as_array().unwrap().len() == 2 =>
+            {
+                "Invalid variation history"
+            }
+            _ => "Invalid recording size",
+        };
+        assert!(failure.contains(expected), "{pointer}: {failure}");
     }
     for old in [
         json!({"format":2,"name":"Invalid","edits":[]}),
@@ -105,4 +117,26 @@ fn rejects_malformed_snapshots_even_when_no_later_command_uses_them() {
     ] {
         assert!(decode(old.to_string().as_bytes()).is_err());
     }
+}
+
+#[test]
+fn the_compacted_snapshot_restores_all_sixteen_variations_at_the_log_boundary() {
+    let mut project = Project::default();
+    for i in 1..16 {
+        project.fork(&format!("Variation {i}")).unwrap();
+    }
+    for i in 15..512 {
+        project.select(i % 2).unwrap();
+    }
+    let bytes = encode(&project).unwrap();
+    let doc: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(doc["recording"]["steps"], serde_json::json!([]));
+    assert_eq!(decode(&bytes).unwrap(), project);
+}
+
+#[test]
+fn the_last_legacy_edit_is_applied_at_the_limit() {
+    let bytes =
+        serde_json::json!({"format":0,"name":"Limit","edits":vec![("hair",1);256]}).to_string();
+    assert_eq!(decode(bytes.as_bytes()).unwrap().character().get("hair"), 1);
 }
