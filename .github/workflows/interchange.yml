@@ -1,0 +1,42 @@
+name: Interchange
+on:
+  pull_request:
+    paths: ['crates/**', 'graphics/**', 'scripts/interchange/**', 'Cargo.*', 'rust-toolchain.toml', '.github/workflows/interchange.yml']
+  push:
+    branches: [main]
+    paths: ['crates/**', 'graphics/**', 'scripts/interchange/**', 'Cargo.*', 'rust-toolchain.toml', '.github/workflows/interchange.yml']
+permissions:
+  contents: read
+jobs:
+  standalone-glb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+      - run: npm ci --prefix scripts/interchange --ignore-scripts
+      - name: Install verified Blender release in runner temporary storage
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive=blender-5.3.1-linux-x64.tar.xz
+          curl --retry 3 --fail --location "https://download.blender.org/release/Blender5.3/$archive" -o "$archive"
+          echo "32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe  $archive" | sha256sum -c
+          tar -xf "$archive"
+          echo "$RUNNER_TEMP/blender-5.3.1-linux-x64" >> "$GITHUB_PATH"
+      - name: Export two independent studies
+        run: |
+          mkdir -p "$RUNNER_TEMP/one" "$RUNNER_TEMP/two"
+          cargo run --manifest-path graphics/Cargo.toml --locked --example inspect -- "$RUNNER_TEMP/one/figure.glb" height=191 jaw=-20 asymmetry=75
+          cargo run --manifest-path graphics/Cargo.toml --locked --example inspect -- "$RUNNER_TEMP/two/figure.glb" height=158 hair=2 skin=85 waist=33
+      - name: Independently validate geometry, scale and embedded materials
+        run: |
+          check_model() {
+            node scripts/interchange/check.mjs "$1"
+            blender --background --factory-startup --offline-mode --python-exit-code 1 --python scripts/interchange/blender.py -- "$1" "$2"
+          }
+          check_model "$RUNNER_TEMP/one/figure.glb" 1.91
+          check_model "$RUNNER_TEMP/two/figure.glb" 1.58

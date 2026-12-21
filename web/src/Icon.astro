@@ -1,0 +1,10 @@
+---
+import { glyphs } from './icons';
+interface Props {
+  name: keyof typeof glyphs;
+}
+---
+
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+  <path d={glyphs[Astro.props.name]} />
+</svg>

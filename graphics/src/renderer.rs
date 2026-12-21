@@ -1,0 +1,373 @@
+use super::*;
+use wgpu as gpu;
+
+pub struct Studio {
+    pub device: gpu::Device,
+    pub queue: gpu::Queue,
+    pub format: gpu::TextureFormat,
+    surface: gpu::Surface<'static>,
+    config: gpu::SurfaceConfiguration,
+    scene: Scene,
+}
+
+async fn connect(
+    instance: &gpu::Instance,
+    surface: Option<&gpu::Surface<'_>>,
+) -> Result<(gpu::Adapter, gpu::Device, gpu::Queue), String> {
+    let adapter = instance
+        .request_adapter(&gpu::RequestAdapterOptions {
+            compatible_surface: surface,
+            ..Default::default()
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+    let (device, queue) = adapter
+        .request_device(&gpu::DeviceDescriptor {
+            required_limits: gpu::Limits::downlevel_webgl2_defaults()
+                .using_resolution(adapter.limits()),
+            ..Default::default()
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok((adapter, device, queue))
+}
+
+impl Studio {
+    pub async fn new(
+        instance: gpu::Instance,
+        surface: gpu::Surface<'static>,
+        w: u32,
+        h: u32,
+    ) -> Result<Self, String> {
+        let (a, device, queue) = connect(&instance, Some(&surface)).await?;
+        let config = surface
+            .get_default_config(&a, w.max(1), h.max(1))
+            .ok_or("Unsupported surface")?;
+        let format = config.format;
+        surface.configure(&device, &config);
+        let scene = Scene::new(&device, format, config.width, config.height);
+        Ok(Self {
+            device,
+            queue,
+            format,
+            surface,
+            config,
+            scene,
+        })
+    }
+    pub fn resize(&mut self, w: u32, h: u32) {
+        if w == 0 || h == 0 || (self.config.width, self.config.height) == (w, h) {
+            return;
+        }
+        self.config.width = w;
+        self.config.height = h;
+        self.surface.configure(&self.device, &self.config);
+        self.scene.depth = depth(&self.device, w, h);
+    }
+    pub fn render(&mut self, c: &Character, v: &View) -> Result<(), String> {
+        self.render_with(
+            c,
+            v,
+            [0, 0, self.config.width, self.config.height],
+            |_, _| {},
+        )
+    }
+    pub fn render_with(
+        &mut self,
+        c: &Character,
+        v: &View,
+        rect: [u32; 4],
+        overlay: impl FnOnce(&mut gpu::CommandEncoder, &gpu::TextureView),
+    ) -> Result<(), String> {
+        use gpu::CurrentSurfaceTexture as Frame;
+        if rect[2] == 0
+            || rect[3] == 0
+            || rect[0].saturating_add(rect[2]) > self.config.width
+            || rect[1].saturating_add(rect[3]) > self.config.height
+        {
+            return Err("Invalid viewport".into());
+        }
+        let mut frame = self.surface.get_current_texture();
+        if matches!(frame, Frame::Outdated | Frame::Lost) {
+            self.surface.configure(&self.device, &self.config);
+            frame = self.surface.get_current_texture();
+        }
+        let frame = match frame {
+            Frame::Success(f) | Frame::Suboptimal(f) => f,
+            Frame::Timeout | Frame::Occluded => return Ok(()),
+            _ => return Err("Surface lost. Reopen the viewport.".into()),
+        };
+        let target = frame.texture.create_view(&Default::default());
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        self.scene.draw(
+            (&self.device, &self.queue),
+            (&mut encoder, &target),
+            c,
+            v,
+            rect,
+        );
+        overlay(&mut encoder, &target);
+        self.queue.submit([encoder.finish()]);
+        self.queue.present(frame);
+        Ok(())
+    }
+}
+
+fn depth(device: &gpu::Device, w: u32, h: u32) -> gpu::TextureView {
+    texture(
+        device,
+        w,
+        h,
+        gpu::TextureFormat::Depth24Plus,
+        gpu::TextureUsages::RENDER_ATTACHMENT,
+    )
+    .create_view(&Default::default())
+}
+
+fn texture(
+    device: &gpu::Device,
+    w: u32,
+    h: u32,
+    format: gpu::TextureFormat,
+    usage: gpu::TextureUsages,
+) -> gpu::Texture {
+    device.create_texture(&gpu::TextureDescriptor {
+        label: None,
+        size: gpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: gpu::TextureDimension::D2,
+        format,
+        usage,
+        texture_binding_view_dimension: None,
+        view_formats: &[],
+    })
+}
+
+struct Geometry {
+    character: Character,
+    vertices: gpu::Buffer,
+    indices: gpu::Buffer,
+    count: u32,
+}
+struct Scene {
+    pipeline: gpu::RenderPipeline,
+    uniforms: gpu::Buffer,
+    bind: gpu::BindGroup,
+    depth: gpu::TextureView,
+    geo: Option<Geometry>,
+    srgb: bool,
+}
+impl Scene {
+    fn new(device: &gpu::Device, format: gpu::TextureFormat, w: u32, h: u32) -> Self {
+        let shader = device.create_shader_module(gpu::include_wgsl!("studio.wgsl"));
+        let pipeline=device.create_render_pipeline(&gpu::RenderPipelineDescriptor{
+            label:Some("Portrait"),layout:None,
+            vertex:gpu::VertexState{
+                module:&shader,entry_point:Some("vertex"),compilation_options:Default::default(),
+                buffers:&[Some(gpu::VertexBufferLayout{
+                    array_stride:size_of::<Vertex>() as u64,step_mode:gpu::VertexStepMode::Vertex,
+                    attributes:&gpu::vertex_attr_array![0=>Float32x3,1=>Float32x3,2=>Float32x3,3=>Float32],
+                })]
+            },
+            primitive:Default::default(),
+            depth_stencil:Some(gpu::DepthStencilState{
+                format:gpu::TextureFormat::Depth24Plus,depth_write_enabled:Some(true),depth_compare:Some(gpu::CompareFunction::LessEqual),
+                stencil:Default::default(),bias:Default::default(),
+            }),
+            multisample:Default::default(),
+            fragment:Some(gpu::FragmentState{
+                module:&shader,entry_point:Some("fragment"),compilation_options:Default::default(),
+                targets:&[Some(format.into())],
+            }),
+            multiview_mask:None,cache:None,
+        });
+        let uniforms = device.create_buffer(&gpu::BufferDescriptor {
+            label: None,
+            size: 112,
+            mapped_at_creation: false,
+            usage: gpu::BufferUsages::COPY_DST | gpu::BufferUsages::UNIFORM,
+        });
+        let bind = device.create_bind_group(&gpu::BindGroupDescriptor {
+            label: None,
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &[gpu::BindGroupEntry {
+                binding: 0,
+                resource: uniforms.as_entire_binding(),
+            }],
+        });
+        Self {
+            pipeline,
+            uniforms,
+            bind,
+            depth: depth(device, w, h),
+            geo: None,
+            srgb: matches!(
+                format,
+                gpu::TextureFormat::Bgra8UnormSrgb | gpu::TextureFormat::Rgba8UnormSrgb
+            ),
+        }
+    }
+    fn draw(
+        &mut self,
+        (device, queue): (&gpu::Device, &gpu::Queue),
+        (encoder, target): (&mut gpu::CommandEncoder, &gpu::TextureView),
+        c: &Character,
+        v: &View,
+        rect: [u32; 4],
+    ) {
+        let [x, y, w, h] = rect.map(|n| n as f32);
+        let (camera, eye) = v.camera(value(c, "height"), w / h);
+        let mut data = [0.; 28];
+        data[..16].copy_from_slice(&camera.to_cols_array());
+        data[16..19].copy_from_slice(&eye.to_array());
+        data[19] = v.light as f32;
+        data[20] = if v.clay { 1. } else { 0. };
+        data[21] = if self.srgb { 1. } else { 0. };
+        data[22] = value(c, "roughness");
+        data[23] = w / h;
+        data[24..].copy_from_slice(&[x, y, w, h]);
+        queue.write_buffer(&self.uniforms, 0, bytemuck::cast_slice(&data));
+        if self.geo.as_ref().is_none_or(|g| g.character != *c) {
+            let mut mesh = model(c);
+            let base = mesh.vertices.len() as u32;
+            for p in [[-1., -1., 1.], [3., -1., 1.], [-1., 3., 1.]] {
+                mesh.vertices.push(Vertex {
+                    position: p,
+                    normal: [0., 0., 1.],
+                    color: [0.; 3],
+                    material: -1.,
+                });
+            }
+            mesh.indices.extend([base, base + 1, base + 2]);
+            let vertices = bytemuck::cast_slice::<_, u8>(&mesh.vertices);
+            let indices = bytemuck::cast_slice::<_, u8>(&mesh.indices);
+            let count = mesh.indices.len() as u32;
+            let buffer = |usage, size| {
+                device.create_buffer(&gpu::BufferDescriptor {
+                    label: None,
+                    size,
+                    usage: gpu::BufferUsages::COPY_DST | usage,
+                    mapped_at_creation: false,
+                })
+            };
+            if let Some(old) = &mut self.geo
+                && old.vertices.size() == vertices.len() as u64
+                && old.count == count
+            {
+                queue.write_buffer(&old.vertices, 0, vertices);
+                // Only a change of hairstyle can currently alter the topology.
+                if old.character.get("hair") != c.get("hair") {
+                    queue.write_buffer(&old.indices, 0, indices);
+                }
+                old.character = c.clone();
+            } else {
+                let geo = Geometry {
+                    character: c.clone(),
+                    vertices: buffer(gpu::BufferUsages::VERTEX, vertices.len() as u64),
+                    indices: buffer(gpu::BufferUsages::INDEX, indices.len() as u64),
+                    count,
+                };
+                queue.write_buffer(&geo.vertices, 0, vertices);
+                queue.write_buffer(&geo.indices, 0, indices);
+                self.geo = Some(geo);
+            }
+        }
+        let geo = self.geo.as_ref().unwrap();
+        let mut pass = encoder.begin_render_pass(&gpu::RenderPassDescriptor {
+            color_attachments: &[Some(gpu::RenderPassColorAttachment {
+                view: target,
+                resolve_target: None,
+                depth_slice: None,
+                ops: gpu::Operations {
+                    load: gpu::LoadOp::Clear(gpu::Color::BLACK),
+                    store: gpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: Some(gpu::RenderPassDepthStencilAttachment {
+                view: &self.depth,
+                depth_ops: Some(gpu::Operations {
+                    load: gpu::LoadOp::Clear(1.),
+                    store: gpu::StoreOp::Discard,
+                }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        });
+        pass.set_viewport(x, y, w, h, 0., 1.);
+        pass.set_pipeline(&self.pipeline);
+        pass.set_bind_group(0, &self.bind, &[]);
+        pass.set_vertex_buffer(0, geo.vertices.slice(..));
+        pass.set_index_buffer(geo.indices.slice(..), gpu::IndexFormat::Uint32);
+        pass.draw_indexed(0..geo.count, 0, 0..1);
+    }
+}
+
+/// Offscreen acceptance evidence. Interactive presentation never reads pixels back.
+#[cfg(not(target_arch = "wasm32"))]
+pub async fn snapshot(c: &Character, v: &View, w: u32, h: u32) -> Result<Vec<u8>, String> {
+    if !(1..=4096).contains(&w) || !(1..=4096).contains(&h) {
+        return Err("Invalid image size".into());
+    }
+    let instance = gpu::Instance::default();
+    let (_, device, queue) = connect(&instance, None).await?;
+    let format = gpu::TextureFormat::Rgba8UnormSrgb;
+    let image = texture(
+        &device,
+        w,
+        h,
+        format,
+        gpu::TextureUsages::RENDER_ATTACHMENT | gpu::TextureUsages::COPY_SRC,
+    );
+    let target = image.create_view(&Default::default());
+    let mut scene = Scene::new(&device, format, w, h);
+    let mut encoder = device.create_command_encoder(&Default::default());
+    scene.draw(
+        (&device, &queue),
+        (&mut encoder, &target),
+        c,
+        v,
+        [0, 0, w, h],
+    );
+    let stride = (w * 4).next_multiple_of(256);
+    let buffer = device.create_buffer(&gpu::BufferDescriptor {
+        label: None,
+        size: u64::from(stride * h),
+        usage: gpu::BufferUsages::COPY_DST | gpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    encoder.copy_texture_to_buffer(
+        image.as_image_copy(),
+        gpu::TexelCopyBufferInfo {
+            buffer: &buffer,
+            layout: gpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(stride),
+                rows_per_image: None,
+            },
+        },
+        image.size(),
+    );
+    queue.submit([encoder.finish()]);
+    let slice = buffer.slice(..);
+    let (tx, rx) = std::sync::mpsc::channel();
+    slice.map_async(gpu::MapMode::Read, move |e| {
+        let _ = tx.send(e);
+    });
+    device
+        .poll(gpu::PollType::wait_indefinitely())
+        .map_err(|e| e.to_string())?;
+    rx.recv()
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    let view = slice.get_mapped_range().map_err(|e| e.to_string())?;
+    Ok(view
+        .chunks_exact(stride as usize)
+        .flat_map(|line| &line[..w as usize * 4])
+        .copied()
+        .collect())
+}

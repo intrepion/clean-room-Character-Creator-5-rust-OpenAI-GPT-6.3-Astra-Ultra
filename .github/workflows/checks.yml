@@ -1,0 +1,71 @@
+name: Core checks
+
+on:
+  pull_request:
+    paths:
+      - "crates/**"
+      - "research/**"
+      - "fixtures/**"
+      - "Cargo.*"
+      - "rust-toolchain.toml"
+      - "scripts/*coverage*"
+      - "scripts/core-floors.json"
+      - ".github/workflows/checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "crates/**"
+      - "research/**"
+      - "fixtures/**"
+      - "Cargo.*"
+      - "rust-toolchain.toml"
+      - "scripts/*coverage*"
+      - "scripts/core-floors.json"
+      - ".github/workflows/checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Shorten MSVC build paths
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '"CARGO_TARGET_DIR=$env:RUNNER_TEMP\sitterlight" >> $env:GITHUB_ENV'
+      - run: rustup show active-toolchain
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: cargo run --locked -p headless -- replay fixtures/rowan.sitterlight
+      - name: Compile the browser domain and document codec
+        run: cargo build --locked --target wasm32-unknown-unknown -p engine -p storage
+      - name: Test benchmark harness when available
+        if: hashFiles('research/Cargo.toml') != ''
+        run: cargo test --locked --manifest-path research/Cargo.toml --workspace
+
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install nightly-2026-12-18 --profile minimal --component llvm-tools-preview
+      - run: cargo install --locked --version 0.9.4 cargo-llvm-cov --root target/tools
+      - run: bash scripts/coverage.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: core-coverage
+          path: target/reports/core.json
+          if-no-files-found: error

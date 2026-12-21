@@ -1,0 +1,7 @@
+src/bindings/
+dist/
+target/
+test-results/
+.astro/
+playwright-report/
+package-lock.json
