@@ -100,7 +100,25 @@ pub fn request(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
                 .iter()
                 .map(|c| (c.id, project.character().get(c.id)))
                 .collect::<std::collections::BTreeMap<_, _>>();
+            let options = CONTROLS
+                .iter()
+                .filter_map(|control| {
+                    let labels: &[&str] = match control.id {
+                        "hair" => &["Swept", "Crop", "Shaved", "Bob", "Coils"],
+                        "iris" => &["Hazel", "Ocean", "Jade", "Umber", "Slate", "Amber"],
+                        "hair_color" => {
+                            &["Espresso", "Chestnut", "Honey", "Copper", "Ash", "Silver"]
+                        }
+                        "outfit" => &["Teal", "Clay", "Midnight", "Linen", "Wine", "Moss"],
+                        "garment" => &["Rib", "Crew", "Jacket"],
+                        _ => return None,
+                    };
+                    let count = control.max as usize + 1;
+                    Some((control.id, labels.get(..count)?))
+                })
+                .collect::<std::collections::BTreeMap<_, _>>();
             Ok(json!({
+                "options": options,
                 "controls":CONTROLS,"values":values,
                 "fingerprint":project.fingerprint(),"name":project.name(),
                 "canUndo":project.can_undo(),"canRedo":project.can_redo(),

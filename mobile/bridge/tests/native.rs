@@ -97,3 +97,16 @@ fn a_stale_host_must_choose_a_separate_destination() {
     );
     assert_eq!(storage::load(&path).unwrap().character().get("jaw"), 32);
 }
+
+#[test]
+fn optional_style_names_are_in_control_order() {
+    let info: Value =
+        serde_json::from_slice(&request(ROWAN, br#"{"op":"view"}"#).unwrap()).unwrap();
+    for control in &info["controls"].as_array().unwrap()[..] {
+        let id = control["id"].as_str().unwrap();
+        if let Some(options) = info["options"][id].as_array() {
+            assert_eq!(options.len(), control["max"].as_u64().unwrap() as usize + 1);
+        }
+    }
+    assert_eq!(info["options"]["iris"][3], "Umber");
+}
