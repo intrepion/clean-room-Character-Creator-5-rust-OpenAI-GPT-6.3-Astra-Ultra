@@ -7,9 +7,10 @@ cleanup() {
     local result=$?
     set +e
     if [[ "$result" != 0 && "${GITHUB_ACTIONS:-}" == true ]]; then
+        if [[ -n "${container:-}" ]]; then cat "$container/Documents/stage.txt"; fi
         xcrun simctl io "$id" screenshot target/simulator.png
         xcrun simctl spawn "$id" log show --style compact --last 3m \
-          --predicate 'process == "Sitterlight" OR eventMessage CONTAINS[c] "studio.sitterlight"' | tail -80
+          --predicate 'process == "Sitterlight"' | tail -100
         for report in "$HOME"/Library/Logs/DiagnosticReports/Sitterlight-*.ips; do
             if [[ -f "$report" ]]; then
                 grep -Ei '"(exception|termination|reason|asi)"' "$report" | cut -c1-600 | head -12
@@ -37,6 +38,7 @@ if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
 fi
 echo "Launching and checking local save"
 export SIMCTL_CHILD_SITTERLIGHT_PROBE=1
+export SIMCTL_CHILD_RUST_BACKTRACE=1
 launch="$(xcrun simctl launch "$id" studio.sitterlight)"
 echo "$launch"
 pid="${launch##* }"
