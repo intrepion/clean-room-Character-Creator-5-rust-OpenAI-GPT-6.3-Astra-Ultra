@@ -127,3 +127,25 @@ pub use renderer::Studio;
 #[cfg(not(target_arch = "wasm32"))]
 pub use renderer::snapshot;
 pub use view::{View, pick};
+
+impl Preview {
+    pub const ALL: [Self; 5] = [
+        Self::Rest,
+        Self::Blink,
+        Self::Smile,
+        Self::OpenArms,
+        Self::Greeting,
+    ];
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Rest => "Rest",
+            Self::Blink => "Blink",
+            Self::Smile => "Smile",
+            Self::OpenArms => "Open arms",
+            Self::Greeting => "Reach",
+        }
+    }
+    pub const fn full_length(self) -> bool {
+        matches!(self, Self::OpenArms | Self::Greeting)
+    }
+}

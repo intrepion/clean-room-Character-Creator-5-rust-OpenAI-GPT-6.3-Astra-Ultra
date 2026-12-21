@@ -38,6 +38,14 @@ export function bindFiles(
       status('Download failed. ' + e, true);
     }
   };
+  button('rigged').onclick = () => {
+    try {
+      download(current().name() + '-rig.glb', current().rigged(), 'model/gltf-binary');
+      projects.close();
+    } catch (e) {
+      el('name-error').textContent = 'Rigged export failed. ' + e;
+    }
+  };
   button('export').onclick = () => {
     try {
       download(current().name() + '.glb', current().export(), 'model/gltf-binary');

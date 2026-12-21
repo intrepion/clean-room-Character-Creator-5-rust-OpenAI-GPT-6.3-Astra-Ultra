@@ -627,7 +627,27 @@ impl Editor {
             &format!("{light} light  ›"),
             false,
         );
+        let active = self.view.preview != graphics::Preview::Rest;
+        f.panel(rect(x, y + 43., 123., 36.), 9., PANEL);
+        let name = if active {
+            self.view.preview.name()
+        } else {
+            "Pose"
+        };
+        f.button(
+            rect(x + 3., y + 46., 117., 30.),
+            Action::Pose,
+            &format!("{name}  ›"),
+            active,
+        );
         let end = r.x + r.w - 177.;
+        f.panel(rect(end + 36., y + 43., 123., 36.), 9., PANEL);
+        f.button(
+            rect(end + 39., y + 46., 117., 30.),
+            Action::Rigged,
+            "Rigged GLB",
+            false,
+        );
         f.panel(rect(end, y, 159., 36.), 9., PANEL);
         f.button(
             rect(end + 3., y + 3., 74., 30.),
@@ -721,7 +741,7 @@ impl Editor {
         }
         let confirm = match prompt.action {
             Action::Open => "Open",
-            Action::Export => "Export",
+            Action::Export | Action::Rigged => "Export",
             Action::SaveAs => "Save",
             Action::Fork => "Create",
             Action::New => "Start fresh",

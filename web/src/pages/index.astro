@@ -88,6 +88,15 @@ const base = import.meta.env.BASE_URL;
             <span>Perspective</span>
           </button>
         </div>
+        <div class="pose glass">
+          <select id="pose" aria-label="Pose preview" title="Temporary pose preview">
+            <option>Rest</option>
+            <option>Blink</option>
+            <option>Smile</option>
+            <option>Open arms</option>
+            <option>Reach</option>
+          </select>
+        </div>
         <div class="top-right glass">
           <button id="clay" title="Show clay material" aria-label="Clay material" aria-pressed="false">
             <Icon name="clay" />
@@ -186,6 +195,9 @@ const base = import.meta.env.BASE_URL;
         </button>
       </div>
       <p class="error" id="name-error" role="alert"></p>
+      <button id="rigged" title="Rest pose with a skeleton and expression targets">
+        <Icon name="export" /> Export rigged GLB
+      </button>
       <h2>Variations</h2>
       <div id="variations"></div>
       <button id="new">
@@ -252,7 +264,8 @@ const base = import.meta.env.BASE_URL;
       <h2>Local work</h2>
       <p>
         Use the name at the top to create variations. Edits save in this browser. Download a project before
-        clearing your browser data. Export creates a static GLB with the active character.
+        clearing your browser data. Export creates a static GLB. Use the project menu to export with a
+        skeleton and expression targets.
       </p>
       <p id="offline"></p>
       <a href={base + 'notices.txt'} target="_blank" rel="noopener">

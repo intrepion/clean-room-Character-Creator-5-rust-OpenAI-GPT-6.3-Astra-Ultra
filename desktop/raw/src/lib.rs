@@ -27,6 +27,8 @@ pub enum Action {
     Rename,
     Compare,
     Export,
+    Pose,
+    Rigged,
     Next,
     Fork,
     Undo,
@@ -306,7 +308,21 @@ impl Editor {
             Clay => self.view.clay = !self.view.clay,
             Light => self.view.light = (self.view.light + 1) % 3,
             Ortho => self.view.ortho = !self.view.ortho,
-            New | Open | Save | SaveAs | Export => self.file_command(action),
+            Pose => {
+                let sequence = graphics::Preview::ALL;
+                let current = sequence
+                    .iter()
+                    .position(|p| *p == self.view.preview)
+                    .unwrap();
+                self.view.preview = sequence[(current + 1) % sequence.len()];
+                if self.view.preview.full_length() {
+                    self.frame_camera(body_view());
+                    self.view.zoom = self.view.zoom.min(0.184);
+                } else if self.view.preview == graphics::Preview::Rest {
+                    self.frame_camera(View::default());
+                }
+            }
+            New | Open | Save | SaveAs | Export | Rigged => self.file_command(action),
             Field | Recent(_) | Compare | Cancel | Confirm => {}
         }
     }

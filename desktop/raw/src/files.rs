@@ -136,6 +136,12 @@ impl Editor {
                 format!("{name}.sitterlight"),
                 folder,
             ),
+            Rigged => self.ask(
+                Rigged,
+                "Export rigged GLB",
+                format!("{name}-rig.glb"),
+                "Rest pose with skin weights, Blink and Smile",
+            ),
             Export => self.ask(Export, "Export static GLB", format!("{name}.glb"), folder),
             _ => {}
         }
@@ -163,13 +169,17 @@ impl Editor {
                 }
                 *self = next;
             }
-            SaveAs | Export => {
+            SaveAs | Export | Rigged => {
                 fs::create_dir_all(&self.directory).map_err(|e| e.to_string())?;
                 if action == SaveAs {
                     self.save_as(&self.path(value, "sitterlight")?)?;
                 } else {
                     let path = self.path(value, "glb")?;
-                    let bytes = graphics::glb(self.project.character());
+                    let bytes = if action == Rigged {
+                        graphics::rigged_glb(self.project.character())
+                    } else {
+                        graphics::glb(self.project.character())
+                    };
                     let mut file = fs::File::create_new(&path).map_err(|e| e.to_string())?;
                     file.write_all(&bytes)
                         .and_then(|_| file.sync_all())
