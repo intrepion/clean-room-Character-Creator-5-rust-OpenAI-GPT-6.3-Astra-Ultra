@@ -69,11 +69,25 @@ impl Mesh {
         material: f32,
         mut sample: impl FnMut(f32, f32) -> (Vec3, Vec3),
     ) {
+        self.patch_indexed(n, m, wrap, material, |i, j| {
+            sample(i as f32 / n as f32, j as f32 / m as f32)
+        });
+    }
+
+    // Allow a patch to evaluate expensive row or column data just once.
+    fn patch_indexed(
+        &mut self,
+        n: usize,
+        m: usize,
+        wrap: bool,
+        material: f32,
+        mut sample: impl FnMut(usize, usize) -> (Vec3, Vec3),
+    ) {
         let start = self.vertices.len() as u32;
         let stride = (n + usize::from(!wrap)) as u32;
         for j in 0..=m {
             for i in 0..stride {
-                let (p, color) = sample(i as f32 / n as f32, j as f32 / m as f32);
+                let (p, color) = sample(i as usize, j);
                 self.vertices.push(Vertex {
                     position: p.to_array(),
                     normal: [0.; 3],
@@ -125,7 +139,7 @@ mod view;
 pub use export::{glb, rigged_glb};
 pub use renderer::Studio;
 #[cfg(not(target_arch = "wasm32"))]
-pub use renderer::snapshot;
+pub use renderer::{Offscreen, snapshot};
 pub use view::{View, pick};
 
 impl Preview {
@@ -147,5 +161,29 @@ impl Preview {
     }
     pub const fn full_length(self) -> bool {
         matches!(self, Self::OpenArms | Self::Greeting)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cached_cross_sections_match_their_original_uv_samples_and_winding() {
+        for wrap in [false, true] {
+            let mut direct = Mesh::default();
+            let mut cached = Mesh::default();
+            direct.patch(56, 10, wrap, SKIN, |u, v| (vec3(u, v, u * v), Vec3::ONE));
+            let xs: [f32; 57] = std::array::from_fn(|i| i as f32 / 56.);
+            cached.patch_indexed(56, 10, wrap, SKIN, |i, j| {
+                let (u, v) = (xs[i], j as f32 / 10.);
+                (vec3(u, v, u * v), Vec3::ONE)
+            });
+            assert_eq!(direct.indices, cached.indices);
+            assert_eq!(
+                bytemuck::cast_slice::<_, u8>(&direct.vertices),
+                bytemuck::cast_slice::<_, u8>(&cached.vertices)
+            );
+        }
     }
 }
