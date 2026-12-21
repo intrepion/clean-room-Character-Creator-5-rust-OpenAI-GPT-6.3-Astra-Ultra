@@ -107,7 +107,7 @@ npx playwright install chromium
 npm test
 ```
 
-Linux developers can run the following in Bash at the root with Python 3, Node and rustup.
+Linux developers can run the following in Bash at the root with Python 3, Node and rustup. The client coverage command needs a JDK, a C compiler and the [Linux graphical test prerequisites](docs/quality.md#client-coverage).
 
 ```sh
 rustup toolchain install nightly-2026-12-18 --profile minimal --component llvm-tools-preview
@@ -118,10 +118,40 @@ bash scripts/coverage.sh
 bash scripts/mutation.sh
 bash scripts/audit.sh
 bash scripts/test-clean.sh
+python3 -B -m unittest discover -s scripts -p 'test_*.py'
+bash server/coverage.sh
+rustup component add llvm-tools-preview
+xvfb-run -a -s '-screen 0 1440x960x24' bash scripts/client-coverage.sh
 bash scripts/clean.sh
 ```
 
 Cleanup defaults to a preview. Use `bash scripts/clean.sh --apply` for the listed build directories. It skips symlinked paths and detected projects. It preserves lockfiles, tools, test evidence, measurements and dependencies. Rebuild before previewing the site again.
+
+## Measurements and unsigned packaging
+
+Use Bash with a working local GPU for the complete suite. The release runner also starts an isolated loopback server. Each output directory must be new. For a small smoke run without graphics or networking, use the second command.
+
+```sh
+bash scripts/measure.sh results/run-a
+bash scripts/measure.sh results/quick --smoke
+bash scripts/measure.sh results/render --only render --samples 100
+bash scripts/measure.sh results/drag --only full --samples 100
+bash scripts/measure.sh results/server --only sync
+```
+
+For a comparison, switch to the other revision in a clean checkout, then run the commands below with the same hardware, backend and workload. Open the self-contained report using `xdg-open results/comparison/index.html` on Linux, `open results/comparison/index.html` on macOS or `Start-Process results/comparison/index.html` in PowerShell. The [measurement guide](docs/measurements.md) explains the locked commands, budgets, sample sizes, limitations and [measured slider optimization](results/drag-v1-comparison/index.html).
+
+```sh
+bash scripts/measure.sh results/run-b
+bash scripts/measure.sh compare results/run-a results/run-b results/comparison
+```
+
+Use Python 3 and the pinned Node and Rust toolchains for an unsigned ZIP of the desktop executable and notices. On Windows use `py -3` in place of `python3`. [Release instructions](docs/release.md) cover verification, platform differences, artifact handling and rollback.
+
+```sh
+python3 -B scripts/package_desktop.py target/deliveries/sitterlight.zip
+python3 -m zipfile -t target/deliveries/sitterlight.zip
+```
 
 ## Project guide
 
