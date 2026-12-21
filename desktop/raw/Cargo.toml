@@ -1,0 +1,27 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "sitterlight"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+
+[dependencies]
+engine = { path = "../../crates/engine" }
+graphics = { path = "../../graphics" }
+storage = { path = "../../crates/storage" }
+accesskit = "=0.25.2"
+accesskit_winit = "=0.34.3"
+bytemuck = { version = "=1.25.2", features = ["derive"] }
+fontdue = "=0.9.5"
+pollster = "=1.0.3"
+wgpu = "=31.0.1"
+winit = "=0.30.13"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+debug = 1
