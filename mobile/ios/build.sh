@@ -13,11 +13,13 @@ test "$(xcrun --sdk "$sdk" --show-sdk-version)" = 27.2
 rustup target add "$target"
 export IPHONEOS_DEPLOYMENT_TARGET=17.0
 export CARGO_TARGET_DIR="$PWD/../bridge/target"
+cargo fetch --manifest-path ../bridge/Cargo.toml --locked --target "$target"
 cargo build --manifest-path ../bridge/Cargo.toml --locked --target "$target"
 app=target/$sdk/Sitterlight.app
 mkdir -p "$app"
 plutil -lint Info.plist
 cp Info.plist "$app/"
+node ../../web/scripts/notices.mjs ../bridge/Cargo.toml "$target" > "$app/notices.txt"
 xcrun --sdk "$sdk" swiftc -parse-as-library -swift-version 5 \
     -target "$triple" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" \
     -I ../bridge/include Bridge.swift Sitterlight.swift \
