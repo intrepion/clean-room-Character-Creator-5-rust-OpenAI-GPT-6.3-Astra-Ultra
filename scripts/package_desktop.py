@@ -11,12 +11,15 @@ DESKTOP = ROOT / "desktop/raw/Cargo.toml"
 
 
 def archive(binary, destination, notices, revision, target):
+    executable = binary.read_bytes()
+    if not executable or not notices.strip():
+        raise ValueError("The executable and notices must both contain data")
     bundle = BytesIO()
     with ZipFile(bundle, "w", compression=ZIP_DEFLATED) as package:
         program = ZipInfo(binary.name)
         program.create_system = 3
         program.external_attr = 0o100755 << 16
-        package.writestr(program, binary.read_bytes(), compress_type=ZIP_DEFLATED)
+        package.writestr(program, executable, compress_type=ZIP_DEFLATED)
         package.writestr("NOTICES.txt", notices)
         package.writestr("BUILD.txt", f"Sitterlight\n{revision}\n{target}\nUnsigned desktop release\n")
         package.write(ROOT / "LICENSE", "LICENSE")

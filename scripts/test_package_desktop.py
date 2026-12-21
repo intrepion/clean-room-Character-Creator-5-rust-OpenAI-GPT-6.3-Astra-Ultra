@@ -35,3 +35,13 @@ class Package(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 archive(Path(folder, "missing"), destination, b"notices", "revision", "target")
             self.assertFalse(destination.exists())
+
+    def test_an_empty_executable_or_missing_notice_cannot_be_distributed(self):
+        with TemporaryDirectory() as folder:
+            binary = Path(folder, "sitterlight.exe")
+            destination = Path(folder, "windows.zip")
+            for contents, notices in [(b"", b"Notices"), (b"program", b"  \n")]:
+                binary.write_bytes(contents)
+                with self.assertRaises(ValueError):
+                    archive(binary, destination, notices, "revision", "x86_64-pc-windows-msvc")
+                self.assertFalse(destination.exists())
