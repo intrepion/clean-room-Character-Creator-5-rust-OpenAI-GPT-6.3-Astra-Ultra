@@ -61,3 +61,11 @@ cargo run --locked --manifest-path graphics/Cargo.toml --example inspect -- grap
 node scripts/interchange/check.mjs graphics/target/figure-rig.glb
 blender --background --factory-startup --offline-mode --python-exit-code 1 --python scripts/interchange/blender.py -- graphics/target/figure-rig.glb 1.74
 ```
+
+## Independent verification after integration
+
+The [Blender 5.3.1 job](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-GPT-6.3-Astra-Ultra/actions/runs/50867671692/job/157005935508) imported the 174 cm rig as 159,181 vertices with a 1.7493 m crown including hair. The importer created a separate hidden Icosphere for rig editing. Scale checks use the colored, UV-mapped character. The Blink and Smile keys moved vertices by up to 7.1 and 7.8 mm, respectively, and reset to rest. Rotating UpperArm.L moved the sleeve by 264.7 mm.
+
+The packaged Linux ARM64 executable at `6cfa414` passed the X11 smoke test after ZIP extraction. The offline replay of Robin and Gale reproduced their recorded fingerprints. The [debug APK](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-GPT-6.3-Astra-Ultra/actions/runs/50867710752) compiled for ARM64 and x86-64 and included both Rust libraries and their notices. No Android device or emulator run is implied. Hosted artifacts expire according to GitHub retention settings.
+
+The combined browser and loopback suite exercised 17 tests in local Chromium. The new checks cover pausing the Wasm response, retaining original project bytes through two edits after migration, restoring an inactive damaged slot to a separate copy, retrying after a lost response, server conflicts and token clearing. For a local repeat use the [server guide](service.md).

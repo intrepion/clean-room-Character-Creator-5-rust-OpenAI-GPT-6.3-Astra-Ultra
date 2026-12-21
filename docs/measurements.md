@@ -123,3 +123,18 @@ bash scripts/measure.sh compare "$BEFORE/target/reports/before-full" \
 bash research/tests/parity.sh "$BEFORE/research/target/release/examples/inspect" \
   "$AFTER/research/target/release/examples/inspect"
 ```
+
+## Integrated suite on 2026-12-21
+
+Revision `59045bc` ran `bash scripts/measure.sh target/reports/full-session` with a clean worktree. The [interactive report](../results/2026-12-21-complete/index.html), [raw samples](../results/2026-12-21-complete/raw.json) and [summary](../results/2026-12-21-complete/summary.json) retain all 369 observations across 21 workloads. It used the Linux ARM64 M1 Pro laptop with Mesa GL and external power at 1280 × 800. No frame was presented to a display. The same checkout hosted four concurrent local service clients. These individual observations were taken on a development machine with other activity. Use dedicated repeated sessions for release thresholds.
+
+| Workload | Observations | Median in ms | p95 in ms |
+| --- | ---: | ---: | ---: |
+| Scene without UI | 20 | 0.941 | 1.029 |
+| Complete jaw edit and draw | 20 | 15.528 | 15.803 |
+| Mesh generation | 20 | 13.380 | 13.574 |
+| Save with backup | 20 | 0.041 | 0.048 |
+| Static GLB | 20 | 19.935 | 20.085 |
+| Clean CLI build | 3 | 2924.143 | Insufficient samples |
+
+The empirical p95 uses the 19th ordered value in a 20-sample set. It cannot estimate rare stutters reliably. The suite has no energy, allocation tracker, separated host linker, GPU timestamp query or physical display latency measurement. The interactive viewer labels unsupported quantities and the raw environment identifies the backend.
