@@ -32,6 +32,8 @@ The small search field searches across categories. The filter to its right isola
 
 Each edit requests an IndexedDB transaction that preserves the prior bytes, advances a revision and selects the active project together. A stale tab saves a separate project and shows a conflict message. Writes are serialized per tab. A rejected write keeps edits in memory and warns before leaving. Use **Save** to download before clearing browser data, changing origins or paths, or closing after a quota failure. Browser site data can be evicted. Active projects are scoped by origin and configured base path, separate from CacheStorage.
 
+When a stored project needs a format upgrade, **Open project → Download pre-upgrade original** retrieves its exact original bytes. The archive stays in this browser with that project across edits, independently of **Recover previous save as a copy**. Use **Save** for the current version. Download both before clearing site data.
+
 The service worker precaches the local release, including Wasm, font, manifest, icons and notices. It activates after tabs using the previous worker close. Activation removes only retired caches for this scope. Test failures after an upgrade should be investigated with a project download in hand. Clearing all site data also deletes local projects.
 
 ## Checks and GitHub Pages

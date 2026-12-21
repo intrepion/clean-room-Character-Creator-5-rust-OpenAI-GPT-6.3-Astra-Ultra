@@ -119,6 +119,11 @@ export function bindFiles(
     el('open-error').textContent = '';
     el('recent').replaceChildren();
     el('recover').hidden = true;
+    const original = store.original;
+    button('original').hidden = !original;
+    button('original').onclick = original
+      ? () => download(current().name() + '-original.sitterlight', original, 'application/octet-stream')
+      : null;
     library.showModal();
     try {
       const list = await store.list();
