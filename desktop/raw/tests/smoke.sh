@@ -24,7 +24,12 @@ stop() {
   pid=''
 }
 trap 'if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || :; fi' EXIT
-capture() { sleep 0.6; import -window "$win" "$out/$1.png"; }
+capture() {
+  # Keep the same hover state even when a previous session ended over a button.
+  xdotool mousemove --window "$win" 480 30
+  sleep 0.6
+  import -window "$win" "$out/$1.png"
+}
 enter() { xdotool type --delay 35 "$1"; xdotool key Return; sleep 0.5; }
 
 launch
