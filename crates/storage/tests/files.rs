@@ -162,3 +162,23 @@ fn failures_explain_why_the_requested_write_was_refused() {
     let reason = save(&path, &p, None).unwrap_err();
     assert!(reason.len() > 8, "{reason}");
 }
+
+#[test]
+fn native_upgrade_keeps_the_original_format_one_project_byte_for_byte() {
+    let directory = tempdir().unwrap();
+    let path = directory.path().join("study.sitterlight");
+    let original = include_bytes!("../../../fixtures/studies/Eden.sitterlight");
+    std::fs::write(&path, original).unwrap();
+    let mut project = load(&path).unwrap();
+    let previous = project.fingerprint();
+    project.edit("garment", 2).unwrap();
+    assert!(
+        save(&path, &project, Some(&previous))
+            .unwrap_err()
+            .contains("older format")
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    let copy = directory.path().join("study-copy.sitterlight");
+    save(&copy, &project, None).unwrap();
+    assert_eq!(load(&copy).unwrap(), project);
+}

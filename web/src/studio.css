@@ -554,6 +554,7 @@ dialog .row {
 }
 dialog #new,
 dialog #recover,
+dialog #original,
 dialog #separate {
   margin-top: 15px;
 }
