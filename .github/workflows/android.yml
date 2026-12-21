@@ -32,7 +32,15 @@ jobs:
           if-no-files-found: error
       - name: Launch the debug APK and verify its private project on Android
         timeout-minutes: 24
-        run: bash scripts/android-emulator.sh
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test -c /dev/kvm
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            owner=$(stat -c %u /dev/kvm)
+            sudo chown "$(id -u)" /dev/kvm
+            trap 'sudo chown "$owner" /dev/kvm' EXIT
+          fi
+          bash scripts/android-emulator.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -56,10 +56,12 @@ cleanup() {
 }
 trap cleanup EXIT
 printf 'no\n' | "$tools/avdmanager" create avd --name sitterlight --package "$image" --device pixel_2
-accel=off
-if [[ -r /dev/kvm && -w /dev/kvm ]] && "$emulator" -accel-check; then accel=on; fi
-echo "CPU acceleration $accel" | tee -a "$out/sdk.log"
-"$emulator" -avd sitterlight -port 5554 -accel "$accel" -gpu swiftshader -no-window \
+if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+    echo "The emulator user needs read/write access to KVM on this host." >&2
+    exit 1
+fi
+"$emulator" -accel-check | tee -a "$out/sdk.log"
+"$emulator" -avd sitterlight -port 5554 -accel on -gpu swiftshader -no-window \
     -no-audio -no-boot-anim -no-snapshot -no-metrics > "$out/emulator.log" 2>&1 &
 pid=$!
 deadline=$((SECONDS + 900))
