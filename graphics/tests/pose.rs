@@ -58,3 +58,12 @@ fn arm_pose_moves_the_hands_while_the_face_and_feet_stay_in_place() {
     }
     assert_eq!(sides, [true; 2]);
 }
+
+#[test]
+fn public_camera_centers_the_body_for_native_preview_clients() {
+    let view = graphics::View::body();
+    let (matrix, eye) = view.camera(1.74, 0.75);
+    let at_center = matrix.project_point3(glam::vec3(0., 0.87, 0.));
+    assert!(at_center.x.abs() < 1e-5 && at_center.y.abs() < 1e-5);
+    assert!(eye.z > 0. && (0.0..1.0).contains(&at_center.z));
+}

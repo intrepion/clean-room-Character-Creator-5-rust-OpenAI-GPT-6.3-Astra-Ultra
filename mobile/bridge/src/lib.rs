@@ -124,7 +124,16 @@ fn execute(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
             if let Some(drag) = drag {
                 model.set(&drag.id, drag.value)?;
             }
-            pollster::block_on(graphics::snapshot(&model, &view, width, height))
+            let snapshot = || pollster::block_on(graphics::snapshot(&model, &view, width, height));
+            #[cfg(all(target_os = "ios", target_env = "sim"))]
+            {
+                let probe = std::env::var_os("SITTERLIGHT_PROBE")
+                    .and_then(|_| std::env::var_os("HOME"))
+                    .map(std::path::PathBuf::from);
+                simulator::resolve(snapshot, &model, &view, width, height, probe.as_deref())
+            }
+            #[cfg(not(all(target_os = "ios", target_env = "sim")))]
+            snapshot()
         }
         Operation::Apply { command } => {
             project.apply(&command)?;
@@ -166,3 +175,5 @@ fn execute(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
     }
 }
 mod ffi;
+#[cfg(all(target_os = "ios", target_env = "sim"))]
+mod simulator;
