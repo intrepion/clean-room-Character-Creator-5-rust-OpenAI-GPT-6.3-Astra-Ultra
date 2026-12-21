@@ -6,7 +6,13 @@ import bpy
 path, height = sys.argv[sys.argv.index("--") + 1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 assert bpy.ops.import_scene.gltf(filepath=str(Path(path).resolve())) == {"FINISHED"}
-actors = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+bpy.context.view_layer.update()
+# Importing a skeleton can create extra meshes used as bone widgets. Measure
+# the delivered, bound geometry separately from Blender's editor helpers.
+meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+print("Imported meshes", [(obj.name, len(obj.data.vertices), obj.visible_get()) for obj in meshes])
+actors = [obj for obj in meshes if obj.data.uv_layers and obj.data.color_attributes]
+assert len(actors) == 1, "expected one colored, textured character mesh"
 points = [obj.matrix_world @ v.co for obj in actors for v in obj.data.vertices]
 ground = min(p.z for p in points)
 crown = max(p.z for p in points)
@@ -21,13 +27,13 @@ for image in images:
     assert tuple(image.size) == (128, 128), (image.name, tuple(image.size))
     assert image.pixels[0] > 0.5, "could not decode surface grain"
     assert image.has_data and image.packed_file, "expected packed image"
-assert any(obj.data.color_attributes and obj.data.uv_layers for obj in actors)
 print(f"Blender imported {len(points)} vertices from {path} at {crown:.4f} m")
 
 if Path(path).stem.endswith("-rig"):
     rig, = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
     assert len(rig.pose.bones) >= 17
     actor, = actors
+    print("Deformation bones", list(rig.pose.bones.keys()))
     assert any(mod.type == "ARMATURE" and mod.object == rig for mod in actor.modifiers)
     keys = actor.data.shape_keys.key_blocks
 
