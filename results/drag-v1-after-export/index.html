@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Sitterlight · Workload report</title>
+<style>
+:root{color-scheme:dark;--ink:#f2efec;--dim:#b8bec7;--copper:#f0ae81;--cyan:#84d7dd;--line:#404349}
+body{margin:0 auto;padding:32px clamp(16px,4vw,56px);max-width:1160px;background:#17191c;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{color:var(--copper);font-weight:650;letter-spacing:.04em;border-bottom:1px solid var(--line);padding-bottom:18px}
+h1{font-weight:500;font-size:clamp(28px,4vw,48px);margin:20px 0 0;letter-spacing:-.03em}
+h2{font-size:20px;font-weight:550;margin:26px 0 8px}
+p{margin:4px 0 14px;color:var(--dim)} b{font-weight:600;color:var(--cyan)}
+section{background:#202225;padding:20px;margin:24px 0;border:1px solid var(--line);border-radius:10px}
+figure{margin:16px 0}svg{display:block;width:100%;height:156px;background:linear-gradient(#303337 1px,transparent 1px) 0 0 / 100% 25%}
+select{border:1px solid #71777d;border-radius:6px;padding:6px 24px 6px 10px;font:inherit;background:#303337}
+select:focus-visible,summary:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+label{font-weight:600;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+div{overflow:auto}table{width:100%;font-size:.91rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--dim)}td:first-child,th:first-child{text-align:left}td:first-child{color:var(--cyan)}
+summary{cursor:pointer;color:var(--copper)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85em}
+</style>
+</head><body>
+<header>Sitterlight &nbsp; / &nbsp; Measurement studio</header>
+<h1 id="title">Workload report</h1>
+<p id="context"></p><p id="hardware"></p>
+<section>
+<label>Inspect samples <select id="workload"></select></label>
+<figure><svg id="plot" viewBox="0 0 990 156" preserveAspectRatio="none" role="img" aria-label="Elapsed time by round"></svg><figcaption id="caption"></figcaption></figure>
+<details><summary>Raw samples and process counters</summary><pre id="raw"></pre></details>
+</section>
+<h2>Duration per operation</h2>
+<p>Means include a two-sided 95% confidence interval. The table omits unresolved percentiles. Throughput uses the inverse mean.</p>
+<div><table><thead id="columns"></thead><tbody id="metrics"></tbody></table></div>
+<p id="note"></p>
+<h2>Reading this report</h2>
+<p id="limits"></p>
+<details><summary>Environment, inputs and availability</summary><pre id="metadata"></pre></details>
+<script type="application/json" id="evidence">{"raw":{"environment":{"architecture":"aarch64","cargo":"cargo 1.100.1 (3acc79c0c 2026-11-05)","class":"local","cpu":"Apple M1 Pro","flags":{},"gpu":null,"os":"Linux 7.3.0-11-1-ARCH","parallelism":4,"power":"governor=performance mains=true","profile":"release","resolution":null,"rustc":"rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5","ticks_per_second":100,"vsync":null},"fixture":"e77d317915c6980843533b88f9995f45294facf608a699ec06c1a9897aa118f7","project":{"generated_lines":15342,"largest_rust_file_lines":764,"last_change":"2 files changed, 63 insertions(+), 12 deletions(-)","root_dependencies":"0engine v0.1.0 (./crates/engine)\n1serde v1.0.230\n2serde_core v1.0.230\n2serde_derive v1.0.230 (proc-macro)\n3proc-macro2 v1.0.107\n4unicode-ident v1.0.27\n3quote v1.0.47\n4proc-macro2 v1.0.107 (*)\n3syn v3.0.10\n4proc-macro2 v1.0.107 (*)\n4quote v1.0.47 (*)\n4unicode-ident v1.0.27\n1sha2 v0.11.3\n2cfg-if v1.0.5\n2cpufeatures v0.3.2\n3libc v0.2.191\n2digest v0.11.3\n3block-buffer v0.12.2\n4hybrid-array v0.4.16\n5typenum v1.20.1\n3const-oid v0.10.3\n3crypto-common v0.2.2\n4hybrid-array v0.4.16 (*)\n\n0headless v0.1.0 (./crates/headless)\n1engine v0.1.0 (./crates/engine) (*)\n1storage v0.1.0 (./crates/storage)\n2engine v0.1.0 (./crates/engine) (*)\n2serde v1.0.230 (*)\n2serde_json v1.0.157\n3itoa v1.0.19\n3memchr v2.8.4\n3serde_core v1.0.230\n3zmij v1.0.23\n2tempfile v3.27.0\n3fastrand v2.5.0\n3getrandom v0.4.4\n4cfg-if v1.0.5\n4libc v0.2.191\n3once_cell v1.21.4\n3rustix v1.1.6\n4bitflags v2.13.2\n4linux-raw-sys v0.12.1\n1tempfile v3.27.0 (*)\n\n0storage v0.1.0 (./crates/storage) (*)","runner_bytes":9935760,"rust_functions":321,"source_lines":{"astro":290,"css":853,"html":82,"mjs":269,"py":269,"rs":7934,"sh":274,"ts":1136,"wgsl":110}},"revision":"b8b877e2775d7ac9525beae483c92a6896531628de9802dbb99390e197f66cae","samples":[{"artifact":"a46a7343a25001e9ab3c7f9501f77f951df8f029da8cc9b21e07c1ce97753872","bytes":8729320,"counters":{"cpu_ticks":2,"read_bytes":0,"rss_kib":31984,"written_bytes":0},"glyph_bytes":null,"name":"export","ns":19809383,"operations":1,"round":0,"state":"500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e","ui_instance_bytes":null},{"artifact":"a46a7343a25001e9ab3c7f9501f77f951df8f029da8cc9b21e07c1ce97753872","bytes":8729320,"counters":{"cpu_ticks":2,"read_bytes":0,"rss_kib":38288,"written_bytes":0},"glyph_bytes":null,"name":"export","ns":18833843,"operations":1,"round":1,"state":"500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e","ui_instance_bytes":null},{"artifact":"a46a7343a25001e9ab3c7f9501f77f951df8f029da8cc9b21e07c1ce97753872","bytes":8729320,"counters":{"cpu_ticks":2,"read_bytes":0,"rss_kib":38288,"written_bytes":0},"glyph_bytes":null,"name":"export","ns":18665635,"operations":1,"round":2,"state":"500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e","ui_instance_bytes":null}],"server_binary":null,"unavailable":{},"version":1,"warmups":2,"working_tree":""},"summary":{"export":{"ci95":[17568776.18678413,20637131.146549206],"mean":19102953.666666668,"median":18833843.0,"p95":null,"p99":null,"p999":null,"samples":3,"variance":381355285061.3333}}}</script>
+<script>
+"use strict";
+const byId=id=>document.getElementById(id);
+const {raw,summary}=JSON.parse(byId("evidence").textContent);
+const paired=Array.isArray(raw),runs=paired?raw:[raw],latest=runs.at(-1),stats=paired?summary.candidate:summary;
+const env=latest.environment;
+const fmt=x=>x==null?"—":Number(x.toPrecision(4)).toLocaleString("en",{maximumSignificantDigits:4});
+const time=x=>x==null?"—":Math.abs(x)>=1e9?fmt(x/1e9)+" s":Math.abs(x)>=1e6?fmt(x/1e6)+" ms":Math.abs(x)>=1000?fmt(x/1000)+" µs":fmt(x)+" ns";
+byId("title").textContent=paired?"Revision comparison":"Workload report";
+byId("context").textContent=[runs.map(r=>r.revision?.slice(0,10)??"unknown revision").join(" → "),env.class,env.profile,latest.warmups+(latest.warmups===1?" warm-up":" warm-ups"),latest.working_tree?"Local changes":"",Object.keys(stats).length+" workloads"].filter(Boolean).join("   ·   ");
+byId("hardware").textContent=[env.os,env.cpu,env.gpu,env.resolution?.join(" × ")].filter(Boolean).join("  /  ");
+byId("metadata").textContent=JSON.stringify(runs.map(({samples,...rest})=>rest),null,2);
+const picker=byId("workload");
+function row(id,values,tag="td"){
+  const tr=byId(id).insertRow();
+  for(const v of values){const cell=document.createElement(tag); cell.textContent=v; tr.appendChild(cell)}
+}
+row("columns",["Workload","n",...(paired?["Base median","Δ median"]:[]),"Median","Mean","95% interval","Variance (ns²)","p95","p99","p99.9","Ops/s"],"th");
+for(const [name,m] of Object.entries(stats)){
+  picker.add(new Option(name,name));
+  const comparison=paired?[time(summary.baseline[name].median),fmt(summary.change_percent[name])+"%"]:[];
+  row("metrics",[name,m.samples,...comparison,time(m.median),time(m.mean),m.ci95.map(time).join(" … "),fmt(m.variance),time(m.p95),time(m.p99),time(m.p999),fmt(1e9/m.mean)]);
+}
+byId("note").textContent=paired?"Statistics are for the candidate. A positive change means the median took longer.":"Distances between timings from different workloads do not establish a regression.";
+byId("limits").textContent="Durations use wall time. Offscreen frames wait for GPU completion and exclude presentation. Stutters exceed 33.33 ms. A dash or null marks unavailable data. Small smoke samples verify the harness only.";
+function inspect(){
+  const key=picker.value,plot=byId("plot"); plot.replaceChildren();
+  const groups=runs.map(r=>r.samples.filter(x=>x.name===key));
+  const series=groups.map(g=>g.map(x=>x.ns/x.operations)),maximum=Math.max(...series.flat());
+  for(const [i,list] of series.entries()){
+    const line=document.createElementNS("http://www.w3.org/2000/svg","polyline");
+    line.setAttribute("points",list.map((x,j)=>[3+j*984/(list.length-1),153-150*x/maximum].join(",")).join(" "));
+    line.setAttribute("fill","none"); line.setAttribute("stroke-width","3");
+    line.setAttribute("stroke",paired&&!i?"#f0ae81":"#84d7dd"); plot.append(line);
+  }
+  const stalls=["render","full","resize"].includes(key)?" · "+series.at(-1).filter(x=>x>1e9/30).length+" stutters":"";
+  byId("caption").textContent=(paired?"Copper baseline · Cyan candidate · ":"")+series.at(-1).length+" rounds · zero to "+time(maximum)+stalls;
+  byId("raw").textContent=JSON.stringify(groups,null,2);
+}
+if(stats.full)picker.value="full";
+picker.addEventListener("change",inspect);inspect();
+</script>
+</body></html>

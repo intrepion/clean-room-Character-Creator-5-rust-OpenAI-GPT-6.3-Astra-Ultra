@@ -68,8 +68,8 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         [1250., 152. + chest, 128. + chest, -108.],
         [1310., 166. + chest, 132. + chest, -114.],
         [1370., 195. + shoulders, 105., -102.],
-        [1410., 187. + shoulders, 77., -90.],
-        [1436., 128. + shoulders * 0.6, 54., -82.],
+        [1410., 190. + shoulders, 77., -90.],
+        [1436., 127. + shoulders * 0.6, 54., -82.],
         [1470., 61., 42., -75.],
         [1482., 48., 32., -60.],
     ];
@@ -93,25 +93,32 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
             dye = shirt.lerp(rgb(212., 208., 195.), 0.67);
         }
         if jacket && a.cos() > 0. {
-            if p.x.abs() < 18. {
-                dye *= 0.58;
-            }
-            let pocket = ((p.y - 1145.) - p.x.abs() * 0.17).abs();
-            if pocket < 4. && (48.0..110.).contains(&p.x.abs()) {
-                dye *= 0.56;
-            }
+            // Keep the zipper seam smooth as the width of the torso changes.
+            dye *= 1. - 0.39 * (-(p.x / 13.).powi(2)).exp();
+            let pocket = (p.y - 1145. - p.x.abs() * 0.17) / 4.5;
+            let end = ((p.x.abs() - 76.) / 29.).powi(8);
+            dye *= 1. - 0.51 * (-pocket * pocket - end).exp();
         }
         let edge = (p.y - hem).min(1482. - p.y);
         let shade = 1. - 0.24 * (-edge / 25.).exp() - 0.10 * a.sin().powi(8);
         (p, dye * shade)
     });
     if jacket {
+        // The pull tab follows the fabric profile above the zipper teeth.
+        mesh.patch(20, 20, true, FABRIC, |u, v| {
+            let mut p = shell(1420. + 30. * v, 0.);
+            let (sin, cos) = (u * TAU).sin_cos();
+            let bevel = (1. - (2. * v - 1.).powi(8)).max(0.).sqrt();
+            p.x = sin * (6.4 - 2.2 * v) * bevel;
+            p.z += 5. + (1. - v) * 2. + 1.9 * cos * bevel;
+            (p, rgb(195., 181., 153.) * (0.93 + 0.07 * cos))
+        });
         mesh.patch(10, 160, false, FABRIC, |u, v| {
             let mut p = shell(hem + (1472. - hem) * v, 0.);
             p.x = (u - 0.5) * 12.;
             p.z += 2.0 + 1.7 * (u * std::f32::consts::PI).sin();
             let teeth = if (u - 0.5).abs() < 0.26 {
-                0.73 + 0.24 * (v * TAU * 69.).cos()
+                0.68 + 0.13 * (v * TAU * 69.).cos()
             } else {
                 0.23
             };
@@ -213,8 +220,8 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32) {
             [1280., 53. + muscle, 52., -76.],
             [1350., 59. + muscle, 62., -74.],
             [1390., 52. + muscle * 0.6, 55., -63.],
-            [1418., 31., 30., -53.],
-            [1430., 5., -8., -18.],
+            [1413., 32., 33., -53.],
+            [1421., 5., -8., -18.],
         ],
         axis,
         FABRIC,
@@ -316,8 +323,8 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3) {
             y,
         );
         let (s, z) = (TAU * u).sin_cos();
-        let ridge = (-((s.abs() - 0.40 - 0.38 * v) * 7.).powi(2)).exp() * 3.;
-        let shade = 0.94
+        let ridge = (-((s.abs() - 0.27 - 0.66 * v) * 7.).powi(2)).exp() * 4.;
+        let shade = 0.91
             - 0.32 * (-((v - 0.55) * 4.).powi(2)).exp() * z.max(0.)
             - 0.16 * (-((v - 0.22) * 13.).powi(2)).exp();
         (

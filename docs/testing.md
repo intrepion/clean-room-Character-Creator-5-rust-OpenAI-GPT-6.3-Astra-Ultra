@@ -61,3 +61,19 @@ cargo run --locked --manifest-path graphics/Cargo.toml --example inspect -- grap
 node scripts/interchange/check.mjs graphics/target/figure-rig.glb
 blender --background --factory-startup --offline-mode --python-exit-code 1 --python scripts/interchange/blender.py -- graphics/target/figure-rig.glb 1.74
 ```
+
+## Independent verification after integration
+
+The [Blender 5.3.1 job](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-GPT-6.3-Astra-Ultra/actions/runs/50867671692/job/157005935508) imported the 174 cm rig as 159,181 vertices with a 1.7493 m crown including hair. The importer created a separate hidden Icosphere for rig editing. Scale checks use the colored, UV-mapped character. The Blink and Smile keys moved vertices by up to 7.1 and 7.8 mm, respectively, and reset to rest. Rotating UpperArm.L moved the sleeve by 264.7 mm.
+
+The packaged Linux ARM64 executable at `6cfa414` passed the X11 smoke test after ZIP extraction. The offline replay of Robin and Gale reproduced their recorded fingerprints. The [debug APK](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-GPT-6.3-Astra-Ultra/actions/runs/50867710752) compiled for ARM64 and x86-64 and included both Rust libraries and their notices. No Android device or emulator run is implied. Hosted artifacts expire according to GitHub retention settings.
+
+The combined browser and loopback suite exercised 17 tests in local Chromium. The new checks cover pausing the Wasm response, retaining original project bytes through two edits after migration, restoring an inactive damaged slot to a separate copy, retrying after a lost response, server conflicts and token clearing. For a local repeat use the [server guide](service.md).
+
+## Portrait detail
+
+After checking a profile and a front portrait in the same light, we reshaped the outer ear, its recessed bowl, lip contour, shoulders and zipper. Hair now affects falloff over the forehead. Compare [Gale in profile](evidence/Gale-profile.png), [Gale smiling](evidence/Gale-smile.png) and [Robin in the front view](evidence/Robin-front.png). These images came from Chromium with the production Wasm editor. Repeating the original input sequences and offline saves gave identical project bytes. Both new rigged GLBs again returned zero validator errors and warnings.
+
+The shape tests measure ear depth and the recessed canal on both sides. They check the hairline against the shaved version of the same face, distinguish the crop from the bob at the nape and check the jacket fastener at three sizes. The head and body modules now exercise all measured runtime lines and branches. Other graphics code has separate lower measured floors. This remains a stylized figure. Check the ears, hairline and collar in profile before using an export.
+
+The earlier performance comparison concerns the optimization at the revisions stated there. Artistic changes intentionally affect the mesh and rendered pixels. Re-establish timing baselines with matching inputs and outputs for future optimization work.

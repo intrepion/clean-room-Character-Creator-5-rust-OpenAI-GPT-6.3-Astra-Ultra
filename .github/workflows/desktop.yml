@@ -1,10 +1,10 @@
 name: Desktop
 on:
   pull_request:
-    paths: ['crates/**', 'graphics/**', 'desktop/raw/**', 'fixtures/**', 'Cargo.*', 'rust-toolchain.toml', '.github/workflows/desktop.yml']
+    paths: ['crates/**', 'graphics/**', 'desktop/raw/**', 'fixtures/**', 'docs/desktop.md', 'LICENSE', 'web/.node-version', 'web/scripts/notices.mjs', 'scripts/licenses/**', 'scripts/*package_desktop.py', 'Cargo.*', 'rust-toolchain.toml', '.github/workflows/desktop.yml']
   push:
     branches: [main]
-    paths: ['crates/**', 'graphics/**', 'desktop/raw/**', 'fixtures/**', 'Cargo.*', 'rust-toolchain.toml', '.github/workflows/desktop.yml']
+    paths: ['crates/**', 'graphics/**', 'desktop/raw/**', 'fixtures/**', 'docs/desktop.md', 'LICENSE', 'web/.node-version', 'web/scripts/notices.mjs', 'scripts/licenses/**', 'scripts/*package_desktop.py', 'Cargo.*', 'rust-toolchain.toml', '.github/workflows/desktop.yml']
 permissions:
   contents: read
 jobs:
@@ -55,3 +55,38 @@ jobs:
           name: desktop-frames-and-replay
           path: desktop/raw/target/evidence
           if-no-files-found: warn
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          package-manager-cache: false
+      - name: Build an unsigned archive and verify the packaged revision
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then python_cmd=python; else python_cmd=python3; fi
+          "$python_cmd" -B -m unittest discover -s scripts -p test_package_desktop.py
+          archive="target/deliveries/Sitterlight-$RUNNER_OS-$RUNNER_ARCH.zip"
+          "$python_cmd" -B scripts/package_desktop.py "$archive"
+          "$python_cmd" -B - "$archive" <<'PY'
+          import os, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              if archive.read("BUILD.txt").decode().splitlines()[1] != os.environ["GITHUB_SHA"]:
+                  raise SystemExit("Package was built from a modified or unexpected revision")
+              if b"wgpu " not in archive.read("NOTICES.txt"):
+                  raise SystemExit("Missing graphics notices")
+          PY
+      - name: Run the extracted Linux release through the real window
+        if: runner.os == 'Linux'
+        env:
+          WGPU_BACKEND: vulkan
+        run: |
+          export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$VK_DRIVER_FILES"
+          unzip -q target/deliveries/*.zip -d target/unpacked
+          xvfb-run -a -s '-screen 0 1440x960x24' timeout 120 bash desktop/raw/tests/smoke.sh target/unpacked/sitterlight target/package-proof
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ runner.os }}-${{ runner.arch }}
+          path: target/deliveries/*.zip
+          if-no-files-found: error
+          compression-level: 0

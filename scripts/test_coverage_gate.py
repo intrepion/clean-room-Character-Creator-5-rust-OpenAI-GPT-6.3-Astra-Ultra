@@ -20,6 +20,14 @@ class GateTests(unittest.TestCase):
             "summary": self.measured,
         }]}]}
 
+    def test_only_a_declared_absent_branch_counter_permits_a_line_only_report(self):
+        self.measured["branches"] = {"covered": 0, "count": 0}
+        self.floors[str(self.path)]["branches"] = None
+        verify(self.report, self.floors, self.sources)
+        self.measured["branches"]["count"] = 1
+        with self.assertRaises(ValueError):
+            verify(self.report, self.floors, self.sources)
+
     def test_equal_or_better_coverage_passes_without_rounding(self):
         verify(self.report, self.floors, self.sources)
         self.measured["lines"]["covered"] = 8
@@ -53,3 +61,15 @@ class GateTests(unittest.TestCase):
                 self.measured["branches"] = {"covered": covered, "count": total}
                 with self.assertRaises(ValueError):
                     verify(self.report, self.floors, self.sources)
+
+
+class ScopeTests(unittest.TestCase):
+    def test_measurements_have_separate_sources_and_baseline(self):
+        from coverage_gate import sources
+        tracked = sources("research")
+        self.assertIn(Path("research/src/build.rs"), tracked)
+        self.assertNotIn(Path("research/src/studio.rs"), tracked)
+        self.assertNotIn(Path("research/src/sync.rs"), tracked)
+        self.assertTrue(sources("core").isdisjoint(tracked))
+        with self.assertRaises(ValueError):
+            sources("typo")

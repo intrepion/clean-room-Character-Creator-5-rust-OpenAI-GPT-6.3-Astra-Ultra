@@ -57,8 +57,7 @@ jobs:
           mkdir -p target/reports
           cargo test --locked --release -p storage --test stability -- --ignored 2>&1 | tee target/reports/stability.log
           cargo run --release --locked -p headless -- replay fixtures/rowan.sitterlight | tee target/reports/fixture.log
-      - name: Hosted benchmark smoke when the harness is available
-        if: hashFiles('scripts/measure.sh') != ''
+      - name: Retain a hosted CPU smoke run
         run: bash scripts/measure.sh target/reports/hosted-smoke --smoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
