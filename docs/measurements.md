@@ -87,3 +87,39 @@ SITTERLIGHT_BENCH_SERVER="$PWD/server/target/release/sitterlight-server" \
 ```
 
 The [coverage script](../scripts/coverage.sh) uses the [isolated nightly tools](core.md#verification-and-coverage). The default-feature runner has [independent per-file line and branch floors](../scripts/research-floors.json). Missing source files or measurements fail the gate. The host floor allows Linux runners without power-supply and scaling-governor files. Review that allowance when host probes or CI hardware change. The feature-gated `studio.rs` and `sync.rs` adapters need external GPU or process capabilities and have separate integration tests. Their coverage is unmeasured. The embedded HTML template, generated artifacts, tests and shell scripts are outside LLVM's Rust source scope. The scheduled hosted smoke retains raw reports separately from local evidence. Cleanup previews known generated directories first, then removes only the listed build outputs on `--apply`. It preserves this repository's retained results, lockfiles and project files.
+
+## Reducing the cost of a facial edit
+
+On 2026-12-21, the 32-control build spent most of its interactive frame rebuilding the model. Each skull ring recomputed the same cross section 208 times. Eleven rows of each eyelid also repeated the same corneal contact calculations. The change reuses those values within one mesh build. It preserves sampling density, triangle order, normal calculation, floating-point precision and the state model. No data survives between edits.
+
+| Local release observation | Before, `f81f8ce` | After, `b8b877e` | Median change |
+| --- | ---: | ---: | ---: |
+| Jaw drag through completed frame, 50 observations | [18.13 ms](../results/drag-v1-before-full/summary.json) | [15.65 ms](../results/drag-v1-after-full/summary.json) | −13.7% |
+| Rebuild Rowan geometry, 50 observations | [16.72 ms](../results/drag-v1-before-mesh/summary.json) | [13.87 ms](../results/drag-v1-after-mesh/summary.json) | −17.0% |
+
+The [interactive comparison](../results/drag-v1-comparison/index.html) shows per-round observations. A second check alternated saved release binaries in two balanced blocks, before/after/after/before and after/before/before/after. All four pairs favored reuse. Across the [eight fresh processes](../results/drag-v1-evidence/balanced-runs.json) with 30 frames each, the original medians ranged from 16.87 to 17.54 ms and the revised medians from 14.92 to 15.69 ms. Each binary's SHA-256 identifies its source revision in the supplemental file because the working checkout stayed on the candidate. The primary comparison used clean checkouts at both actual revisions.
+
+These observations used CPUs 2–5 on the same Linux ARM64 laptop, mains power, the performance governor, Mesa OpenGL, 1280 × 800 offscreen and two warm-ups. Other activity included browser tests. This is a local measurement with no regression threshold. The selected backend and operating system can affect both timing and pixel hashes. The [original](../results/drag-v1-before-export/raw.json) and [revised](../results/drag-v1-after-export/raw.json) exports have matching hashes. Three export samples suffice for this identity check. They do not establish a reliable performance estimate.
+
+To repeat on Linux, use separate clean source directories for the two revisions. In each one set `side=before` or `side=after`, and choose the same CPU affinity mask available on the measurement host.
+
+```sh
+cargo build --manifest-path research/Cargo.toml --release --locked --features studio
+for operation in full mesh export; do
+  count=50
+  if [ "$operation" = export ]; then count=3; fi
+  taskset -c 2-5 research/target/release/sitterlight-research \
+    "target/reports/$side-$operation" --only "$operation" --samples "$count"
+done
+CARGO_TARGET_DIR="$PWD/research/target" cargo build --manifest-path graphics/Cargo.toml \
+  --release --locked --example inspect
+```
+
+From the combined checkout, set `BEFORE` and `AFTER` to the two absolute checkout paths. Choose new output directories for further trials. The parity script compares all bytes of three static GLBs, one rigged GLB and five PNGs on the same adapter. The outputs include the edited jaw, both eyelids closed, a smile, a reaching pose, and alternate skin, hair and garment inputs. All nine files [matched byte for byte](../results/drag-v1-evidence/verified-output.sha256) on this host.
+
+```sh
+bash scripts/measure.sh compare "$BEFORE/target/reports/before-full" \
+  "$AFTER/target/reports/after-full" results/drag-repeat
+bash research/tests/parity.sh "$BEFORE/research/target/release/examples/inspect" \
+  "$AFTER/research/target/release/examples/inspect"
+```
