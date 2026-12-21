@@ -1,0 +1,114 @@
+//! Cross-language Sitterlight project transactions.
+use engine::{CONTROLS, Command, Project};
+use serde::Deserialize;
+use serde_json::json;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, tag = "op", rename_all = "snake_case")]
+enum Operation {
+    New {},
+    View {},
+    Export {},
+    Normalize {},
+    Store {
+        path: String,
+        expected: Option<String>,
+    },
+    Render {
+        width: u32,
+        height: u32,
+        #[serde(default)]
+        body: bool,
+        #[serde(default)]
+        yaw: f32,
+        #[serde(default)]
+        pitch: f32,
+        #[serde(default)]
+        light: u32,
+        #[serde(default)]
+        clay: bool,
+        zoom: Option<f32>,
+    },
+    Apply {
+        command: Command,
+    },
+}
+
+pub fn request(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
+    if message.len() > 4096 || input.len() > storage::MAX_BYTES {
+        return Err("Input too large".into());
+    }
+    let op: Operation = serde_json::from_slice(message).map_err(|e| e.to_string())?;
+    if matches!(op, Operation::New {}) && input.is_empty() {
+        return storage::encode(&Project::default());
+    }
+    let mut project = storage::decode(input)?;
+    match op {
+        Operation::New {} => Err("New requires an empty input".into()),
+        Operation::Export {} => Ok(graphics::glb(project.character())),
+        Operation::Normalize {} => storage::encode(&project),
+        Operation::Store { path, expected } => {
+            // The application chooses this private path, never the imported file.
+            storage::save(std::path::Path::new(&path), &project, expected.as_deref())?;
+            Ok(project.fingerprint().into_bytes())
+        }
+        Operation::Render {
+            width,
+            height,
+            body,
+            yaw,
+            pitch,
+            light,
+            clay,
+            zoom,
+        } => {
+            if !(1..=1024).contains(&width)
+                || !(1..=1024).contains(&height)
+                || light > 2
+                || !yaw.is_finite()
+                || !pitch.is_finite()
+            {
+                return Err("Invalid camera or image size".into());
+            }
+            let mut view = if body {
+                graphics::View::body()
+            } else {
+                graphics::View::default()
+            };
+            view.yaw = yaw;
+            view.pitch = pitch;
+            view.clay = clay;
+            view.light = light;
+            let zoom = zoom.unwrap_or(1.);
+            if !(0.4..=3.).contains(&zoom) {
+                return Err("Invalid zoom".into());
+            }
+            view.zoom *= zoom;
+            pollster::block_on(graphics::snapshot(
+                project.character(),
+                &view,
+                width,
+                height,
+            ))
+        }
+        Operation::Apply { command } => {
+            project.apply(&command)?;
+            storage::encode(&project)
+        }
+        Operation::View {} => {
+            let values = CONTROLS
+                .iter()
+                .map(|c| (c.id, project.character().get(c.id)))
+                .collect::<std::collections::BTreeMap<_, _>>();
+            Ok(json!({
+                "controls":CONTROLS,"values":values,
+                "fingerprint":project.fingerprint(),"name":project.name(),
+                "canUndo":project.can_undo(),"canRedo":project.can_redo(),
+                "variations":project.variations(),"active":project.active(),
+            })
+            .to_string()
+            .into_bytes())
+        }
+    }
+}
+mod ffi;
