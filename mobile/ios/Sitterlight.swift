@@ -72,6 +72,16 @@ private struct Portrait: View {
   @State private var drawing = false
   @State private var dragStart: Double?
 
+  private func report(_ message: String) {
+    #if targetEnvironment(simulator)
+      if ProcessInfo.processInfo.environment["SITTERLIGHT_PROBE"] == "1" {
+        try? (message + "\n").write(
+          to: URL.documentsDirectory.appendingPathComponent("preview.txt"),
+          atomically: true, encoding: .utf8)
+      }
+    #endif
+  }
+
   var body: some View {
     ZStack {
       if let image {
@@ -115,8 +125,10 @@ private struct Portrait: View {
             provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
         else { throw BridgeError("Invalid pixel transfer.") }
         image = UIImage(cgImage: frame)
+        report("Rendered \(rgba.count) bytes")
       } catch {
         guard !Task.isCancelled else { return }
+        report("Unavailable \(error.localizedDescription)")
         self.error =
           "Preview unavailable. Editing and export still work. \(error.localizedDescription)"
       }
