@@ -265,8 +265,10 @@ impl Scene {
                 && old.count == count
             {
                 queue.write_buffer(&old.vertices, 0, vertices);
-                // Only a change of hairstyle can currently alter the topology.
-                if old.character.get("hair") != c.get("hair") {
+                // Layered garments and hair can both change the topology.
+                if old.character.get("hair") != c.get("hair")
+                    || old.character.get("garment") != c.get("garment")
+                {
                     queue.write_buffer(&old.indices, 0, indices);
                 }
                 old.character = c.clone();
