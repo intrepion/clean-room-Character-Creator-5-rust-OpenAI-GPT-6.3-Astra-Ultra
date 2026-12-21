@@ -34,6 +34,8 @@ Each edit requests an IndexedDB transaction that preserves the prior bytes, adva
 
 When a stored project needs a format upgrade, **Open project → Download pre-upgrade original** retrieves its exact original bytes. The archive stays in this browser with that project across edits, independently of **Recover previous save as a copy**. Use **Save** for the current version. Download both before clearing site data.
 
+If a different local project fails to open, the editor checks that project’s previous save and original archive. Choose **Recover … as a copy** to open the first valid backup in a new slot. Both the failed project and the current project remain in the library.
+
 The service worker precaches the local release, including Wasm, font, manifest, icons and notices. It activates after tabs using the previous worker close. Activation removes only retired caches for this scope. Test failures after an upgrade should be investigated with a project download in hand. Clearing all site data also deletes local projects.
 
 ## Checks and GitHub Pages
