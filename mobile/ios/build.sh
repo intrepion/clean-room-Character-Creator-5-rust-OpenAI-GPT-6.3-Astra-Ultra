@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode_27.2.app/Contents/Developer}"
-xcodebuild -version | grep -Fx "Xcode 27.2"
-xcodebuild -version | grep -Fx "Build version 27B52"
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode_26.6.app/Contents/Developer}"
+xcodebuild -version | grep -Fx "Xcode 26.6"
+xcodebuild -version | grep -Fx "Build version 17F113"
 case "${1:-simulator}" in
     simulator) target=aarch64-apple-ios-sim; sdk=iphonesimulator; triple=arm64-apple-ios17.0-simulator ;;
     device) target=aarch64-apple-ios; sdk=iphoneos; triple=arm64-apple-ios17.0 ;;
     *) echo 'Use simulator or device' >&2; exit 2 ;;
 esac
-test "$(xcrun --sdk "$sdk" --show-sdk-version)" = 27.2
+test "$(xcrun --sdk "$sdk" --show-sdk-version)" = 26.5
 rustup target add "$target"
 export IPHONEOS_DEPLOYMENT_TARGET=17.0
 export CARGO_TARGET_DIR="$PWD/../bridge/target"

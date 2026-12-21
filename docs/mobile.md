@@ -54,10 +54,10 @@ cargo build --manifest-path mobile/bridge/Cargo.toml --locked
 
 ## iOS
 
-On an Apple silicon Mac install Xcode 27.2 (27B52), the iOS 27.2 runtime, rustup and Node 26.15.1. The build scripts target iOS 17 and later. They invoke the selected Xcode compiler directly. No provisioning profile is required for Simulator.
+On an Apple silicon Mac install Xcode 26.6 (17F113), the iOS 26.5 runtime, rustup and Node 26.15.1. The build scripts target iOS 17 and later. They invoke the selected Xcode compiler directly. No provisioning profile is required for Simulator.
 
 ```sh
-export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+export DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer
 bash mobile/ios/test.sh
 bash mobile/ios/build.sh simulator
 bash mobile/ios/simulator.sh
@@ -65,7 +65,7 @@ bash mobile/ios/simulator.sh
 bash mobile/ios/build.sh device
 ```
 
-The Swift host probe also runs with Swift 6.4.4 on Linux. Pass `--render` to exercise GPU transfer on a host with a working adapter. The simulator script creates a temporary iPhone 17, installs the app, launches it, checks for the first private draft and a live process, captures `mobile/ios/target/simulator.png`, then shuts down and deletes only that temporary device. The workflow retains the screenshot. Inspect the image and perform the interaction walkthrough separately. For manual testing install `mobile/ios/target/iphonesimulator/Sitterlight.app` with `xcrun simctl install booted mobile/ios/target/iphonesimulator/Sitterlight.app`. Device signing, distribution, entitlements and store publication remain separate.
+The Swift host probe also runs with Swift 6.4.4 on Linux. Pass `--render` to exercise GPU transfer on a host with a working adapter. The simulator script creates a temporary iPhone 17, installs the app, launches it, checks for the first private draft and a live process, captures `mobile/ios/target/simulator.png`, then shuts down and deletes only that temporary device. The app writes a preview diagnostic only for this simulator probe. Check the log for the 1 MiB rendered frame or an explicit warning about graphics availability. A missing diagnostic fails the run. The workflow retains the screenshot. Inspect the image and perform the interaction walkthrough separately. For manual testing install `mobile/ios/target/iphonesimulator/Sitterlight.app` with `xcrun simctl install booted mobile/ios/target/iphonesimulator/Sitterlight.app`. Device signing, distribution, entitlements and store publication remain separate.
 
 ## Boundary and ownership
 
@@ -95,5 +95,5 @@ Version and source checks on 2026-12-21 used the following upstream records.
 
 - [Gradle](https://services.gradle.org/versions/current) 9.9.4 and its [wrapper digest](https://services.gradle.org/distributions/gradle-9.9.4-wrapper.jar.sha256). The unmodified generated launchers and JAR carry Gradle's Apache 2.0 terms.
 - [Android Gradle plugin](https://developer.android.com/build/releases/gradle-plugin) 9.5.3, [Android NDK](https://developer.android.com/ndk/downloads) r30 and [hosted SDK inventory](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md). The API 37.0 platform and 37.0.0 build tools are pinned. SDK tools are developer prerequisites.
-- [Temurin 21.0.13.1+2](https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2) uses the [setup-java v6.3.0 patch and build notation](https://github.com/actions/setup-java/blob/v6.3.0/src/distributions/temurin/installer.ts) `21.0.13+1.2`. [Apple SDK and Xcode selection](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) pins 27.2 and excludes the 27.3 release candidate.
+- [Temurin 21.0.13.1+2](https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2) uses the [setup-java v6.3.0 patch and build notation](https://github.com/actions/setup-java/blob/v6.3.0/src/distributions/temurin/installer.ts) `21.0.13+1.2`. [Apple SDK and Xcode selection](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md) pins Xcode 26.6 and the iOS 26.5 SDK. The Xcode 27.2 toolchain passed Swift tests and compiled the app. The [hosted iOS 27.2 run](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-GPT-6.3-Astra-Ultra/actions/runs/50867264101) took over three minutes to install and launch after boot, then the process exited before the draft check. CI now uses macOS 26 and waits through the first boot load spike before launching. Reassess when the [upstream runner regression](https://github.com/actions/runner-images/issues/15553) has been resolved.
 - The [JNI crate](https://crates.io/crates/jni/0.22.5) supports MIT or Apache 2.0. Each mobile package includes target-specific Rust notices from the [locked dependency generator](../web/scripts/notices.mjs). The Android app also includes Apache 2.0 notices for [Kotlin standard library 2.2.10](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.10/kotlin-stdlib-2.2.10.pom) and [JetBrains annotations](https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.pom). [JUnit 4](https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.pom) (EPL 1.0) and [JSON-Java](https://repo.maven.apache.org/maven2/org/json/json/20261213/json-20261213.pom) (public domain) are test-only. Original app code, layout and text use the repository MIT license. Fonts and system icons come from native platforms at runtime. See [provenance](provenance.md).
