@@ -176,7 +176,13 @@ fn invalid_history_commands_and_reselecting_the_active_variation_are_atomic() {
 fn choices_stay_inside_the_bundled_catalog() {
     let mut p = Project::default();
     p.rename(&"å".repeat(32)).unwrap();
-    for (id, last) in [("iris", 5), ("hair", 2), ("hair_color", 5), ("outfit", 5)] {
+    for (id, last) in [
+        ("iris", 5),
+        ("hair", 4),
+        ("garment", 2),
+        ("hair_color", 5),
+        ("outfit", 5),
+    ] {
         assert!(p.edit(id, -1).is_err());
         p.edit(id, last).unwrap();
         assert!(p.edit(id, last + 1).is_err());
