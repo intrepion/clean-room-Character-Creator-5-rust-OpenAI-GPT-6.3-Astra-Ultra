@@ -16,3 +16,24 @@ fn studio_has_a_visible_foreground() {
         .sum();
     assert!(contrast > 45);
 }
+
+#[ignore = "requires a hardware or software graphics adapter"]
+#[test]
+fn repeated_offscreen_draws_validate_viewports_and_complete_after_a_resize() {
+    let mut renderer = pollster::block_on(graphics::Offscreen::new([320, 240])).unwrap();
+    let c = engine::Character::default();
+    let view = graphics::View::default();
+    renderer
+        .draw(&c, &view, [0, 0, 320, 240], |_, _| {})
+        .unwrap();
+    assert!(
+        renderer
+            .draw(&c, &view, [100, 0, 320, 240], |_, _| {})
+            .is_err()
+    );
+    assert!(renderer.resize([0, 100]).is_err());
+    renderer.resize([640, 480]).unwrap();
+    renderer
+        .draw(&c, &view, [100, 0, 540, 480], |_, _| {})
+        .unwrap();
+}

@@ -103,5 +103,5 @@ mod view;
 pub use export::glb;
 pub use renderer::Studio;
 #[cfg(not(target_arch = "wasm32"))]
-pub use renderer::snapshot;
+pub use renderer::{Offscreen, snapshot};
 pub use view::{View, pick};
