@@ -22,3 +22,12 @@ mkdir -p web/dist
 touch web/dist/project.sitterlight
 bash scripts/clean.sh --apply
 test -f web/dist/project.sitterlight
+mkdir -p server/target/{debug,release} mobile/bridge/target/{debug,aarch64-linux-android/release} mobile/android/app/build mobile/ios/target/iphonesimulator
+touch server/target/debug/private.sqlite3 server/target/release/test mobile/bridge/target/debug/keep.glb mobile/bridge/target/aarch64-linux-android/release/output mobile/android/app/build/debug.apk mobile/ios/target/iphonesimulator/output
+bash scripts/clean.sh --apply
+test -f server/target/debug/private.sqlite3
+test -f mobile/bridge/target/debug/keep.glb
+test ! -f server/target/release/test
+test ! -f mobile/bridge/target/aarch64-linux-android/release/output
+test ! -f mobile/android/app/build/debug.apk
+test ! -f mobile/ios/target/iphonesimulator/output
