@@ -210,7 +210,7 @@ private struct Studio: View {
   private func edit(_ command: [String: Any]) {
     attempt {
       try draft.install(Bridge.apply(draft.project, command))
-      if draft.dirty { try draft.save() }
+      if draft.dirty && !draft.recovered { try draft.save() }
     }
   }
 
@@ -390,6 +390,9 @@ private struct Studio: View {
         do { try draft.resume() } catch {
           try draft.install(Bridge.fresh())
           throw error
+        }
+        if draft.recovered {
+          throw BridgeError("The working file could not be opened. Recovered the previous save.")
         }
         if draft.dirty { try draft.save() }
       }

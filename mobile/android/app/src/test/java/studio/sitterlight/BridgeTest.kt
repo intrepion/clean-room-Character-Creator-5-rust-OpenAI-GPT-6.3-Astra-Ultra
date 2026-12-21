@@ -39,6 +39,13 @@ class BridgeTest {
             assertEquals("Rowan", stale.info.getString("name"))
             stale.recover()
             assertEquals("Untitled", stale.info.getString("name"))
+            file.writeBytes(byteArrayOf(0))
+            val recovered = Draft(file)
+            recovered.resume()
+            assertTrue(recovered.dirty)
+            assertEquals("Untitled", recovered.info.getString("name"))
+            assertTrue(runCatching { recovered.save() }.isFailure)
+            assertArrayEquals(byteArrayOf(0), file.readBytes())
             assertTrue(runCatching { Draft.read(ByteArray(2 * 1024 * 1024 + 1).inputStream()) }.isFailure)
         } finally {
             directory.deleteRecursively()

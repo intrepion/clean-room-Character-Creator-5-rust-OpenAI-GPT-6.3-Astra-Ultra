@@ -43,17 +43,29 @@ class Draft(private val file: File) {
         fun fresh() = Bridge.call(byteArrayOf(), """{"op":"new"}""")
     }
 
+    var recovered = false
+        private set
+    private val backup = File(file.path + ".bak")
+
     fun resume() {
+        recovered = false
         if (file.exists()) {
-            install(file.inputStream().use(::read))
-            expected = info.getString("fingerprint")
-        } else {
-            install(fresh())
-            expected = null
+            try {
+                install(file.inputStream().use(::read))
+                expected = info.getString("fingerprint")
+                return
+            } catch (error: Exception) {
+                if (!backup.exists()) throw error
+            }
         }
+        if (backup.exists()) {
+            recover()
+            recovered = true
+        } else install(fresh())
+        expected = null
     }
 
-    fun recover() = install(File(file.path + ".bak").inputStream().use(::read))
+    fun recover() = install(backup.inputStream().use(::read))
 
     fun install(input: ByteArray) {
         val validated = Bridge.call(input, """{"op":"normalize"}""")
@@ -67,6 +79,7 @@ class Draft(private val file: File) {
     }
 
     fun save() {
+        check(!recovered) { "Recovered the previous save. Keep a separate copy." }
         val message = JSONObject().put("op", "store").put("path", file.absolutePath)
         expected?.let { message.put("expected", it) }
         expected = Bridge.call(project, message.toString()).decodeToString()

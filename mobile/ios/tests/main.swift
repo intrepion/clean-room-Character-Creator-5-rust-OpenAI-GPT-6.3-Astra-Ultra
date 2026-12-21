@@ -50,3 +50,21 @@ precondition(stale.info?.values["jaw"] == 47)
 try stale.recover()
 precondition(stale.info?.values["jaw"] == -16)
 print("Swift draft conflict, reopen, rejection and backup verified")
+
+try Data([0]).write(to: path)
+var recovered = Draft(url: path)
+do {
+  try recovered.resume()
+} catch {
+  print("Private draft could not recover an intact predecessor")
+  exit(1)
+}
+precondition(recovered.dirty)
+precondition(recovered.info?.values["jaw"] == -16)
+do {
+  try recovered.save()
+  fatalError("Recovery replaced the unreadable file")
+} catch {}
+let intact = try Data(contentsOf: path)
+precondition(intact == Data([0]))
+print("Swift recovered a damaged private draft without replacing it")

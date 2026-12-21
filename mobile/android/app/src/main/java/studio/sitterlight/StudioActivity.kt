@@ -104,7 +104,9 @@ class StudioActivity : Activity() {
         draft = Draft(File(filesDir, "current.sitterlight"))
         try {
             draft.resume()
-            if (draft.dirty) draft.save()
+            if (draft.recovered) {
+                failure(IllegalStateException("The working file could not be opened. Recovered the previous save."))
+            } else if (draft.dirty) draft.save()
         } catch (e: Exception) {
             draft.install(Draft.fresh())
             failure(e)
@@ -193,7 +195,7 @@ class StudioActivity : Activity() {
 
     private fun edit(command: JSONObject) = act {
         draft.edit(command)
-        if (draft.dirty) draft.save()
+        if (draft.dirty && !draft.recovered) draft.save()
     }
 
     private fun command(name: String) = JSONObject().put("op", name)

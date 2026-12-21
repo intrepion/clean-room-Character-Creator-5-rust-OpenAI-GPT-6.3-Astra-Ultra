@@ -88,14 +88,27 @@ struct Draft {
     info = next
   }
 
+  private(set) var recovered = false
+
   mutating func resume() throws {
-    if FileManager.default.fileExists(atPath: url.path) {
-      try install(Self.read(url))
-      expected = info?.fingerprint
+    let files = FileManager.default
+    recovered = false
+    if files.fileExists(atPath: url.path) {
+      do {
+        try install(Self.read(url))
+        expected = info?.fingerprint
+        return
+      } catch {
+        guard files.fileExists(atPath: url.appendingPathExtension("bak").path) else { throw error }
+      }
+    }
+    if files.fileExists(atPath: url.appendingPathExtension("bak").path) {
+      try recover()
+      recovered = true
     } else {
       try install(Bridge.fresh())
-      expected = nil
     }
+    expected = nil
   }
 
   mutating func recover() throws {
@@ -103,6 +116,9 @@ struct Draft {
   }
 
   mutating func save() throws {
+    guard !recovered else {
+      throw BridgeError("Recovered the previous save. Keep a separate copy.")
+    }
     var request: [String: Any] = ["op": "store", "path": url.path]
     if let expected { request["expected"] = expected }
     expected = String(decoding: try Bridge.call(project, request), as: UTF8.self)

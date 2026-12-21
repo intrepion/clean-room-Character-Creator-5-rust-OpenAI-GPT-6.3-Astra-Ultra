@@ -10,6 +10,8 @@ Both apps edit the same local study as desktop and web. They use native controls
 4. Choose **Files → Save a copy**. Keep the `.sitterlight` extension. Export both GLBs into new files. The static file carries the clothed character at rest. The rigged version adds a skin and two facial targets. See [movement and visual limits](design.md). The project retains the editable history.
 5. Close and reopen offline. The latest local draft should return. Open the copy to compare. Try a damaged copy and confirm the current character remains editable. Use **Restore previous save** to recover the preceding local version when available. To check an exported study independently, run `cargo run --locked -p headless -- validate /path/to/Study.sitterlight`.
 
+If the private working file becomes unreadable, startup attempts to validate its predecessor. A recovered draft stays in memory until you save a separate copy. The unreadable original and the recovery file are preserved.
+
 The app keeps one working project. Each committed edit, variation change or open saves to a private `current.sitterlight`. The shared writer validates the last observed fingerprint, stages a replacement and keeps one `.bak` recovery copy. Opening a document imports validated bytes without writing to the selected source. Retain separate named copies before switching studies. If a save fails, the app marks the draft unsaved, keeps it in memory and blocks new/open until the conflict is resolved. Use Save a copy before quitting. System deletion of app data, uninstall and process termination can discard private or unsaved work. External document providers control replacement, permissions and durability for copies. See [file semantics](core.md).
 
 ## Verify the bridge
