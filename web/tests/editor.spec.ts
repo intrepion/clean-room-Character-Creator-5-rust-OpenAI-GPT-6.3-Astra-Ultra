@@ -205,3 +205,23 @@ test('fixture import and Wasm replay preserve the native fingerprint', async ({ 
     '500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e',
   );
 });
+
+test('pose checks change the visible model while rigged export retains the rest pose', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('backend')).toHaveText(/WebGPU|WebGL2/);
+  const view = page.locator('canvas');
+  const before = await view.screenshot();
+  const menu = page.getByRole('combobox', { name: 'Pose preview' });
+  await menu.selectOption({ label: 'Smile' });
+  await expect.poll(async () => (await view.screenshot()).equals(before)).toBe(false);
+  await menu.selectOption({ label: 'Rest' });
+  await expect.poll(async () => (await view.screenshot()).equals(before)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Project and variations' }).click();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export rigged GLB' }).click();
+  const file = await readFile(await (await pending).path());
+  const doc = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)));
+  expect(doc.skins[0].joints).toHaveLength(17);
+  expect(doc.meshes[0].extras.targetNames).toEqual(['Blink', 'Smile']);
+});

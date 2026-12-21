@@ -440,7 +440,7 @@ impl Editor {
                 for (j, name) in palette.iter().enumerate() {
                     let action = Action::Choose(c.id, j as i16);
                     let r = rect(left + j as f32 * size, y + 27., size - 5., 27.);
-                    if c.id == "hair" {
+                    if matches!(c.id, "hair" | "garment") {
                         f.panel(r, 5., RAISED);
                         f.button(r, action, name, val == j as i16);
                     } else {
@@ -609,7 +609,8 @@ fn options(id: &str) -> Option<&'static [&'static str]> {
         "iris" => Some(&["Hazel", "Ocean", "Jade", "Umber", "Slate", "Amber"]),
         "hair_color" => Some(&["Espresso", "Chestnut", "Honey", "Copper", "Ash", "Silver"]),
         "outfit" => Some(&["Teal", "Clay", "Midnight", "Linen", "Wine", "Moss"]),
-        "hair" => Some(&["Swept", "Crop", "Shaved"]),
+        "hair" => Some(&["Swept", "Crop", "Shaved", "Bob", "Coils"]),
+        "garment" => Some(&["Rib", "Crew", "Jacket"]),
         _ => None,
     }
 }
@@ -627,7 +628,27 @@ impl Editor {
             &format!("{light} light  ›"),
             false,
         );
+        let active = self.view.preview != graphics::Preview::Rest;
+        f.panel(rect(x, y + 43., 123., 36.), 9., PANEL);
+        let name = if active {
+            self.view.preview.name()
+        } else {
+            "Pose"
+        };
+        f.button(
+            rect(x + 3., y + 46., 117., 30.),
+            Action::Pose,
+            &format!("{name}  ›"),
+            active,
+        );
         let end = r.x + r.w - 177.;
+        f.panel(rect(end + 36., y + 43., 123., 36.), 9., PANEL);
+        f.button(
+            rect(end + 39., y + 46., 117., 30.),
+            Action::Rigged,
+            "Rigged GLB",
+            false,
+        );
         f.panel(rect(end, y, 159., 36.), 9., PANEL);
         f.button(
             rect(end + 3., y + 3., 74., 30.),
@@ -721,7 +742,7 @@ impl Editor {
         }
         let confirm = match prompt.action {
             Action::Open => "Open",
-            Action::Export => "Export",
+            Action::Export | Action::Rigged => "Export",
             Action::SaveAs => "Save",
             Action::Fork => "Create",
             Action::New => "Start fresh",

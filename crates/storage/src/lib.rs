@@ -26,8 +26,8 @@ struct Document {
 
 pub fn encode(project: &Project) -> Result<Vec<u8>, String> {
     serde_json::to_vec(&Document {
-        format: 1,
-        rules: 1,
+        format: 2,
+        rules: 2,
         log: 1,
         recording: project.recording().clone(),
         fingerprint: project.fingerprint(),
@@ -68,7 +68,7 @@ pub fn decode(bytes: &[u8]) -> Result<Project, String> {
 
 impl Document {
     fn replay(&self) -> Result<Project, String> {
-        if (self.format, self.rules, self.log) != (1, 1, 1) {
+        if !matches!((self.format, self.rules, self.log), (1, 1, 1) | (2, 2, 1)) {
             return Err("Unsupported format, rules or command log version".into());
         }
         let project = Project::replay(&self.recording)?;

@@ -1,0 +1,63 @@
+# Acceptance and verification
+
+Use a fresh browser profile and a clean desktop project directory. The engine's own tests cannot substitute for a working application. Change the model through actual controls, retain independent evidence and check the saved project in another host. The [desktop](desktop.md) and [web](web.md) pages include exact commands and gestures.
+
+## Initial evidence · 2026-12-21
+
+| Scenario | How to repeat | Observed result |
+| --- | --- | --- |
+| A · Distinct humans | Start twice. On one face reduce jaw width to −58 and add cheek definition. On another increase jaw width to 48 and broaden the nose. Vary height, build, eyes, outfit and hair. Compare in front, profile and clay. | [Eden](evidence/web-eden.png) and [Linden](evidence/web-linden-offline.png) are different meshes. The [full body](evidence/desktop-body.png) is editable. Visual realism remains below the target. |
+| B · Correct an edit | Drag the jaw, undo, redo and inspect the profile. Reset a different group. | Desktop Xvfb captured the original pixels again after undo. Chromium checked that a skin reset retained a jaw edit and one drag produced one undo. |
+| C · Variations | Create a copy, edit it and toggle Compare. | [Second desktop variation](evidence/desktop-compare-source.png). Xvfb matched the first character's pixels on comparison. Expression checks belong to the posing milestone. |
+| D · Disconnected use | Save both projects, close the tabs, disable network access, reopen using the installed service worker and download each project again. Import a malformed copy. | Both documents were identical after reload. The headless CLI and desktop replay reproduced the browser fingerprints below. Desktop closed and reopened the saved file with matching viewport pixels. Invalid input left the current character editable. |
+| E · Delivery | Export each active character while offline. Run the standalone validator. Open the GLB in a new Blender scene. | The two WebGPU downloads and a separate native export had zero validator errors or warnings. The [Blender job](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-GPT-6.3-Astra-Ultra/actions/runs/50863863732) independently imported generated 191 cm and 158 cm test models and decoded the packed images. The first model measured 1.9269 m including hair and the shaved model measured 1.5800 m. |
+
+Evidence was captured on Linux ARM64 with Chromium software rendering and Xvfb with Mesa Vulkan. [Touch evidence](evidence/web-touch.png) is emulation. The Blender job ran on hosted Linux x86-64. These checks do not establish a performance ranking, visual equivalence with another editor, physical-device results or a production release.
+
+## Reproduce the two authored studies
+
+The following editable files were saved from the UI after 26 ordered actions each. The final outputs were saved again after offline reopening.
+
+```sh
+cargo run --locked -p headless -- replay fixtures/studies/Eden.sitterlight
+cargo run --locked -p headless -- replay fixtures/studies/Linden.sitterlight
+cargo run --locked --manifest-path desktop/raw/Cargo.toml -- --render-only fixtures/studies/Eden.sitterlight
+cargo run --locked --manifest-path desktop/raw/Cargo.toml -- --render-only fixtures/studies/Linden.sitterlight
+```
+
+| Study | Expected fingerprint |
+| --- | --- |
+| Eden | `2926d3c8a3cbb92d88492d9cc929c6397bda532bc3040f44baed4dbe0433c2a4` |
+| Linden | `12ba2505f1aa23ff2b3a36be2001f4afcbc7f0131d5f6e7e477dadf1846e24ae` |
+
+For an interactive check, open either project, switch views, undo the last garment edit and save a separate copy. Export to an unused path. You can check the following test model with Blender 5.3.1 and the standalone validator. Use an empty directory for the GLB to avoid accidentally resolving adjacent resources.
+
+```sh
+npm ci --prefix scripts/interchange --ignore-scripts
+cargo run --locked --manifest-path graphics/Cargo.toml --example inspect -- graphics/target/proof.glb height=191 jaw=-20 asymmetry=75
+node scripts/interchange/check.mjs graphics/target/proof.glb
+blender --background --factory-startup --offline-mode --python-exit-code 1 --python scripts/interchange/blender.py -- graphics/target/proof.glb 1.91
+```
+
+## Regression strategy
+
+Run a failing behavioral test before changing a public operation. For a new control, test its range, invalid input, a real visual or material change, undo, saved replay and export. After changing topology, repeat the extreme combinations, silhouette and clothing inspection at front, rear and profile. Use real WebGPU and fallback WebGL2 in Chromium. Keep frame and replay checks distinct. Rerun upgrades and multi-tab edits after touching storage.
+
+The [quality guide](quality.md) explains per-file floors, exclusions and audits. [Core](core.md) includes compatibility and checkpoint failure diagnostics. Cross-platform CI compiles and tests desktop code on Windows, macOS and Linux. Only Linux runs the graphical desktop harness. Performance, physical-device and visual realism claims require separate evidence.
+
+## Movement and new facial controls · 2026-12-21
+
+Start with a fresh studio. Increase Eye tilt, reduce Nose length and Brow depth and choose Bob and Jacket. Review [Robin in portrait](evidence/Robin-front.png) and [in Reach](evidence/Robin-reach.png). For a different result, increase nose length, lower the eye tilt, choose Coils and Crew and preview [Gale smiling](evidence/Gale-smile.png). To load the exact slider settings, open [Robin](../fixtures/studies/Robin.sitterlight) or [Gale](../fixtures/studies/Gale.sitterlight) and select the pose. The originals were created by editing a blank project in Chromium on Linux ARM64 through the real inspector and switching to WebGPU offline after closing each tab. The downloaded projects matched byte for byte before and after the offline restart. The native replay matched the browser for each.
+
+| Study | Expected fingerprint |
+| --- | --- |
+| Robin | `8269e2af5011eea4a55e45a82b3448460cca49d2d1721904eabd604cf080f155` |
+| Gale | `028309b609d8e5e138fa332d49b440fbeca046a6e10261d07c3ca9a47fa5dcfb` |
+
+Both rigged downloads passed glTF Validator with no errors or warnings. To check joint and expression deformation in Blender, run the following from the repository root.
+
+```sh
+cargo run --locked --manifest-path graphics/Cargo.toml --example inspect -- graphics/target/figure-rig.glb height=174 hair=3 garment=2 lid_tilt=42 rigged=1
+node scripts/interchange/check.mjs graphics/target/figure-rig.glb
+blender --background --factory-startup --offline-mode --python-exit-code 1 --python scripts/interchange/blender.py -- graphics/target/figure-rig.glb 1.74
+```

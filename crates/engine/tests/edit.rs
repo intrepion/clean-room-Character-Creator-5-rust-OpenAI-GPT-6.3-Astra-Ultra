@@ -176,9 +176,41 @@ fn invalid_history_commands_and_reselecting_the_active_variation_are_atomic() {
 fn choices_stay_inside_the_bundled_catalog() {
     let mut p = Project::default();
     p.rename(&"å".repeat(32)).unwrap();
-    for (id, last) in [("iris", 5), ("hair", 2), ("hair_color", 5), ("outfit", 5)] {
+    for (id, last) in [
+        ("iris", 5),
+        ("hair", 4),
+        ("garment", 2),
+        ("hair_color", 5),
+        ("outfit", 5),
+    ] {
         assert!(p.edit(id, -1).is_err());
         p.edit(id, last).unwrap();
         assert!(p.edit(id, last + 1).is_err());
+    }
+}
+
+#[test]
+fn fingerprint_byte_layout_switches_only_when_the_old_vocabulary_is_exceeded() {
+    for (id, value, expected) in [
+        (
+            "hair",
+            2,
+            "c2f7f976ce2d3ce063c5d630b8b99a8dbd6b51c349db0b76e550525838006ca2",
+        ),
+        (
+            "hair",
+            3,
+            "0385ab147e224acef0b7d0a5dcd58fffabd71ec561316b35781eb5b88e648f9a",
+        ),
+        (
+            "nose_length",
+            1,
+            "cf9ba563f75cd38ca0d707bd27ea37cb02400a5fc2335916eeb81b3449117953",
+        ),
+    ] {
+        let mut project = engine::Project::default();
+        project.rename("Rowan").unwrap();
+        project.edit(id, value).unwrap();
+        assert_eq!(project.fingerprint(), expected);
     }
 }
