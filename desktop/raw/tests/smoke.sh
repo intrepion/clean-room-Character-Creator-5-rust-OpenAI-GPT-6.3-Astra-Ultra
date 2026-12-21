@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Run inside a private X server. Drive the shipping executable through X11.
+set -euo pipefail
+: "${DISPLAY:?Run under Xvfb}"
+binary=$(realpath "${1:-target/debug/sitterlight}")
+out=$(realpath -m "${2:-target/evidence}")
+test -x "$binary"
+mkdir -p "$out"
+work=$(mktemp -d)
+cd "$work"
+export SITTERLIGHT_HOME="$work" WINIT_X11_SCALE_FACTOR=1
+unset WAYLAND_DISPLAY WAYLAND_SOCKET
+
+launch() {
+  "$binary" "$@" >>"$out/window.log" 2>&1 &
+  pid=$!
+  win=$(timeout 30 xdotool search --sync --onlyvisible --name '^Sitterlight' | head -1)
+  xdotool windowfocus "$win"
+  sleep 1.5
+}
+stop() {
+  xdotool key ctrl+q
+  wait "$pid"
+  pid=''
+}
+trap 'if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || :; fi' EXIT
+capture() { sleep 0.6; import -window "$win" "$out/$1.png"; }
+enter() { xdotool type --delay 35 "$1"; xdotool key Return; sleep 0.5; }
+
+launch
+capture original
+xdotool mousemove --window "$win" 1122 285 mousedown 1 mousemove --window "$win" 1230 285 mouseup 1
+xdotool key ctrl+s
+enter Rowan
+capture edited
+xdotool key ctrl+z
+capture undo
+xdotool key ctrl+shift+z
+xdotool key ctrl+s
+stop
+test -s Rowan.sitterlight
+
+launch Rowan.sitterlight
+capture resumed
+xdotool key b
+capture full
+xdotool key ctrl+e
+enter Rowan
+test -s Rowan.glb
+xdotool key f
+xdotool mousemove --window "$win" 1195 750 click 1
+enter Aspen
+xdotool mousemove --window "$win" 1004 285 click 1
+xdotool mousemove --window "$win" 40 250 click 1
+sleep 0.25
+xdotool mousemove --window "$win" 1225 285 click 1
+xdotool key ctrl+s
+capture alternative
+xdotool key c
+capture baseline
+stop
+cp Rowan.sitterlight "$out/Rowan.sitterlight"
+"$binary" --render-only Rowan.sitterlight | tee "$out/replay.txt"
+python3 - "$out" <<'PY'
+import json, pathlib, sys
+out=pathlib.Path(sys.argv[1])
+p=json.loads(pathlib.Path('Rowan.sitterlight').read_bytes())
+assert p['fingerprint'] in (out/'replay.txt').read_text()
+assert pathlib.Path('Rowan.glb').read_bytes()[:4] == b'glTF'
+import subprocess, shutil
+convert = shutil.which("magick") or shutil.which("convert")
+def model(file):
+    return subprocess.check_output([convert, str(out/(file+'.png')), '-crop', '750x520+150+130', '-depth', '8', 'rgb:-'])
+assert model('original') != model('edited')
+assert model('edited') != model('alternative')
+assert model('edited') == model('baseline')
+for a,b in [('original','undo'),('edited','resumed')]:
+    assert model(a)==model(b), (a,b)
+PY
