@@ -1,0 +1,267 @@
+---
+import Icon from '../Icon.astro';
+import '../studio.css';
+const groups = ['Face', 'Body', 'Eyes', 'Skin', 'Hair', 'Clothing'] as const;
+const base = import.meta.env.BASE_URL;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1c1d20" />
+    <title>Sitterlight — Character studio</title>
+    <link rel="icon" type="image/svg+xml" href={base + 'mark.svg'} />
+    <link rel="manifest" href={base + 'manifest.webmanifest'} />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img alt="" src={base + 'mark.svg'} width="36" height="36" />
+        <span>Sitterlight</span>
+      </div>
+      <button
+        id="files"
+        aria-label="Project and variations"
+        aria-haspopup="dialog"
+        title="Project and variations"
+      >
+        <span id="name">Untitled</span>
+        <Icon name="down" />
+      </button>
+      <div class="tools">
+        <button id="undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled>
+          <Icon name="undo" />
+        </button>
+        <button id="redo" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" disabled>
+          <Icon name="redo" />
+        </button>
+        <button id="compare" aria-label="Compare" title="Compare with original (C)" aria-pressed="false">
+          <Icon name="compare" />
+          <span>Compare</span>
+        </button>
+      </div>
+      <button id="open" aria-label="Open project" title="Open project">
+        <Icon name="folder" />
+      </button>
+      <button id="save" aria-label="Save project" title="Download project (Ctrl/⌘ S)">
+        <Icon name="save" />
+        <span>Save</span>
+      </button>
+      <button id="export" class="primary" aria-label="Export GLB" title="Export textured GLB">
+        <Icon name="export" />
+        <span>Export</span>
+      </button>
+    </header>
+    <main>
+      <nav aria-label="Edit character">
+        {groups.map((group) => (
+          <button data-group={group} aria-pressed={String(group === 'Face')}>
+            <Icon name={group.toLowerCase() as Lowercase<typeof group>} />
+            {group}
+          </button>
+        ))}
+        <button id="help" aria-label="Controls and shortcuts" title="Controls and shortcuts (?)">
+          <Icon name="help" />
+        </button>
+      </nav>
+      <section id="stage" aria-label="3D studio">
+        <canvas
+          id="model"
+          width="1"
+          height="1"
+          tabindex="0"
+          aria-label="Character. Drag to orbit or use arrow keys. Select a feature to shape it."
+        ></canvas>
+        <p id="loading" role="status">
+          Opening studio…
+        </p>
+        <div class="top-left glass">
+          <button
+            id="projection"
+            aria-label="Orthographic camera"
+            aria-pressed="false"
+            title="Toggle projection"
+          >
+            <Icon name="box" />
+            <span>Perspective</span>
+          </button>
+        </div>
+        <div class="top-right glass">
+          <button id="clay" title="Show clay material" aria-label="Clay material" aria-pressed="false">
+            <Icon name="clay" />
+          </button>
+          <label class="light">
+            <Icon name="light" />
+            <select id="light" aria-label="Lighting">
+              <option>Studio</option>
+              <option>Side</option>
+              <option>Daylight</option>
+            </select>
+            <Icon name="down" />
+          </label>
+        </div>
+        <div class="side glass">
+          <button id="in" aria-label="Zoom in" title="Zoom in (+)">
+            <Icon name="add" />
+          </button>
+          <button id="out" aria-label="Zoom out" title="Zoom out (−)">
+            <Icon name="minus" />
+          </button>
+          <button id="frame" aria-label="Reset camera" title="Reset camera">
+            <Icon name="frame" />
+          </button>
+        </div>
+        <div id="rail" class="glass">
+          <button id="portrait" aria-label="Portrait" title="Portrait (F)" aria-pressed="true">
+            <Icon name="portrait" />
+            <span>Portrait</span>
+          </button>
+          <button id="full" aria-label="Full body" title="Full body (B)" aria-pressed="false">
+            <Icon name="person" />
+            <span>Full body</span>
+          </button>
+          <span class="divider"></span>
+          <button id="front">Front</button>
+          <button id="profile">Profile</button>
+          <button id="back">Back</button>
+        </div>
+        <div id="view-label" hidden></div>
+      </section>
+      <aside aria-label="Inspector">
+        <div class="panel-head">
+          <div class="heading">
+            <h1 id="title">Face</h1>
+            <button id="reset" title="Reset region" aria-label="Reset region">
+              <Icon name="reset" />
+              <span>Reset</span>
+            </button>
+          </div>
+          <div class="row">
+            <label class="search">
+              <Icon name="search" />
+              <input
+                id="search"
+                aria-label="Search controls"
+                type="search"
+                placeholder="Search controls"
+                autocomplete="off"
+              />
+            </label>
+            <button id="changed" aria-label="Modified only" aria-pressed="false" title="Modified only">
+              <Icon name="filter" />
+            </button>
+          </div>
+        </div>
+        <div id="controls"></div>
+      </aside>
+    </main>
+    <footer>
+      <span class="save-state">
+        <i></i>
+        <span id="status" role="status">
+          Loading
+        </span>
+      </span>
+      <span class="hint">
+        <Icon name="mouse" /> Drag to orbit <span>·</span> Scroll to zoom <span>·</span> Click to shape
+      </span>
+      <span id="backend" data-testid="backend"></span>
+    </footer>
+    <dialog id="projects" aria-labelledby="project-title">
+      <div class="heading">
+        <h1 id="project-title">Project & variations</h1>
+        <button data-close aria-label="Close">
+          <Icon name="close" />
+        </button>
+      </div>
+      <label for="rename">Variation name</label>
+      <input id="rename" type="text" maxlength="64" autocomplete="off" />
+      <div class="row">
+        <button id="apply-name">Rename</button>
+        <button id="create" class="primary">
+          <Icon name="add" />
+          Create variation
+        </button>
+      </div>
+      <p class="error" id="name-error" role="alert"></p>
+      <h2>Variations</h2>
+      <div id="variations"></div>
+      <button id="new">
+        <Icon name="add" />
+        New project
+      </button>
+    </dialog>
+    <dialog id="library" aria-labelledby="lib-title">
+      <div class="heading">
+        <h1 id="lib-title">Open project</h1>
+        <button data-close aria-label="Close">
+          <Icon name="close" />
+        </button>
+      </div>
+      <button id="choose" class="primary">
+        <Icon name="folder" />
+        Choose .sitterlight file
+      </button>
+      <input id="file" type="file" accept=".sitterlight" hidden />
+      <p id="open-error" role="alert" class="error"></p>
+      <section id="confirm" hidden>
+        <p id="pending"></p>
+        <p>Your current project stays in this browser.</p>
+        <button id="separate" class="primary">
+          Open as separate copy
+        </button>
+      </section>
+      <h2>Local projects</h2>
+      <div id="recent"></div>
+      <button id="recover" hidden>
+        Recover previous save as a copy
+      </button>
+    </dialog>
+    <dialog id="instructions" aria-labelledby="help-title">
+      <div class="heading">
+        <h1 id="help-title">Studio controls</h1>
+        <button data-close aria-label="Close">
+          <Icon name="close" />
+        </button>
+      </div>
+      <h2>Shaping</h2>
+      <p>
+        Click a feature to locate its control. Drag across it to reshape. Double-click a slider to reset it.
+        Shift slows adjustments.
+      </p>
+      <h2>Camera</h2>
+      <p>
+        Drag the background to orbit. Hold Alt to orbit anywhere. Middle-drag to pan. Scroll or pinch to zoom.
+      </p>
+      <dl>
+        <dt>Portrait / full body</dt>
+        <dd>F / B</dd>
+        <dt>Orbit in viewport</dt>
+        <dd>Arrow keys</dd>
+        <dt>Zoom</dt>
+        <dd>+ / −</dd>
+        <dt>Compare / return</dt>
+        <dd>C</dd>
+        <dt>Undo / redo</dt>
+        <dd>Ctrl or ⌘ Z / Shift Z</dd>
+        <dt>Download project</dt>
+        <dd>Ctrl or ⌘ S</dd>
+      </dl>
+      <h2>Local work</h2>
+      <p>
+        Use the name at the top to create variations. Edits save in this browser. Download a project before
+        clearing your browser data. Export creates a static GLB with the active character.
+      </p>
+      <p id="offline"></p>
+      <a href={base + 'notices.txt'} target="_blank" rel="noopener">
+        Licenses & notices
+      </a>
+    </dialog>
+    <noscript>Enable JavaScript to run Sitterlight offline.</noscript>
+    <script>
+      import '../editor';
+    </script>
+  </body>
+</html>

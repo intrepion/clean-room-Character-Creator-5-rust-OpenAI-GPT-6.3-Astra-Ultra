@@ -1,0 +1,88 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+test('fresh launch opens a live portrait and editable shape controls', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('slider', { name: 'Jaw width' })).toHaveValue('0');
+  await expect(page.getByTestId('backend')).toHaveText(/WebGPU|WebGL2/);
+  await expect(page.locator('canvas')).toBeVisible();
+});
+
+test('edit, undo, redo, search and reset a region independently', async ({ page }) => {
+  await page.goto('./');
+  const jaw = page.getByRole('slider', { name: 'Jaw width' });
+  await jaw.press('End');
+  await expect(jaw).toHaveValue('100');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(jaw).toHaveValue('0');
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(jaw).toHaveValue('100');
+  const search = page.getByRole('searchbox');
+  await search.fill('pigment');
+  const skin = page.getByRole('spinbutton', { name: 'Pigmentation value' });
+  await skin.fill('60');
+  await skin.press('Enter');
+  await page.getByRole('button', { name: 'Skin', exact: true }).click();
+  await expect(skin).toHaveValue('60');
+  await page.getByRole('button', { name: 'Reset region' }).click();
+  await expect(skin).toHaveValue('0');
+  await page.getByRole('button', { name: 'Face', exact: true }).click();
+  await expect(jaw).toHaveValue('100');
+});
+
+test('offline reload preserves separate named variations and recovers failed imports', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./');
+  const jaw = page.getByRole('slider', { name: 'Jaw width' });
+  await jaw.press('Home');
+  await page.getByRole('button', { name: 'Project and variations' }).click();
+  await page.getByRole('textbox', { name: 'Variation name' }).fill('Rowan');
+  await page.getByRole('button', { name: 'Create variation' }).click();
+  await jaw.press('End');
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save project' }).click();
+  const artifact = await download;
+  expect(artifact.suggestedFilename()).toBe('Rowan.sitterlight');
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await expect(jaw).toHaveValue('100');
+  await expect(page.getByTestId('backend')).toHaveText(/WebGPU|WebGL2/);
+  await page.getByRole('button', { name: 'Project and variations' }).click();
+  await page.getByRole('button', { name: 'Untitled', exact: true }).click();
+  await expect(jaw).toHaveValue('-100');
+  await page.getByRole('button', { name: 'Open project' }).click();
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'bad.sitterlight', mimeType: 'application/json', buffer: Buffer.from('[') });
+  await expect(page.getByRole('alert')).toContainText('Could not open');
+  await expect(jaw).toHaveValue('-100');
+  await page.locator('input[type=file]').setInputFiles(await artifact.path());
+  await page.getByRole('button', { name: 'Open as separate copy' }).click();
+  await expect(jaw).toHaveValue('100');
+});
+
+test('graphics unavailable still permits project and self contained GLB download', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'gpu', { value: undefined });
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
+  });
+  await page.goto('./');
+  await expect(page.getByText('No graphics', { exact: true })).toBeVisible();
+  await page.getByRole('slider', { name: 'Head width' }).press('End');
+  for (const action of ['Save project', 'Export GLB']) {
+    const downloaded = page.waitForEvent('download');
+    await page.getByRole('button', { name: action }).click();
+    const file = await downloaded;
+    const data = await readFile(await file.path());
+    if (action === 'Export GLB') {
+      expect(data.toString('ascii', 0, 4)).toBe('glTF');
+      const scene = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)));
+      expect(scene.meshes.length).toBeGreaterThan(0);
+      expect(scene.images.length).toBeGreaterThan(0);
+      expect([...scene.buffers, ...scene.images].every((item) => !item.uri)).toBe(true);
+    } else expect(JSON.parse(data.toString()).fingerprint).toMatch(/^[0-9a-f]{64}$/);
+  }
+});

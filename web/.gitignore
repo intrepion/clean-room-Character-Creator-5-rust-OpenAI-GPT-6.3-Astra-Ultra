@@ -1,0 +1,7 @@
+/dist/
+/.astro/
+/src/bindings/
+/test-results/
+/playwright-report/
+/node_modules/
+/target/
