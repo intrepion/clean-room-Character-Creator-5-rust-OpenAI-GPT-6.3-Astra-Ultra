@@ -21,6 +21,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Keep MSVC linker outputs below the Windows path limit
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '"CARGO_TARGET_DIR=$env:RUNNER_TEMP\sl" >> $env:GITHUB_ENV'
       - run: rustup show active-toolchain
       - run: cargo fmt --manifest-path graphics/Cargo.toml --all --check
       - run: cargo clippy --manifest-path graphics/Cargo.toml --locked --all-targets -- -D warnings
