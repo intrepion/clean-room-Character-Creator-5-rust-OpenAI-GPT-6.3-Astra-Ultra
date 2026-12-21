@@ -149,6 +149,7 @@ fn texture(
 }
 
 struct Geometry {
+    preview: Preview,
     character: Character,
     vertices: gpu::Buffer,
     indices: gpu::Buffer,
@@ -232,8 +233,12 @@ impl Scene {
         data[23] = w / h;
         data[24..].copy_from_slice(&[x, y, w, h]);
         queue.write_buffer(&self.uniforms, 0, bytemuck::cast_slice(&data));
-        if self.geo.as_ref().is_none_or(|g| g.character != *c) {
-            let mut mesh = model(c);
+        if self
+            .geo
+            .as_ref()
+            .is_none_or(|g| g.character != *c || g.preview != v.preview)
+        {
+            let mut mesh = posed(c, v.preview);
             let base = mesh.vertices.len() as u32;
             for p in [[-1., -1., 1.], [3., -1., 1.], [-1., 3., 1.]] {
                 mesh.vertices.push(Vertex {
@@ -260,13 +265,17 @@ impl Scene {
                 && old.count == count
             {
                 queue.write_buffer(&old.vertices, 0, vertices);
-                // Only a change of hairstyle can currently alter the topology.
-                if old.character.get("hair") != c.get("hair") {
+                // Layered garments and hair can both change the topology.
+                if old.character.get("hair") != c.get("hair")
+                    || old.character.get("garment") != c.get("garment")
+                {
                     queue.write_buffer(&old.indices, 0, indices);
                 }
                 old.character = c.clone();
+                old.preview = v.preview;
             } else {
                 let geo = Geometry {
+                    preview: v.preview,
                     character: c.clone(),
                     vertices: buffer(gpu::BufferUsages::VERTEX, vertices.len() as u64),
                     indices: buffer(gpu::BufferUsages::INDEX, indices.len() as u64),

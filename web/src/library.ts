@@ -98,6 +98,18 @@ export class Library {
           req.onsuccess = () => {
             const old: Save | undefined = req.result;
             conflict = !!previous && old?.revision !== previous.revision;
+            // Reopening an unchanged project only moves the active pointer.
+            // Rewriting its bytes would discard the previous recovery point.
+            if (
+              old &&
+              !conflict &&
+              bytes.length === old.bytes.length &&
+              bytes.every((v, i) => v === old.bytes[i])
+            ) {
+              next = old;
+              saves.put(old.id, 'active');
+              return;
+            }
             const id = previous && !conflict ? previous.id : crypto.randomUUID();
             next = { id, name, stamp: Date.now(), revision: crypto.randomUUID() };
             const backup = old && !conflict ? old.bytes : undefined;

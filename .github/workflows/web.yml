@@ -8,6 +8,7 @@ on:
       - 'fixtures/**'
       - 'Cargo.*'
       - 'LICENSE'
+      - 'scripts/licenses/**'
       - 'rust-toolchain.toml'
       - '.github/workflows/web.yml'
   push:

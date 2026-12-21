@@ -3,7 +3,17 @@ use engine::Character;
 use glam::{Vec3, vec3};
 mod body;
 mod head;
-pub use body::model;
+mod rig;
+pub use body::{model, posed};
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Preview {
+    #[default]
+    Rest,
+    Blink,
+    Smile,
+    OpenArms,
+    Greeting,
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
@@ -18,6 +28,9 @@ pub struct Vertex {
 pub struct Mesh {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
+    arms: std::ops::Range<usize>,
+    legs: std::ops::Range<usize>,
+    head: usize,
 }
 
 const SKIN: f32 = 0.;
@@ -79,6 +92,16 @@ impl Mesh {
     }
 
     fn finish(&mut self, height: f32) {
+        for v in &mut self.vertices {
+            v.position = (Vec3::from(v.position) * (height / 1740.)).to_array();
+        }
+        self.recalculate_normals();
+    }
+
+    fn recalculate_normals(&mut self) {
+        for v in &mut self.vertices {
+            v.normal = [0.; 3];
+        }
         for face in self.indices.as_chunks::<3>().0 {
             let [a, b, c] =
                 [face[0], face[1], face[2]].map(|i| Vec3::from(self.vertices[i as usize].position));
@@ -93,15 +116,36 @@ impl Mesh {
                 .try_normalize()
                 .unwrap_or(Vec3::Y)
                 .to_array();
-            v.position = (Vec3::from(v.position) * (height / 1740.)).to_array();
         }
     }
 }
 mod export;
 mod renderer;
 mod view;
-pub use export::glb;
+pub use export::{glb, rigged_glb};
 pub use renderer::Studio;
 #[cfg(not(target_arch = "wasm32"))]
 pub use renderer::{Offscreen, snapshot};
 pub use view::{View, pick};
+
+impl Preview {
+    pub const ALL: [Self; 5] = [
+        Self::Rest,
+        Self::Blink,
+        Self::Smile,
+        Self::OpenArms,
+        Self::Greeting,
+    ];
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Rest => "Rest",
+            Self::Blink => "Blink",
+            Self::Smile => "Smile",
+            Self::OpenArms => "Open arms",
+            Self::Greeting => "Reach",
+        }
+    }
+    pub const fn full_length(self) -> bool {
+        matches!(self, Self::OpenArms | Self::Greeting)
+    }
+}

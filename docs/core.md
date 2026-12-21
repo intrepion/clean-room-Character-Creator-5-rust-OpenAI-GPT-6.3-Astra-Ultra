@@ -32,7 +32,7 @@ The engine executes one command on demand. Model values are signed 16-bit intege
 
 Each variation owns its character and 64 reversible changes, including region resets. Editing after undo clears only the active variation's redo stack. A fork copies the visible character with empty history. Forking, renaming and switching the active variation are recorded but do not consume modeling undo entries. At most 16 variations can be stored. Names must be distinct, 1–64 UTF-8 bytes, with no leading or trailing whitespace and no control characters. Comparisons use exact UTF-8 bytes.
 
-A `.sitterlight` file is a UTF-8 JSON document capped at 2 MiB. The format, rules and log versions are all 1. The recording includes a starting state, its checkpoint and ordered command/checkpoint pairs. At every 512th committed change the engine rolls the recording into a new starting state including all variation histories. This bounds replay work. Older commands outside the snapshot are no longer individually available. Keep separate project copies if a complete sequence of intermediate versions is important.
+A `.sitterlight` file is a UTF-8 JSON document capped at 2 MiB. New writes use format 2, rules 2 and log 1. The earlier 1/1/1 tuple is accepted. Each initial character contains either 28 values with four implied zeroes or all 32 values. New writes include all 32. The recording includes a starting state, its checkpoint and ordered command/checkpoint pairs. At every 512th committed change the engine rolls the recording into a new starting state including all variation histories. This bounds replay work. Older commands outside the snapshot are no longer individually available. Keep separate project copies if a complete sequence of intermediate versions is important.
 
 The decoder checks every stored control, structural limits, commands, checkpoints and the final fingerprint before returning a project. It never mutates the open character. The synthetic pre-release format 0 fixture exercises migration of a name and up to 256 ordered edits. Migration only constructs an in-memory project. Save it to a new filename. Unsupported formats are rejected.
 
@@ -40,7 +40,7 @@ The decoder checks every stored control, structural limits, commands, checkpoint
 
 The SHA-256 digest is printed in lowercase hexadecimal. Feed these fields in order without padding.
 
-1. ASCII `Sitterlight`, a zero byte and the rules version byte `01`.
+1. ASCII `Sitterlight`, a zero byte and an encoding byte. Use `01` and the original 28 fields if every character including history uses a hairstyle from 0 to 2 and has zero for the last four controls. Otherwise use `02` and all 32 fields throughout. This preserves pre-upgrade checkpoints.
 2. Active variation index and variation count, each one byte.
 3. Each variation in insertion order. Write the one-byte name length in bytes, UTF-8 name, one-byte undo count and one-byte redo count.
 4. Within that variation, write its current character, then the undo stack and then the redo stack, each from bottom to top. Encode each character in [CONTROLS declaration order](../crates/engine/src/lib.rs) using signed little-endian 16-bit values.
@@ -72,7 +72,7 @@ bash scripts/coverage.sh
 
 The script exercises the gate against synthetic failures and writes `target/reports/core.json`. The GitHub workflow retains this report. Compare raw counts to [the per-file floors](../scripts/core-floors.json) as exact fractions. A missing source, unexpected source, duplicate report, zero count or lower fraction fails the job. Raise floors with measured improvements. Review any new zero-branch file explicitly before admitting it.
 
-Initial Linux ARM64 measurements on 2026-12-21 used the locked workspace with branch instrumentation. LLVM reported 431 of 441 lines and 94 of 94 branches covered. The ten lines in the constant control constructor are evaluated at compile time and remain in the denominator. Runtime tests exercise both endpoints and invalid values for every declared control. Review the floor when the registry or instrumentation changes. All five handwritten production source files are included. The root gate excludes test harnesses, dependencies, generated derive code and separately built client workspaces. Other platforms have no coverage measurement here.
+Initial Linux ARM64 measurements on 2026-12-21 used the locked workspace with branch instrumentation. LLVM reported 448 of 458 lines and 102 of 102 branches covered. The ten lines in the constant control constructor are evaluated at compile time and remain in the denominator. Runtime tests exercise both endpoints and invalid values for every declared control. Review the floor when the registry or instrumentation changes. All five handwritten production source files are included. The root gate excludes test harnesses, dependencies, generated derive code and separately built client workspaces. Other platforms have no coverage measurement here.
 
 ## Sources and licenses
 

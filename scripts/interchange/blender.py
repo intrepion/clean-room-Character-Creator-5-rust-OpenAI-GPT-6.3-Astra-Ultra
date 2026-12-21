@@ -23,3 +23,34 @@ for image in images:
     assert image.has_data and image.packed_file, "expected packed image"
 assert any(obj.data.color_attributes and obj.data.uv_layers for obj in actors)
 print(f"Blender imported {len(points)} vertices from {path} at {crown:.4f} m")
+
+if Path(path).stem.endswith("-rig"):
+    rig, = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
+    assert len(rig.pose.bones) >= 17
+    actor, = actors
+    assert any(mod.type == "ARMATURE" and mod.object == rig for mod in actor.modifiers)
+    keys = actor.data.shape_keys.key_blocks
+
+    def snapshot():
+        bpy.context.view_layer.update()
+        evaluated = actor.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        return [v.co.copy() for v in evaluated.data.vertices]
+
+    rest = snapshot()
+
+    def displacement():
+        return max((a - b).length for a, b in zip(rest, snapshot(), strict=True))
+
+    for name in ("Blink", "Smile"):
+        keys[name].value = 1.0
+        delta = displacement()
+        assert 0.001 < delta < 0.03, (name, delta)
+        keys[name].value = 0.0
+        assert displacement() < 0.00001
+        print(f"{name} moved the face by {delta:.4f} metres")
+    bone = rig.pose.bones["UpperArm.L"]
+    bone.rotation_mode = "XYZ"
+    bone.rotation_euler.z = 0.37
+    delta = displacement()
+    assert delta > 0.03, ("arm", delta)
+    print(f"Upper arm rotation moved the sleeve by {delta:.4f} metres")

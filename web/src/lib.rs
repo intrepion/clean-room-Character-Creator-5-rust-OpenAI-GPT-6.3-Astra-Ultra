@@ -136,6 +136,9 @@ impl Document {
 
 #[wasm_bindgen]
 impl Document {
+    pub fn rigged(&self) -> Vec<u8> {
+        graphics::rigged_glb(self.0.character())
+    }
     pub fn export(&self) -> Vec<u8> {
         graphics::glb(self.0.character())
     }
@@ -156,6 +159,17 @@ impl Viewport {
         self.camera.center = frame.center;
         self.camera.pan = 0.;
         self.camera.pitch = 0.;
+    }
+    pub fn pose(&mut self, index: usize, aspect: f32) -> Result<bool, String> {
+        let pose = *graphics::Preview::ALL.get(index).ok_or("Unknown pose")?;
+        if pose.full_length() || self.camera.preview.full_length() {
+            self.frame(pose.full_length(), aspect);
+            if pose.full_length() {
+                self.camera.zoom = self.camera.zoom.min(0.21 * aspect);
+            }
+        }
+        self.camera.preview = pose;
+        Ok(self.camera.zoom < 0.5)
     }
     pub fn inspect(&mut self, ortho: bool, clay: bool, light: u32) {
         self.camera.ortho = ortho;
