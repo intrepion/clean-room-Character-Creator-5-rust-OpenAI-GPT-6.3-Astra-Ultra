@@ -36,7 +36,8 @@ impl View {
             ..Self::default()
         }
     }
-    pub(crate) fn camera(&self, height: f32, aspect: f32) -> (Mat4, Vec3) {
+    /// World-to-clip projection and eye position in metres for the current view.
+    pub fn camera(&self, height: f32, aspect: f32) -> (Mat4, Vec3) {
         let half = height * 0.137 / self.zoom.clamp(0.05, 8.);
         let (sy, cy) = self.yaw.sin_cos();
         let (sp, cp) = self.pitch.clamp(-1.5, 1.5).sin_cos();
