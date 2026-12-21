@@ -59,18 +59,26 @@ fn grain(p: vec3f) -> f32 {
     }
     let hemi=n.y*0.23+1.;
     let ndl=dot(n,key);
-    let wrap=select(0.12,0.30,skin);
+    let wrap=select(0.12,0.25,skin);
     let lambert=max(0.,(ndl+wrap)/(1.+wrap));
     let fill=max(0.,dot(n,normalize(vec3f(0.86,0.1,0.52))));
     let rim=max(0.,dot(n,normalize(vec3f(0.7,0.52,-0.66))));
     let h=normalize(key+v);
     let gloss=select(0.,studio.options.z,skin);
-    let power=select(52.-gloss*34.,380.,eye);
-    let shine=select(select(0.018,0.053-gloss*0.037,skin),0.75,eye);
+    let power=select(66.-gloss*46.,380.,eye);
+    let shine=select(select(0.018,0.073-gloss*0.049,skin),0.75,eye);
     let glint=pow(max(dot(n,h),0.),power)*shine;
-    let edge=pow(1.-max(dot(n,v),0.),3.);
+    let edge=pow(1.-clamp(dot(n,v),0.,1.),3.);
     let diffuse=ambient*hemi+vec3f(1.04,0.985,0.926)*lambert+vec3f(0.14,0.17,0.21)*fill;
     var result=color*diffuse+glint+(color*0.70+vec3f(0.11,0.12,0.15)*edge)*rim*rim;
-    result*=1.+speckle*select(0.037,0.085,skin);
+    if skin {
+        // A broader warm diffuse component at the terminator and cool
+        // grazing highlights keep the cheeks rounded in sidelight.
+        let scatter=exp(-7.5*ndl*ndl);
+        result+=color*scatter*vec3f(0.095,0.028,0.01);
+        result+=vec3f(0.052,0.061,0.071)*edge*max(0.,ndl);
+        result+=glint*0.36*speckle;
+    }
+    result*=1.+speckle*select(0.037,0.092,skin);
     return output_color(result);
 }
