@@ -8,6 +8,10 @@ pub use local::{load, save};
 
 pub const MAX_BYTES: usize = 2 * 1024 * 1024;
 
+fn message(error: impl std::fmt::Display) -> String {
+    error.to_string()
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Document {
@@ -29,7 +33,7 @@ pub fn encode(project: &Project) -> Result<Vec<u8>, String> {
         fingerprint: project.fingerprint(),
         predecessor_of: None,
     })
-    .map_err(|err| err.to_string())
+    .map_err(message)
 }
 
 #[derive(Deserialize)]
@@ -47,7 +51,7 @@ pub fn decode(bytes: &[u8]) -> Result<Project, String> {
     let document: Document = match serde_json::from_slice(bytes) {
         Ok(doc) => doc,
         Err(error) => {
-            let old: Legacy = serde_json::from_slice(bytes).map_err(|_| error.to_string())?;
+            let old: Legacy = serde_json::from_slice(bytes).map_err(|_| message(error))?;
             if old.format != 0 || old.edits.len() > 256 {
                 return Err("Invalid legacy project".into());
             }

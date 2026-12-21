@@ -47,6 +47,10 @@ fn control_discovery_and_bad_input_have_distinct_exit_status() {
     );
     for args in [
         &[][..],
+        &["missing"],
+        &["missing", "path"],
+        &["missing", "path", "arg"],
+        &["create", "path", " "],
         &["validate", "missing-path"],
         &["scenario", " "],
         &["scenario", "x", "height"],

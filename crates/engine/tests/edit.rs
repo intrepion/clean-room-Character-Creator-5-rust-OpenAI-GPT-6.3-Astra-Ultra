@@ -135,3 +135,33 @@ fn replay_preserves_the_branches_and_their_independent_undo_stacks() {
     assert!(replayed.undo());
     assert_eq!(replayed.character().get("height"), 150);
 }
+
+#[test]
+fn checkpoint_compaction_preserves_the_last_sixty_four_changes() {
+    let mut p = Project::default();
+    for i in 0..1_037 {
+        p.edit("jaw", (i % 201) - 100).unwrap();
+    }
+    let mut restored = Project::replay(p.recording()).unwrap();
+    assert_eq!(restored, p);
+    for step in 1..=64 {
+        assert!(restored.undo());
+        assert_eq!(
+            restored.character().get("jaw"),
+            ((1_036 - step) % 201) - 100
+        );
+    }
+    assert!(!restored.undo());
+    while restored.redo() {}
+    assert_eq!(restored.fingerprint(), p.fingerprint());
+}
+
+#[test]
+fn invalid_history_commands_and_reselecting_the_active_variation_are_atomic() {
+    use engine::Command;
+    let mut p = Project::default();
+    assert!(p.apply(&Command::Undo {}).is_err());
+    assert!(p.apply(&Command::Redo {}).is_err());
+    p.select(0).unwrap();
+    assert_eq!(p, Project::default());
+}

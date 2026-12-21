@@ -44,8 +44,8 @@ pub enum Command {
     Fork { name: String },
     Rename { name: String },
     Select { index: usize },
-    Undo,
-    Redo,
+    Undo {},
+    Redo {},
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -155,7 +155,7 @@ impl Project {
             return false;
         };
         item.future.push(std::mem::replace(&mut item.human, before));
-        self.record(Command::Undo);
+        self.record(Command::Undo {});
         true
     }
     pub fn redo(&mut self) -> bool {
@@ -164,7 +164,7 @@ impl Project {
             return false;
         };
         item.past.push(std::mem::replace(&mut item.human, after));
-        self.record(Command::Redo);
+        self.record(Command::Redo {});
         true
     }
     pub fn reset_group(&mut self, group: &str) -> Result<(), String> {
@@ -284,11 +284,11 @@ impl Project {
             Command::Fork { name } => self.fork(name),
             Command::Rename { name } => self.rename(name),
             Command::Select { index } => self.select(*index),
-            Command::Undo => self
+            Command::Undo {} => self
                 .undo()
                 .then_some(())
                 .ok_or_else(|| "Nothing to undo".into()),
-            Command::Redo => self
+            Command::Redo {} => self
                 .redo()
                 .then_some(())
                 .ok_or_else(|| "Nothing to redo".into()),

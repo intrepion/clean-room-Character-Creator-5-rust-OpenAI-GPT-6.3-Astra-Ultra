@@ -13,22 +13,32 @@ fn scenario(name: &str, edits: &[String]) -> Result<Project, String> {
     Ok(project)
 }
 
+const USAGE: &str = "Usage: headless controls | scenario NAME [ID=VALUE ...] | create PATH NAME [ID=VALUE ...] | validate PATH | replay PATH";
+
 fn run(args: &[String]) -> Result<(), String> {
-    let project=match args {
-        [mode] if mode=="controls" => {
+    let project = match args {
+        [mode] if mode == "controls" => {
             for control in CONTROLS {
-                println!("{} {}..={} default={} ({}, {})", control.id, control.min, control.max, control.default,control.group,control.label);
+                println!(
+                    "{} {}..={} default={} ({}, {})",
+                    control.id,
+                    control.min,
+                    control.max,
+                    control.default,
+                    control.group,
+                    control.label
+                );
             }
             return Ok(());
-        },
-        [mode,name,edits @ ..] if mode=="scenario" => scenario(name,edits)?,
-        [mode,path,name,edits @ ..] if mode=="create" => {
-            let project=scenario(name,edits)?;
-            storage::save(path.as_ref(),&project,None)?;
+        }
+        [mode, name, edits @ ..] if mode == "scenario" => scenario(name, edits)?,
+        [mode, path, name, edits @ ..] if mode == "create" => {
+            let project = scenario(name, edits)?;
+            storage::save(path.as_ref(), &project, None)?;
             project
-        },
-        [mode,path] if mode=="validate" || mode=="replay" => storage::load(path.as_ref())?,
-        _=>return Err("Usage: headless controls | scenario NAME [ID=VALUE ...] | create PATH NAME [ID=VALUE ...] | validate PATH | replay PATH".into()),
+        }
+        [mode, path] if mode == "validate" || mode == "replay" => storage::load(path.as_ref())?,
+        _ => return Err(USAGE.into()),
     };
     println!("{} {}", project.fingerprint(), project.name());
     for control in CONTROLS {

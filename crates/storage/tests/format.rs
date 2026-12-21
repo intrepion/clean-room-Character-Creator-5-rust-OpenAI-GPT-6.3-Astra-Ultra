@@ -63,3 +63,46 @@ fn legacy_project_can_be_migrated_without_modifying_input() {
     assert_ne!(current, bytes);
     assert!(decode(br#"{"format":0,"name":"Rowan","edits":[["height",1]]}"#).is_err());
 }
+
+#[test]
+fn extra_arguments_on_a_recorded_undo_are_rejected() {
+    let mut p = Project::default();
+    p.edit("eyes", 24).unwrap();
+    p.undo();
+    let mut doc: serde_json::Value = serde_json::from_slice(&encode(&p).unwrap()).unwrap();
+    doc["recording"]["steps"][1]["command"]["value"] = 55.into();
+    assert!(decode(doc.to_string().as_bytes()).is_err());
+}
+
+#[test]
+fn rejects_malformed_snapshots_even_when_no_later_command_uses_them() {
+    use serde_json::{Value, json};
+    let base: Value =
+        serde_json::from_slice(include_bytes!("../../../fixtures/rowan.sitterlight")).unwrap();
+    let variant = &base["recording"]["initial"]["variations"][0];
+    for (pointer, value) in [
+        ("/recording/initial/active", json!(1)),
+        ("/recording/initial/variations", json!(vec![variant; 17])),
+        ("/recording/initial/variations", json!([variant, variant])),
+        ("/recording/initial/variations/0/name", json!(" ")),
+        (
+            "/recording/initial/variations/0/future",
+            json!(vec![&variant["human"]; 65]),
+        ),
+        (
+            "/recording/steps",
+            json!(vec![&base["recording"]["steps"][0]; 512]),
+        ),
+        ("/recording/checkpoint", json!("invalid")),
+    ] {
+        let mut changed = base.clone();
+        *changed.pointer_mut(pointer).unwrap() = value;
+        assert!(decode(changed.to_string().as_bytes()).is_err(), "{pointer}");
+    }
+    for old in [
+        json!({"format":2,"name":"Invalid","edits":[]}),
+        json!({"format":0,"name":"Limit","edits":vec![("jaw",5);257]}),
+    ] {
+        assert!(decode(old.to_string().as_bytes()).is_err());
+    }
+}
