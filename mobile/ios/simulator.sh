@@ -56,11 +56,7 @@ for attempt in {1..60}; do
     sleep 1
 done
 cat "$probe"
-if grep -q '^Unavailable' "$probe"; then
-    echo "::warning::Simulator graphics unavailable. Inspect the diagnostic and screenshot."
-else
-    grep -q '^Rendered 1048576 bytes' "$probe"
-fi
+grep -q '^Rendered 1048576 bytes' "$probe"
 sleep 3
 kill -0 "$pid"
 xcrun simctl io "$id" screenshot target/simulator.png
