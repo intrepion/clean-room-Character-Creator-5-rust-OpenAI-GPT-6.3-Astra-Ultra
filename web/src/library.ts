@@ -3,7 +3,11 @@ import { Document } from './bindings/studio';
 import { status } from './dom';
 
 type Slot = { id: string; name: string; stamp: number; revision: string };
-type Save = Slot & { bytes: Uint8Array; previous?: Uint8Array };
+type Save = Slot & { bytes: Uint8Array; previous?: Uint8Array; original?: Uint8Array };
+
+function identical(a: Uint8Array, b: Uint8Array) {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
 const DB = 'Sitterlight:' + import.meta.env.BASE_URL;
 const open = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
@@ -25,10 +29,20 @@ function result<T>(req: IDBRequest<T>) {
 export class Library {
   private db?: IDBDatabase;
   private current?: Slot;
+  private archive?: Uint8Array;
   private queue = Promise.resolve();
   private pending = 0;
   private failed = false;
   private ticket = 0;
+  get original() {
+    return this.archive;
+  }
+  private attach(doc: Document, slot?: Save) {
+    // Loaded bytes may change when the engine upgrades the document. Preserve
+    // the original independently of the rolling one-edit recovery snapshot.
+    this.archive = slot?.original ?? (slot && !identical(doc.encode(), slot.bytes) ? slot.bytes : undefined);
+    this.current = slot;
+  }
   get unsaved() {
     return this.failed || this.pending > 0;
   }
@@ -62,7 +76,7 @@ export class Library {
     const recent = await this.read(id);
     try {
       const restored = Document.decode(recent.bytes);
-      this.current = recent;
+      this.attach(restored, recent);
       return restored;
     } catch (e) {
       if (!recent.previous) throw e;
@@ -72,15 +86,19 @@ export class Library {
       return previous;
     }
   }
-  async switchTo(doc: Document, slot?: Slot) {
+  async switchTo(doc: Document, slot?: Save) {
     await this.queue;
     if (this.unsaved) throw Error('Unsaved edits. Download a project copy before leaving.');
-    this.current = slot;
-    this.save(doc);
+    this.attach(doc, slot);
+    this.enqueue(doc, slot?.bytes);
   }
   save(doc: Document) {
+    this.enqueue(doc);
+  }
+  private enqueue(doc: Document, existing?: Uint8Array) {
     this.failed = true;
-    const bytes = doc.encode();
+    const bytes = existing ?? doc.encode();
+    const original = this.archive;
     const name = doc.name();
     const ticket = ++this.ticket;
     this.pending++;
@@ -100,12 +118,7 @@ export class Library {
             conflict = !!previous && old?.revision !== previous.revision;
             // Reopening an unchanged project only moves the active pointer.
             // Rewriting its bytes would discard the previous recovery point.
-            if (
-              old &&
-              !conflict &&
-              bytes.length === old.bytes.length &&
-              bytes.every((v, i) => v === old.bytes[i])
-            ) {
+            if (old && !conflict && identical(bytes, old.bytes)) {
               next = old;
               saves.put(old.id, 'active');
               return;
@@ -113,7 +126,7 @@ export class Library {
             const id = previous && !conflict ? previous.id : crypto.randomUUID();
             next = { id, name, stamp: Date.now(), revision: crypto.randomUUID() };
             const backup = old && !conflict ? old.bytes : undefined;
-            saves.put({ ...next, bytes, previous: backup }, id);
+            saves.put({ ...next, bytes, previous: backup, original }, id);
             saves.put(id, 'active');
             tx.objectStore('index').put(next, id);
           };
