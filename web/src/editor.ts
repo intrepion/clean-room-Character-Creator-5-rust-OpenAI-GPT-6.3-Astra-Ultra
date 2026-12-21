@@ -7,7 +7,8 @@ const names: Record<string, string[]> = {
   iris: ['Hazel', 'Ocean', 'Jade', 'Umber', 'Slate', 'Amber'],
   hair_color: ['Espresso', 'Chestnut', 'Honey', 'Copper', 'Ash', 'Silver'],
   outfit: ['Teal', 'Clay', 'Midnight', 'Linen', 'Wine', 'Moss'],
-  hair: ['Swept', 'Crop', 'Shaved'],
+  hair: ['Swept', 'Crop', 'Shaved', 'Bob', 'Coils'],
+  garment: ['Rib', 'Crew', 'Jacket'],
 };
 
 import { gestures, shortcuts, type Control } from './gestures';
@@ -126,7 +127,7 @@ function buildRow(c: Control) {
       choice.title = name;
       choice.setAttribute('aria-label', name);
       choice.dataset.value = String(index);
-      if (c.id === 'hair') choice.textContent = name;
+      if (c.id === 'hair' || c.id === 'garment') choice.textContent = name;
       else choice.style.backgroundColor = 'rgb(' + doc.swatch(c.id, index).join(',') + ')';
       choice.onclick = () => edit(c, index);
       choices.append(choice);

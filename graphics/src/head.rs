@@ -57,6 +57,8 @@ struct Face {
     cheeks: f32,
     nose: f32,
     bridge: f32,
+    length: f32,
+    depth: f32,
     mouth: f32,
     lips: f32,
     spacing: f32,
@@ -77,6 +79,8 @@ impl Face {
             cheeks: get("cheeks"),
             nose: 1. + 0.25 * get("nose"),
             bridge: get("bridge"),
+            length: get("nose_length") * 5.5,
+            depth: get("brow_depth") * 3.8,
             mouth: 25. + 5. * get("mouth"),
             lips: 1. + 0.38 * get("lips"),
             spacing: 30.5 + 4.5 * get("spacing"),
@@ -119,19 +123,26 @@ impl Face {
         let cheek_pad = fall((y - 76.) / 85.) * a * a * 0.005;
         let side = fall((y - 120.) / 50.) * a * a * 0.002;
         let sn = a / self.nose;
-        let tip = bump(sn / 10., (y - 76.) / 8.6);
-        let ridge = bump(sn / (9.0 + 0.8 * self.bridge), (y - 92.) / 23.);
-        let wing = bump((sn - 11.) / 5.6, (y - 72.) / 6.3);
-        let septum = bump(sn / 3.3, (y - 69.) / 5.);
-        let nostril = bump((sn - 8.3) / 3.6, (y - 68.8) / 1.9);
+        let nasal = y + self.length;
+        let tip = bump(sn / 10., (nasal - 76.) / 8.6);
+        let ala = bump(
+            (sn - 15.6 + 0.25 * (nasal - 73.)) / 1.9,
+            (nasal - 73.) / 5.7,
+        );
+        let ridge = bump(
+            sn / (9.0 + 0.8 * self.bridge),
+            (y - 92. + 0.5 * self.length) / (23. + 0.5 * self.length),
+        );
+        let wing = bump((sn - 11.) / 5.6, (nasal - 72.) / 6.3);
+        let septum = bump(sn / 3.3, (nasal - 69.) / 5.);
+        let nostril = bump((sn - 8.3) / 3.6, (nasal - 68.8) / 1.9);
         let smile = bump((a - 20. - (67. - y) * 0.34) / 3.2, (y - 54.) / 17.);
         let muzzle = bump(a / 33., (y - 47.) / 17.);
         let philtrum = bump((a - 3.) / 2.6, (y - 60.) / 6.);
         let under_eye = bump(eye, (lids + 9. + (a - 32.) * 0.07) / 4.);
         let chin = bump(x / 29., (y - 17.) / 13.);
-        let nose = tip * (14. + self.bridge * 3.5)
-            + ridge * (14. + self.bridge * 6.)
-            + wing * 10.8
+        let nose = tip * (14. + self.bridge * 3.5) + ridge * (14. + self.bridge * 6.) + wing * 11.8
+            - ala * 1.65
             + septum * 5.
             - nostril * 2.3;
         // Forehead compression, orbital creases, and the smile fold deepen
@@ -150,7 +161,7 @@ impl Face {
         let z = cheek_pad - crease * 0.86 + side + (6. + self.cheeks * 4.6) * cheek
             - (3. + self.age * 2.) * hollow
             - 9.2 * orbit
-            + 4.0 * brow
+            + (4.0 + self.depth) * brow
             + nose
             + muzzle * 4.
             + philtrum * 1.1
@@ -159,16 +170,20 @@ impl Face {
             - under_eye * (0.6 + 0.55 * self.age);
         let pigment = (x * 12.6 + y * 37.6).sin() * (x * 0.2 - y * 0.81).cos();
         let freckles = fall((y - 91.) / 14.) * fall((a - 29.) / 23.) * pigment.max(0.).powi(6);
-        let shade = 1. - 0.14 * crease - freckles * 0.25 + pigment * 0.012
+        // Occlusion from the hairline, nose, lower lip and orbital rim.
+        let temples = fall((a - 58.) / 14.) * fall((y - 128.) / 43.);
+        let shade = 1. - 0.10 * temples - 0.14 * crease - freckles * 0.25 + pigment * 0.012
             - 0.036 * mature * fall((y - 150.) / 30.)
-            - 0.12 * bump((a - 13.) / 5., (y - 71.) / 3.)
-            - 0.205 * orbit
+            - 0.12 * bump((a - 13.) / 5., (nasal - 71.) / 3.)
+            - 0.26 * orbit
+            - 0.065 * brow
             - 0.105 * under_eye
             - 0.055 * smile
             - 0.06 * hollow
-            - 0.59 * nostril
-            - 0.16 * bump(sn / 17., (y - 67.) / 4.3)
-            - 0.08 * bump(a / 17., (y - 33.) / 4.);
+            - 0.33 * nostril
+            - 0.12 * ala
+            - 0.16 * bump(sn / 17., (nasal - 67.) / 4.3)
+            - 0.14 * bump(a / 17., (y - 33.) / 4.);
         let blush = vec3(0.036, -0.023, -0.013) * (cheek * 0.9 + tip + wing * 0.55 + orbit * 0.4);
         let weight = (cos * 3.).clamp(0., 1.);
         (
@@ -183,10 +198,10 @@ impl Face {
         let eyelid = |u: f32| {
             let t = (u * 2. - 1.) * side;
             let x = side * (cx + t * 14.1 * r * self.width);
-            let middle = cy + 0.93 * t;
+            let middle = cy + (0.93 + 2.4 * value(c, "lid_tilt")) * t;
             let arc = (1. - t * t).max(0.).powf(0.82);
-            let up = middle + (4.94 - 0.94 * t - self.age * 0.48) * arc * r;
-            let down = middle - (3.95 + t * 0.55) * arc * r;
+            let up = middle + (4.56 - 0.94 * t - self.age * 0.48) * arc * r;
+            let down = middle - (3.62 + t * 0.55) * arc * r;
             if closed {
                 let seam = middle - 2.5 * arc * r;
                 (x, seam, seam + 0.03 * arc, arc)
@@ -205,9 +220,9 @@ impl Face {
             let y = down + (up - down) * v;
             let p = cornea(x, y, arc);
             let dx = (x - side * cx + side * 0.42) / r;
-            let dy = (y - cy - 0.88) / r;
+            let dy = (y - cy - 0.39) / r;
             let d = dx.hypot(dy);
-            let mut color = rgb(206., 194., 181.) * (0.67 + arc * 0.33);
+            let mut color = rgb(194., 179., 165.) * (0.55 + arc * 0.45);
             if d < 5.98 {
                 let angle = dy.atan2(dx);
                 let rays = 0.07 * (angle * 47.).sin() + 0.06 * (angle * 114.).cos();
@@ -215,7 +230,7 @@ impl Face {
                 color = color.lerp(rgb(31., 25., 23.), ((d - 4.8) * 1.05).clamp(0., 1.));
                 color = color.lerp(rgb(13., 10., 10.), ((2.7 - d) * 2.4).clamp(0., 1.));
             }
-            color *= 0.98 - 0.5 * v.powi(3) - 0.08 * (1. - v).powi(4);
+            color *= 0.95 - 0.61 * v.powi(3) - 0.08 * (1. - v).powi(4);
             let reflection = bump((dx + 1.8) / 0.72, (dy - 2.24) / 0.58)
                 + bump((dx + 2.7) / 0.32, (dy - 1.5) / 0.32);
             (p, color.lerp(Vec3::ONE, reflection.min(1.)))
@@ -316,19 +331,35 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
     });
     for side in [-1., 1.] {
         face.eyes(mesh, side, c, preview == Preview::Blink);
+        // Elliptical nares on the underside of the wings. Follow both the
+        // tip length and the nasal breadth, even for the most compact face.
+        mesh.patch(24, 8, false, SKIN, |u, v| {
+            let k = (2. * u - 1.) * side;
+            let x = side * (8.2 + 3.52 * k) * face.nose * face.width;
+            let y = 68.5 - face.length + k * 0.76 + (2. * v - 1.) * 1.32 * (1. - k * k).sqrt();
+            let (mut p, skin) = face.surface(x, y);
+            p.z += 0.32;
+            let depth = (1. - k.powi(4)) * (1. - (2. * v - 1.).powi(4));
+            (p, skin * (1. - 0.70 * depth))
+        });
         mesh.patch(40, 32, true, SKIN, |u, v| {
             let theta = (v - 0.5) * 3.13;
             let (s, z) = (TAU * u).sin_cos();
             let a = s * theta.cos();
             let h = theta.sin();
-            let shell = fall((a.hypot(h) - 0.78) / 0.19);
+            let shell = fall((a.hypot(h) - 0.80) / 0.15);
+            let bowl = bump((a * side - 0.19) / 0.43, (h - 0.04) / 0.45);
+            let ridge = fall((a * side - 0.45 + 0.46 * h * h) / 0.16) * fall(h / 0.66);
             let x = face.width * 69. + a * 15. * side + h * 3.;
             let p = vec3(
                 x * side,
                 1610. + 30. * h,
-                5. + z * theta.cos() * 11. + shell * 3. - h * 6.,
+                5. + z * theta.cos() * 11. + shell * 4. - h * 6. + 2.5 * ridge - bowl * 4.,
             );
-            (p, face.skin * (0.78 + 0.22 * shell))
+            (
+                p,
+                face.skin * (0.78 + 0.22 * shell - 0.36 * bowl + 0.17 * ridge),
+            )
         });
     }
     face.lips(mesh);
@@ -357,10 +388,19 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
     if c.get("hair") == 2 {
         return;
     }
-    let swept = c.get("hair") == 0;
+    let style = c.get("hair");
+    let swept = style == 0;
+    let bob = style == 3;
+    let coils = style == 4;
     let hair = palette(c, "hair_color");
     let lock = |t: f32, v: f32, layer: f32| {
-        let sweep = if swept { 0.55 } else { 0.075 };
+        let sweep = if swept {
+            0.55
+        } else if bob {
+            -0.23
+        } else {
+            0.075
+        };
         let angle = t - sweep * v * (1.35 + 0.48 * v);
         let (s, z) = angle.sin_cos();
         let front = t.cos().max(0.);
@@ -372,6 +412,12 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         let [w, f, b] = section(SKULL, y);
         let tuft = if swept {
             18. * front * (1. - v) * v * 4. + 5.0
+        } else if coils {
+            let wave = (32. * t + 2.1 * (v * 52.).cos()).sin();
+            let whorl = (75. * v + 2.4 * (t * 24.).sin()).cos();
+            (14. + 3.5 * wave + 3.5 * whorl) * (1. - 0.43 * v)
+        } else if bob {
+            9. + 4. * (v * TAU * 0.5).sin()
         } else {
             1.6
         };
@@ -386,6 +432,46 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         p.z -= v * v * 6.;
         p
     };
+    if coils {
+        mesh.patch(320, 108, true, HAIR, |u, v| {
+            let phase = u * TAU;
+            let coil = (phase * 61. + 3. * (v * 82.).cos()).cos();
+            let wisp = (phase * 108. + 5. * (v * 44.).sin()).sin();
+            let curl = (coil + wisp) * (1. - v * v);
+            let h = v + 0.017 * curl * (1. - v);
+            (
+                lock(phase, h.max(0.), 2. * curl),
+                hair * (0.81 + 0.20 * curl),
+            )
+        });
+        return;
+    }
+    if bob {
+        // Lines of hair run continuously from the crown down over the ears.
+        // Curve the ends towards the neck and vary their length at the part.
+        for i in 0..76 {
+            let t = i as f32;
+            let variation = (t * 37.7 + 2. * (t * 3.44).sin()).sin();
+            let wave = (t * 0.31).cos();
+            mesh.patch(8, 52, false, HAIR, |u, v| {
+                let angle = 0.94 + (t - 1.72 * (u - 0.5)) * (TAU - 1.88) / 75.;
+                let (s, z) = angle.sin_cos();
+                let edge = (u - 0.5) * 2.;
+                let width = 1. - edge * edge;
+                let top = lock(angle, 0.32, 1.2);
+                let length = 1470. + 12. * wave + variation * 6. + edge * edge * 3.;
+                let blend = (v * 3.6).min(1.);
+                let bulge = ((v * 0.89 + 0.11) * TAU * 0.5).sin();
+                let volume = 16. * bulge + 3. * width + variation * 2.5;
+                let x = s * (face.width * 78. + volume + wave * 3. * (v * TAU).sin());
+                let end = vec3(x, length, -12. + (98. + volume) * z + 9. * v * wave);
+                let mut p = top.lerp(end, blend);
+                p.y = top.y + (length - top.y) * v;
+                let sheen = 0.82 + 0.16 * variation + 0.08 * (u * 23.).sin() + 0.15 * width;
+                (p, hair * sheen * (0.9 + 0.1 * bulge))
+            });
+        }
+    }
     mesh.patch(160, 44, true, HAIR, |u, v| {
         (
             lock(u * TAU, v, 0.),
@@ -427,12 +513,12 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         let tone = hair * (1.05 + variation * 0.17);
         mesh.patch(6, 24, false, HAIR, |u, v| {
             let edge = (2. * u - 1.).abs();
-            let root = 0.036 * (variation + 0.1);
+            let root = 0.026 * (variation + 0.1);
             let h = v * (1. - root) + root;
             let a = phase + (u - 0.5) * 0.095 + variation * 0.055 * (4.1 * v).sin();
             let tuft = (1. - edge * edge) * (1. - v.powi(2)) * (if swept { 3.1 } else { 0.65 });
             (
-                lock(a, h.max(0.), tuft + 0.06),
+                lock(a, h.max(0.), tuft + 0.06) + vec3(0., h.min(0.) * 80., 0.),
                 tone * (1. - 0.41 * edge + 0.16 * (u * 17.).sin()),
             )
         })

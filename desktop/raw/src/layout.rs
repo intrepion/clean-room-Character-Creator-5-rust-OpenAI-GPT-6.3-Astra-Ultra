@@ -440,7 +440,7 @@ impl Editor {
                 for (j, name) in palette.iter().enumerate() {
                     let action = Action::Choose(c.id, j as i16);
                     let r = rect(left + j as f32 * size, y + 27., size - 5., 27.);
-                    if c.id == "hair" {
+                    if matches!(c.id, "hair" | "garment") {
                         f.panel(r, 5., RAISED);
                         f.button(r, action, name, val == j as i16);
                     } else {
@@ -609,7 +609,8 @@ fn options(id: &str) -> Option<&'static [&'static str]> {
         "iris" => Some(&["Hazel", "Ocean", "Jade", "Umber", "Slate", "Amber"]),
         "hair_color" => Some(&["Espresso", "Chestnut", "Honey", "Copper", "Ash", "Silver"]),
         "outfit" => Some(&["Teal", "Clay", "Midnight", "Linen", "Wine", "Moss"]),
-        "hair" => Some(&["Swept", "Crop", "Shaved"]),
+        "hair" => Some(&["Swept", "Crop", "Shaved", "Bob", "Coils"]),
+        "garment" => Some(&["Rib", "Crew", "Jacket"]),
         _ => None,
     }
 }

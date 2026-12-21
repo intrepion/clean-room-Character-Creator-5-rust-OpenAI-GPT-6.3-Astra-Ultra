@@ -6,7 +6,7 @@ An offline studio for shaping original 3D human characters. Adjust the silhouett
 
 ## Start creating
 
-Use [rustup](https://rustup.rs/) for the pinned Rust 1.100.1 toolchain. Run commands from this repository. A first build needs network access. After installation, the local workflow needs no account.
+Try the [hosted studio](https://intrepion.github.io/clean-room-Character-Creator-5-rust-OpenAI-GPT-6.3-Astra-Ultra/). For local builds use [rustup](https://rustup.rs/) for the pinned Rust 1.100.1 toolchain. Run commands from this repository. A first build needs network access. After installation, the local workflow needs no account.
 
 - **Windows** requires the Visual Studio C++ desktop workload and Windows SDK. In PowerShell set `$env:CARGO_TARGET_DIR = Join-Path $env:TEMP 'sl-target'` to avoid long linker paths. Remove this override before building the web client using `Remove-Item Env:CARGO_TARGET_DIR`.
 - **macOS** requires the command line tools. Run `xcode-select --install` if missing.
@@ -19,7 +19,7 @@ rustup show active-toolchain
 cargo run --locked --manifest-path desktop/raw/Cargo.toml
 ```
 
-Drag a feature, or adjust **Jaw width**. Press **B** to see the body, **F** for a portrait and **C** to compare. Try **Undo**, then save under a new name. Reopen the project and choose **Export GLB**. Default files are in the Sitterlight directory under your home folder. [Desktop instructions](docs/desktop.md) cover keyboard navigation, recovery drafts, saved variations and build prerequisites.
+Drag a feature, or adjust **Jaw width**. Press **B** to see the body, **F** for a portrait and **C** to compare. Try **Undo**, then save under a new name. Reopen the project and choose **Export GLB** for a static model. Cycle **Pose** to check expressions and arm movement. Choose the rigged export for editable joints and expression targets. Default files are in the Sitterlight directory under your home folder. [Desktop instructions](docs/desktop.md) cover keyboard navigation, recovery drafts, saved variations and build prerequisites.
 
 To inspect a finished study, run the first command. The second command renders one verified view without the interface.
 

@@ -17,8 +17,12 @@ The graphics workspace builds the figure with a vertical axis in millimetres, th
 
 ## Scope and visual limitations
 
-The first version has one neutral base and 28 controls. There are six colors each for the irises, hair and sweater, two short hair shapes and a shaved option. Individual controls cover a subset of possible facial and body landmarks. The asymmetry slider adjusts several paired features together. Fingers follow the hand, with no separate finger controls.
+One neutral base has 32 controls. Choose from six colors each for irises, hair and garment. Swept, Crop, Bob, Coils and Shaved can be paired with a ribbed collar, two-tone crew or zip jacket. Individual controls cover a subset of possible facial and body landmarks. The asymmetry slider adjusts several paired features together. Fingers follow the hand, with no separate finger controls.
 
 The current result is visibly stylized. Closely inspect the hairline, ears, shoulder joints, collar, eyelids and waist before using a character in production. Layered surfaces can intersect or reveal seams, especially at combinations of limits. There is no hidden full anatomical body beneath the clothing. This mesh is unsuitable for watertight printing. The eye and lip surfaces are shaped patches. Hair uses curved strips. The first shader approximates soft skin. It has no true subsurface transport, strand simulation or cast shadows. Angular highlights, highlights painted in the iris and differences in color management affect appearance in external viewers.
 
-[Milestone 2](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-GPT-6.3-Astra-Ultra/issues/2) covers further anatomical refinement, posing, expressions and rigged delivery. The current static GLB carries geometry, colors, surface variation and materials. It contains no editable project history. Never overwrite the authoring project with the export.
+## Testing movement
+
+The pose control previews Blink, Smile, Open arms or Reach. Return to Rest to inspect the original. The selection only affects inspection. Saving or exporting in a preview keeps the rest character. The desktop button cycles poses. On the web use the menu over the portrait and open Project and variations for rigged export.
+
+A static GLB carries geometry, vertex colors, an embedded grain map and materials. A rigged GLB adds a 17-joint skin, inverse bind transforms and two expression targets. Both are delivery copies. Keep the editable project separately. See [pose and export decisions](adr/0003-rigging.md).
