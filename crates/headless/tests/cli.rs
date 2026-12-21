@@ -25,9 +25,12 @@ fn create_replay_and_validate_reach_the_same_state_and_preserve_existing_work() 
     let path = dir.path().join("model.sitterlight");
     let file = path.to_str().unwrap();
     let direct = run(&["scenario", "Casey", "height=168", "hair=2"]);
+    assert!(!run(&["unknown", file, "Casey"]).status.success());
+    assert!(!path.exists());
     let saved = run(&["create", file, "Casey", "height=168", "hair=2"]);
     assert!(saved.status.success());
     assert_eq!(direct.stdout, saved.stdout);
+    assert!(!run(&["unknown", file]).status.success());
     assert!(!run(&["create", file, "Other"]).status.success());
     for mode in ["validate", "replay"] {
         let loaded = run(&[mode, file]);

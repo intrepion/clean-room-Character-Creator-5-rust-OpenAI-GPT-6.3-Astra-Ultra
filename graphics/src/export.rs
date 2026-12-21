@@ -34,6 +34,13 @@ fn chunk(file: &mut Vec<u8>, tag: &[u8; 4], data: &[u8]) {
     file.extend(data);
 }
 pub fn glb(c: &Character) -> Vec<u8> {
+    build(c, false)
+}
+pub fn rigged_glb(c: &Character) -> Vec<u8> {
+    build(c, true)
+}
+
+fn build(c: &Character, rigged: bool) -> Vec<u8> {
     let mesh = model(c);
     let count = mesh.vertices.len();
     let mut bin = Vec::with_capacity(44 * count + mesh.indices.len() * 4);
@@ -100,7 +107,8 @@ pub fn glb(c: &Character) -> Vec<u8> {
     let image_view = views.len();
     views.push(json!({"buffer":0,"byteOffset":bin.len(),"byteLength":image.len()}));
     bin.extend(image);
-    let manifest = json!({
+    align(&mut bin, 0);
+    let mut manifest = json!({
         "asset":{"version":"2.0","generator":"Sitterlight"},
         "scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"name":"Character","mesh":0}],
         "meshes":[{"primitives":primitives}],"materials":materials,
@@ -108,6 +116,9 @@ pub fn glb(c: &Character) -> Vec<u8> {
         "images":[{"name":"Surface grain","bufferView":image_view,"mimeType":"image/png"}],
         "textures":[{"source":0}]
     });
+    if rigged {
+        add_rig(c, &mesh, &mut manifest, &mut bin);
+    }
     let mut header = manifest.to_string().into_bytes();
     align(&mut header, b' ');
     align(&mut bin, 0);
@@ -119,4 +130,104 @@ pub fn glb(c: &Character) -> Vec<u8> {
     chunk(&mut file, b"JSON", &header);
     chunk(&mut file, b"BIN\0", &bin);
     file
+}
+
+// Append a tightly packed attribute and return its accessor. The six floats
+// in each expression delta use separate streams for position and normal.
+fn attribute(
+    doc: &mut Value,
+    bin: &mut Vec<u8>,
+    kind: &str,
+    component: u32,
+    count: usize,
+    write: impl FnOnce(&mut Vec<u8>),
+) -> usize {
+    let offset = bin.len();
+    write(bin);
+    let views = doc["bufferViews"].as_array_mut().unwrap();
+    let id = views.len();
+    let mut view = json!({"buffer":0,"byteOffset":offset,"byteLength":bin.len()-offset});
+    if kind != "MAT4" {
+        view["target"] = json!(34962)
+    }
+    views.push(view);
+    let accessors = doc["accessors"].as_array_mut().unwrap();
+    accessors.push(json!({"bufferView":id,"componentType":component,"count":count,"type":kind}));
+    accessors.len() - 1
+}
+
+fn add_rig(c: &Character, mesh: &Mesh, doc: &mut Value, bin: &mut Vec<u8>) {
+    let rig = rig::Armature::new(c);
+    let count = mesh.vertices.len();
+    let weights: Vec<_> = (0..count).map(|i| rig.weight(mesh, i)).collect();
+    let bones = attribute(doc, bin, "VEC4", 5121, count, |bytes| {
+        for weight in &weights {
+            bytes.extend([weight.bones[0], weight.bones[1], 0, 0]);
+        }
+    });
+    let values = attribute(doc, bin, "VEC4", 5126, count, |bytes| {
+        for weight in &weights {
+            floats(bytes, [1. - weight.second, weight.second, 0., 0.]);
+        }
+    });
+    let inverse = attribute(doc, bin, "MAT4", 5126, rig.joints.len(), |bytes| {
+        for joint in &rig.joints {
+            floats(
+                bytes,
+                glam::Mat4::from_translation(-joint.origin).to_cols_array(),
+            );
+        }
+    });
+    let mut targets = Vec::new();
+    for pose in [Preview::Blink, Preview::Smile] {
+        let expression = posed(c, pose);
+        let mut low = Vec3::ZERO;
+        let mut high = Vec3::ZERO;
+        let position = attribute(doc, bin, "VEC3", 5126, count, |bytes| {
+            for (a, b) in mesh.vertices.iter().zip(&expression.vertices) {
+                let delta = Vec3::from(b.position) - Vec3::from(a.position);
+                low = low.min(delta);
+                high = high.max(delta);
+                floats(bytes, delta.to_array());
+            }
+        });
+        doc["accessors"][position]["min"] = json!(low.to_array());
+        doc["accessors"][position]["max"] = json!(high.to_array());
+        let normal = attribute(doc, bin, "VEC3", 5126, count, |bytes| {
+            for (a, b) in mesh.vertices.iter().zip(&expression.vertices) {
+                floats(
+                    bytes,
+                    (Vec3::from(b.normal) - Vec3::from(a.normal)).to_array(),
+                );
+            }
+        });
+        targets.push(json!({"POSITION":position,"NORMAL":normal}));
+    }
+    for part in doc["meshes"][0]["primitives"].as_array_mut().unwrap() {
+        part["attributes"]["JOINTS_0"] = json!(bones);
+        part["attributes"]["WEIGHTS_0"] = json!(values);
+        part["targets"] = json!(targets);
+    }
+    doc["meshes"][0]["weights"] = json!([0.0, 0.0]);
+    doc["meshes"][0]["extras"] = json!({"targetNames":["Blink","Smile"]});
+    doc["nodes"][0]["skin"] = json!(0);
+    let nodes = doc["nodes"].as_array_mut().unwrap();
+    for (i, joint) in rig.joints.iter().enumerate() {
+        let parent = joint.parent.map_or(Vec3::ZERO, |p| rig.joints[p].origin);
+        let mut node = json!({"name":joint.name,"translation":(joint.origin-parent).to_array()});
+        let children: Vec<_> = rig
+            .joints
+            .iter()
+            .enumerate()
+            .filter(|(_, j)| j.parent == Some(i))
+            .map(|(id, _)| id + 1)
+            .collect();
+        if !children.is_empty() {
+            node["children"] = json!(children)
+        }
+        nodes.push(node);
+    }
+    doc["skins"] = json!([{"skeleton":1,"inverseBindMatrices":inverse,"joints":(1..=rig.joints.len()).collect::<Vec<_>>()}]);
+    doc["scenes"][0]["nodes"] = json!([0, 1]);
+    doc["buffers"][0]["byteLength"] = json!(bin.len());
 }

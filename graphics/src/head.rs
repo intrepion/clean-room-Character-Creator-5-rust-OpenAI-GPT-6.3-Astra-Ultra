@@ -176,7 +176,7 @@ impl Face {
             self.skin.lerp(self.skin * shade + blush, weight),
         )
     }
-    fn eyes(&self, mesh: &mut Mesh, side: f32, c: &Character) {
+    fn eyes(&self, mesh: &mut Mesh, side: f32, c: &Character, closed: bool) {
         let cy = self.eye_y(side);
         let r = self.eyes;
         let cx = self.spacing * self.width;
@@ -187,7 +187,12 @@ impl Face {
             let arc = (1. - t * t).max(0.).powf(0.82);
             let up = middle + (4.94 - 0.94 * t - self.age * 0.48) * arc * r;
             let down = middle - (3.95 + t * 0.55) * arc * r;
-            (x, down, up, arc)
+            if closed {
+                let seam = middle - 2.5 * arc * r;
+                (x, seam, seam + 0.03 * arc, arc)
+            } else {
+                (x, down, up, arc)
+            }
         };
         let cornea = |x: f32, y: f32, arc: f32| {
             let mut p = self.surface(x, y).0;
@@ -227,7 +232,7 @@ impl Face {
             mesh.patch(56, 10, false, SKIN, |u, v| {
                 let (x, down, up, arc) = eyelid(u);
                 let (t, edge, dy) = if upper {
-                    (v, up, 7.5)
+                    (v, up, if closed { 14. } else { 7.5 })
                 } else {
                     (1. - v, down, -5.7)
                 };
@@ -291,7 +296,8 @@ impl Face {
     }
 }
 
-pub(super) fn build(mesh: &mut Mesh, c: &Character) {
+pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
+    let first = mesh.vertices.len();
     let face = Face::new(c);
     mesh.patch(208, 176, true, SKIN + face.rough * 0.1, |u, v| {
         let y = v * 230.;
@@ -309,7 +315,7 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character) {
         )
     });
     for side in [-1., 1.] {
-        face.eyes(mesh, side, c);
+        face.eyes(mesh, side, c, preview == Preview::Blink);
         mesh.patch(40, 32, true, SKIN, |u, v| {
             let theta = (v - 0.5) * 3.13;
             let (s, z) = (TAU * u).sin_cos();
@@ -326,6 +332,22 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character) {
         });
     }
     face.lips(mesh);
+    if preview == Preview::Smile {
+        // Lift and spread both oral commissures together with the surrounding
+        // tissue and lift the cheek pads under the lower eyelids.
+        for v in &mut mesh.vertices[first..] {
+            let [x, height, z] = v.position;
+            if z < 32. || height > 1622. {
+                continue;
+            }
+            let y = height - 1510.;
+            let corner = bump((x.abs() - face.mouth) / 14., (y - 47.) / 15.);
+            let cheek = bump((x.abs() - 38.) / 19., (y - 81.) / 17.);
+            v.position[0] += x.signum() * 3.5 * corner;
+            v.position[1] += 6.6 * corner + 3.1 * cheek;
+            v.position[2] += 2.6 * cheek - 2.2 * corner;
+        }
+    }
     hair(mesh, c, &face);
 }
 

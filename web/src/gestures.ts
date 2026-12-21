@@ -46,6 +46,13 @@ export function gestures(
     inspect();
   };
   light.onchange = inspect;
+  const pose = el<HTMLSelectElement>('pose');
+  pose.onchange = () => {
+    const body = scene.pose(pose.selectedIndex, canvas.width / canvas.height);
+    press(button('portrait'), !body);
+    press(button('full'), body);
+    redraw();
+  };
   const zoom = (factor: number) => {
     scene.zoom(factor);
     redraw();

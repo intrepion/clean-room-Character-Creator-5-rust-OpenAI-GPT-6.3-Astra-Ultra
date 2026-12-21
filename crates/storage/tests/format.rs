@@ -20,9 +20,10 @@ fn importing_untrusted_data_rejects_unknown_versions_and_malformed_states() {
     p.edit("jaw", 25).unwrap();
     let mut doc: serde_json::Value = serde_json::from_slice(&encode(&p).unwrap()).unwrap();
     for key in ["format", "rules", "log"] {
-        doc[key] = 2.into();
+        let saved = doc[key].clone();
+        doc[key] = 99.into();
         assert!(decode(doc.to_string().as_bytes()).is_err());
-        doc[key] = 1.into();
+        doc[key] = saved;
     }
     doc["recording"]["initial"]["variations"][0]["human"][0] = (-1).into();
     assert!(decode(doc.to_string().as_bytes()).is_err());
@@ -97,7 +98,19 @@ fn rejects_malformed_snapshots_even_when_no_later_command_uses_them() {
     ] {
         let mut changed = base.clone();
         *changed.pointer_mut(pointer).unwrap() = value;
-        assert!(decode(changed.to_string().as_bytes()).is_err(), "{pointer}");
+        let failure = decode(changed.to_string().as_bytes()).unwrap_err();
+        let expected = match pointer {
+            "/recording/checkpoint" => "Mismatch at checkpoint 0",
+            "/recording/initial/variations/0/name" => "Use a name",
+            "/recording/initial/variations/0/future" => "Invalid variation history",
+            "/recording/initial/variations"
+                if changed.pointer(pointer).unwrap().as_array().unwrap().len() == 2 =>
+            {
+                "Invalid variation history"
+            }
+            _ => "Invalid recording size",
+        };
+        assert!(failure.contains(expected), "{pointer}: {failure}");
     }
     for old in [
         json!({"format":2,"name":"Invalid","edits":[]}),
@@ -105,4 +118,49 @@ fn rejects_malformed_snapshots_even_when_no_later_command_uses_them() {
     ] {
         assert!(decode(old.to_string().as_bytes()).is_err());
     }
+}
+
+#[test]
+fn the_compacted_snapshot_restores_all_sixteen_variations_at_the_log_boundary() {
+    let mut project = Project::default();
+    for i in 1..16 {
+        project.fork(&format!("Variation {i}")).unwrap();
+    }
+    for i in 15..512 {
+        project.select(i % 2).unwrap();
+    }
+    let bytes = encode(&project).unwrap();
+    let doc: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(doc["recording"]["steps"], serde_json::json!([]));
+    assert_eq!(decode(&bytes).unwrap(), project);
+}
+
+#[test]
+fn the_last_legacy_edit_is_applied_at_the_limit() {
+    let bytes =
+        serde_json::json!({"format":0,"name":"Limit","edits":vec![("hair",1);256]}).to_string();
+    assert_eq!(decode(bytes.as_bytes()).unwrap().character().get("hair"), 1);
+}
+
+#[test]
+fn old_studies_retain_checkpoints_through_new_control_round_trips() {
+    let original = include_bytes!("../../../fixtures/studies/Eden.sitterlight");
+    let mut p = decode(original).unwrap();
+    assert_eq!(
+        p.fingerprint(),
+        "2926d3c8a3cbb92d88492d9cc929c6397bda532bc3040f44baed4dbe0433c2a4"
+    );
+    assert_eq!(p.character().get("lid_tilt"), 0);
+    for id in ["lid_tilt", "nose_length", "brow_depth", "garment"] {
+        let old = p.fingerprint();
+        p.edit(id, 1).unwrap();
+        assert_ne!(old, p.fingerprint());
+        assert_eq!(decode(&encode(&p).unwrap()).unwrap(), p);
+    }
+    let encoded: serde_json::Value = serde_json::from_slice(&encode(&p).unwrap()).unwrap();
+    assert_eq!(encoded["rules"], 2);
+    assert_eq!(encoded["format"], 2);
+    let mut invalid = encoded;
+    invalid["recording"]["initial"]["variations"][0]["human"] = serde_json::json!([174]);
+    assert!(decode(&serde_json::to_vec(&invalid).unwrap()).is_err());
 }
