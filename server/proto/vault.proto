@@ -1,0 +1,43 @@
+syntax = "proto3";
+package sitterlight.sync.v1;
+
+// Each authenticated owner has a private namespace of independent projects.
+service Vault {
+  rpc Publish(PublishRequest) returns (Revision);
+  rpc Read(ReadRequest) returns (Snapshot);
+  rpc History(HistoryRequest) returns (HistoryPage);
+}
+
+message PublishRequest {
+  string project_id = 1;
+  uint32 expected_revision = 2;
+  string request_id = 3;
+  string document = 4;
+}
+
+message Revision {
+  uint32 revision = 1;
+  string fingerprint = 2;
+}
+
+message ReadRequest {
+  string project_id = 1;
+  // Zero requests the latest revision.
+  uint32 revision = 2;
+}
+
+message Snapshot {
+  uint32 revision = 1;
+  string fingerprint = 2;
+  string document = 3;
+}
+
+message HistoryRequest {
+  string project_id = 1;
+  // Exclusive cursor. Zero starts from the latest revision.
+  uint32 before = 2;
+}
+
+message HistoryPage {
+  repeated Revision items = 1;
+}

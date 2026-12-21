@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "sitterlight-server"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.100"
+
+[dependencies]
+serde = {version="=1.0.230",features=["derive"]}
+serde_json = "=1.0.157"
+storage = {path="../crates/storage"}
+axum = {version = "=0.8.9", default-features=false, features=["http1","tokio"]}
+tokio = {version = "=1.55.0",features=["rt-multi-thread","macros","net","signal"]}
+connectrpc = { version = "=0.10.0", default-features=false,features=["axum","json"] }
+buffa = {version="=0.9.2",features=["json"]}
+rusqlite = {version="=0.44.0",features=["bundled"]}
+getrandom = "=0.4.4"
+sha2 = "=0.11.3"
+subtle = "=2.6.1"
+tower-http = {version="=0.7.1",features=["cors","limit","timeout"]}
+
+[features]
+client=["connectrpc/client"]
+
+[build-dependencies]
+protox = "=0.10.0"
+connectrpc-build = "=0.10.0"
+
+[dev-dependencies]
+reqwest = {version="=0.13.5",default-features=false,features=["json"]}
+tempfile = "=3.27.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+debug=0
