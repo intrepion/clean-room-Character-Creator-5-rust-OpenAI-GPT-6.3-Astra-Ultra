@@ -49,3 +49,29 @@ impl Credentials {
             .ok_or_else(|| ConnectError::unauthenticated("A valid bearer token is required"))
     }
 }
+
+use std::{
+    collections::HashMap,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
+
+/// One bounded bucket per configured account, plus one shared rejection bucket.
+#[derive(Default)]
+pub struct Limits(Mutex<HashMap<String, (Instant, u32)>>);
+impl Limits {
+    pub fn admit(&self, owner: &str) -> Result<(), ConnectError> {
+        let mut limits = self.0.lock().map_err(crate::store::internal)?;
+        let window = limits
+            .entry(owner.to_owned())
+            .or_insert_with(|| (Instant::now(), 0));
+        if window.0.elapsed() >= Duration::from_secs(60) {
+            *window = (Instant::now(), 0)
+        }
+        if window.1 >= 60 {
+            return Err(ConnectError::resource_exhausted("Try again in one minute"));
+        }
+        window.1 += 1;
+        Ok(())
+    }
+}

@@ -137,3 +137,131 @@ async fn racing_commits_replay_once_and_survive_lost_response() {
         json!([success.1,{"revision":1,"fingerprint":HASH}])
     );
 }
+
+#[tokio::test]
+async fn protocol_limits_and_preflight_protect_the_local_service() {
+    let dir = tempfile::tempdir().unwrap();
+    let host = Host::start(&dir.path().join("vault.db")).await;
+    for (origin, allowed) in [
+        ("http://127.0.0.1:4321", true),
+        ("https://untrusted.invalid", false),
+    ] {
+        let resp = host
+            .client
+            .request(reqwest::Method::OPTIONS, format!("{}/Publish", host.url))
+            .header("Origin", origin)
+            .header("Access-Control-Request-Method", "POST")
+            .header(
+                "Access-Control-Request-Headers",
+                "authorization,content-type,connect-protocol-version",
+            )
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.headers()
+                .get("access-control-allow-origin")
+                .and_then(|v| v.to_str().ok())
+                == Some(origin),
+            allowed
+        );
+    }
+    let mut invalid = publish("invalid", 0);
+    invalid["document"] = Value::String(ROWAN.replace(HASH, "unknown"));
+    assert_eq!(
+        host.rpc(A, "Publish", invalid).await.1["code"],
+        "invalid_argument"
+    );
+    assert_eq!(
+        host.rpc(A, "Read", json!({"projectId":"../private"}))
+            .await
+            .0,
+        400
+    );
+    let oversized = host
+        .client
+        .post(format!("{}/Publish", host.url))
+        .bearer_auth(A)
+        .header("Content-Type", "application/json")
+        .body(vec![0; 5 * 1024 * 1024])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(oversized.status(), 413);
+    let mut last = StatusCode::OK;
+    for _ in 0..65 {
+        last = host.rpc(A, "History", json!({"projectId":"rowan"})).await.0;
+        if last == 429 {
+            break;
+        }
+    }
+    assert_eq!(last, 429);
+    assert_eq!(host.rpc(B, "Publish", publish("persist", 0)).await.0, 200);
+}
+
+#[tokio::test]
+async fn version_one_database_upgrades_without_losing_binary_protocol_access() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("vault.db");
+    {
+        // Build an old installation, then use only the public HTTP interface to verify it.
+        let legacy = rusqlite::Connection::open(&path).unwrap();
+        legacy
+            .execute_batch(include_str!("../migrations/001.sql"))
+            .unwrap();
+        legacy
+            .execute(
+                "INSERT INTO revisions VALUES('alice','rowan',1,?1,?2)",
+                [HASH, ROWAN],
+            )
+            .unwrap();
+    }
+    let host = Host::start(&path).await;
+    // Independent protobuf wire request for field 1, length 5, 'rowan'.
+    let response = host
+        .client
+        .post(format!("{}/Read", host.url))
+        .bearer_auth(A)
+        .header("Content-Type", "application/proto")
+        .header("Connect-Protocol-Version", "1")
+        .body(b"\x0a\x05rowan".to_vec())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers()["content-type"], "application/proto");
+    let body = response.bytes().await.unwrap();
+    assert!(body.starts_with(b"\x08\x01\x12\x40"));
+    assert_eq!(&body[4..68], HASH.as_bytes());
+    assert_eq!(
+        host.rpc(A, "Publish", publish("upgrade", 1)).await.1["revision"],
+        2
+    );
+    let page = host
+        .rpc(A, "History", json!({"projectId":"rowan","before":2}))
+        .await;
+    assert_eq!(page.1["items"], json!([{"revision":1,"fingerprint":HASH}]));
+}
+#[test]
+fn unknown_schema_and_ambiguous_credentials_are_rejected() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("vault.db");
+    let valid = format!("alice:{A}");
+    for (auth, origin) in [
+        ("alice".to_owned(), "https://host.invalid"),
+        (format!("{valid},alice:{B}"), "https://host.invalid"),
+        (format!("{valid},bob:{A}"), "https://host.invalid"),
+        (valid.clone(), "http://untrusted.invalid"),
+        (valid.clone(), "*"),
+        (valid.clone(), "https://host.invalid/a"),
+        (valid.clone(), "https://host.invalid/?"),
+        (valid.clone(), "https://*.invalid"),
+        (valid.clone(), "https://host.invalid/"),
+    ] {
+        assert!(sitterlight_server::app(&path, &auth, origin).is_err());
+    }
+    assert!(!path.exists());
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    conn.pragma_update(None, "user_version", 99).unwrap();
+    assert!(sitterlight_server::app(&path, &valid, "https://host.invalid").is_err());
+}
