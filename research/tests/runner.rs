@@ -160,3 +160,38 @@ fn compare_recomputes_results_and_rejects_unlike_raw_runs() {
     );
     assert!(!compare().status.success());
 }
+
+#[test]
+#[ignore = "compiles the root workspace in three private directories"]
+fn build_timings_replay_the_resulting_binary_and_record_the_source_inventory() {
+    let temporary = tempfile::tempdir().unwrap();
+    let out = temporary.path().join("build");
+    let status = run(&out, &["--only", "build", "--samples", "2"]);
+    assert!(
+        status.status.success(),
+        "{}",
+        String::from_utf8_lossy(&status.stderr)
+    );
+    let raw = read(&out.join("raw.json"));
+    let samples = raw["samples"].as_array().unwrap();
+    assert_eq!(samples.len(), 6);
+    for name in ["clean", "incremental", "tests"] {
+        let row = samples.iter().find(|row| row["name"] == name).unwrap();
+        assert!(row["ns"].as_u64().unwrap() > 0);
+        assert!(row["bytes"].as_u64().unwrap() > 0);
+        assert_eq!(
+            row["state"],
+            storage::decode(include_bytes!("../../fixtures/rowan.sitterlight"))
+                .unwrap()
+                .fingerprint()
+        );
+    }
+    assert!(
+        raw["project"]["root_dependencies"]
+            .as_str()
+            .unwrap()
+            .contains("headless")
+    );
+    assert!(raw["project"]["source_lines"]["rs"].as_u64().unwrap() > 0);
+    assert!(raw["project"]["generated_lines"].as_u64().unwrap() > 0);
+}

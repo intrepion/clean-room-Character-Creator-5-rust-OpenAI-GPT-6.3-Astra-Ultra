@@ -1,3 +1,4 @@
+mod build;
 mod host;
 mod report;
 #[cfg(feature = "studio")]
@@ -62,6 +63,7 @@ struct Run {
     revision: Option<String>,
     working_tree: Option<String>,
     environment: Environment,
+    project: build::Inventory,
     fixture: String,
     warmups: usize,
     unavailable: BTreeMap<String, String>,
@@ -98,6 +100,7 @@ struct Plan {
     names: Vec<&'static str>,
     count: usize,
     smoke: bool,
+    build: bool,
 }
 impl Plan {
     fn parse(args: &[String]) -> Fallible<Self> {
@@ -136,7 +139,8 @@ impl Plan {
             .copied()
             .filter(|name| only.is_none_or(|key| key == name))
             .collect();
-        if names.is_empty() {
+        let build = !smoke && only.is_none_or(|k| k == "build");
+        if names.is_empty() && !build {
             return Err("Unknown workload".into());
         }
         Ok(Self {
@@ -144,6 +148,7 @@ impl Plan {
             names,
             count,
             smoke,
+            build,
         })
     }
 }
@@ -164,6 +169,7 @@ fn run(mut plan: Plan) -> Fallible<()> {
         revision,
         working_tree,
         environment: host::environment(plan.smoke),
+        project: build::inventory(),
         fixture: hash(STUDY),
         warmups: if plan.smoke { 1 } else { 2 },
         samples: Vec::new(),
@@ -174,6 +180,9 @@ fn run(mut plan: Plan) -> Fallible<()> {
         studio::Studio::start(&mut plan.names, &mut run.environment, &mut run.unavailable)?;
     let mut expected = BTreeMap::new();
     for pass in 0..plan.count + run.warmups {
+        if plan.names.is_empty() {
+            break;
+        }
         let round = pass.saturating_sub(run.warmups);
         for &name in &plan.names {
             let scratch = tempfile::tempdir().map_err(|e| e.to_string())?;
@@ -198,6 +207,13 @@ fn run(mut plan: Plan) -> Fallible<()> {
             }
         }
         plan.names.rotate_left(1);
+    }
+    if plan.build {
+        run.samples.extend(build::measure(
+            plan.count.min(3),
+            run.warmups,
+            &study.fingerprint(),
+        )?);
     }
     report::write(out, &run)
 }

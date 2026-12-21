@@ -25,7 +25,7 @@ clean_output() {
 }
 apply=no
 if [[ ${1:-} == --apply ]]; then apply=yes; fi
-for prefix in '' graphics/ desktop/raw/ web/; do
+for prefix in '' graphics/ desktop/raw/ web/ research/; do
   for output in debug release wasm32-unknown-unknown/debug wasm32-unknown-unknown/release; do
     clean_output "${prefix}target/$output"
   done
