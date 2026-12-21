@@ -146,3 +146,45 @@ fn invalid_drag_preview_is_rejected_before_rendering() {
         engine::Character::default().set("height", 128).unwrap_err()
     );
 }
+
+#[test]
+fn native_callback_with_a_small_stack_can_edit_and_export() {
+    std::thread::Builder::new()
+        .stack_size(256 * 1024)
+        .spawn(|| {
+            let edited = request(
+                ROWAN,
+                br#"{"op":"apply","command":{"op":"edit","id":"jaw","value":32}}"#,
+            )
+            .unwrap();
+            let result = request(&edited, br#"{"op":"export"}"#).unwrap();
+            assert!(result.starts_with(b"glTF"));
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+#[test]
+fn native_import_preserves_edits_and_rejects_incomplete_messages() {
+    let normalized = request(ROWAN, br#"{"op":"normalize"}"#).unwrap();
+    assert_eq!(
+        storage::decode(&normalized).unwrap(),
+        storage::decode(ROWAN).unwrap()
+    );
+    assert!(request(ROWAN, br#"{"op":"apply"}"#).is_err());
+    assert!(request(ROWAN, br#"{"op":"view","#).is_err());
+}
+
+#[test]
+fn full_body_preview_rejects_out_of_range_zoom_before_gpu_initialization() {
+    for zoom in [0.39, 3.01] {
+        let message = serde_json::json!({
+            "op": "render", "width": 256, "height": 256, "body": true, "zoom": zoom
+        });
+        assert_eq!(
+            request(ROWAN, message.to_string().as_bytes()).unwrap_err(),
+            "Invalid zoom"
+        );
+    }
+}

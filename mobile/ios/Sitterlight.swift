@@ -1,3 +1,4 @@
+import Metal
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -42,12 +43,27 @@ private struct Look: Equatable {
   let camera: Camera
 }
 
+private func stage(_ message: String) {
+  #if targetEnvironment(simulator)
+    if ProcessInfo.processInfo.environment["SITTERLIGHT_PROBE"] == "1" {
+      try? (message + "\n").write(
+        to: URL.documentsDirectory.appendingPathComponent("stage.txt"),
+        atomically: true, encoding: .utf8)
+    }
+  #endif
+}
+
 private actor Renderer {
   static let shared = Renderer()
   static let size = 512
 
   func draw(_ document: Data, camera: Camera) throws -> Data {
     try Task.checkCancellation()
+    stage("Checking the Metal device")
+    guard let device = MTLCreateSystemDefaultDevice() else {
+      throw BridgeError("No Metal device. Use a host or device with Metal support.")
+    }
+    stage("Starting wgpu with \(device.name)")
     let start = Date()
     var request: [String: Any] = [
       "op": "render", "width": Self.size, "height": Self.size, "body": camera.body,
@@ -58,6 +74,7 @@ private actor Renderer {
       request["drag"] = ["id": id, "value": camera.dragValue]
     }
     let result = try Bridge.call(document, request)
+    stage("Received \(result.count) RGBA bytes")
     print("RGBA bytes \(result.count), render and transfer \(Date().timeIntervalSince(start)) s")
     return result
   }

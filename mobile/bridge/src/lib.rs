@@ -51,6 +51,20 @@ pub fn request(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
     if message.len() > 4096 || input.len() > storage::MAX_BYTES {
         return Err("Input too large".into());
     }
+    // Hosts can invoke us from a task with a small native stack. Keep the
+    // complete operation, including document decoding, on a bounded Rust stack.
+    std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .name("sitterlight-bridge".into())
+            .stack_size(8 * 1024 * 1024)
+            .spawn_scoped(scope, || execute(input, message))
+            .map_err(|error| error.to_string())?
+            .join()
+            .map_err(|_| "Native operation failed".to_string())?
+    })
+}
+
+fn execute(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
     let op: Operation = serde_json::from_slice(message).map_err(|e| e.to_string())?;
     if matches!(op, Operation::New {}) && input.is_empty() {
         return storage::encode(&Project::default());

@@ -51,7 +51,7 @@ Linux ARM64 results on 2026-12-21 use the source lists and per-file fractions in
 | Root | 451/461 | 104/104 | Commands, codec, save, migration, CLI |
 | Graphics | 1653/1783 | 146/194 | Geometry, rig, export, offscreen software Vulkan |
 | Desktop | 1489/1750 | 217/328 | Controller tests and instrumented X11 window with real input |
-| Native bridge | 124/130 | Unmeasured | Rust tests and both C and Java calls into the instrumented library |
+| Native bridge | 138/144 | Unmeasured | Rust tests and both C and Java calls into the instrumented library |
 | Service | 338/346 | 60/62 | Loopback, conflicts, migrations, error responses |
 | Research | 614/655 | 138/148 | Default features, including build measurements |
 
@@ -59,4 +59,4 @@ The bridge uses stable 1.100.1 line instrumentation. Nightly 2026-12-18 rejects 
 
 Source coverage excludes dependency and generated code, harnesses, examples and test files. Web TypeScript, Astro, Wasm host glue, shaders, native Swift and Kotlin code and non-Linux paths have functional checks without measured source coverage. Device tests and accessibility review on each platform remain necessary.
 
-The bridge reports the instrumented shared library first, followed by the Rust integration test. The empty Rust unit test harness contains unused instances of the same C symbol names. A hosted report previously attributed the version and release calls to those instances, showing 49/58 FFI lines despite both client probes executing. The explicit LLVM object list excludes the empty harness. The script verifies a positive call count for every C and JNI entry point before applying the original thresholds.
+The bridge reports the instrumented shared library first, followed by the Rust integration test. The empty Rust unit test harness contains unused instances of the same C symbol names. A hosted report previously attributed the version and release calls to those instances, showing 49/58 FFI lines despite both client probes executing. The explicit LLVM object list excludes the empty harness. The script verifies a positive call count for every C and JNI entry point before applying the per-file thresholds. Native import and invalid camera tests increased the operation floor from 68 of 72 to 82 of 86 after the stack isolation fix. The host could not force thread creation failure or a worker panic during valid requests.
