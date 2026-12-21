@@ -7,6 +7,7 @@ on:
       - "research/**"
       - "desktop/raw/**"
       - "graphics/**"
+      - "server/**"
       - "scripts/*measure.sh"
       - "scripts/research-floors.json"
       - "fixtures/**"
@@ -22,6 +23,7 @@ on:
       - "research/**"
       - "desktop/raw/**"
       - "graphics/**"
+      - "server/**"
       - "scripts/*measure.sh"
       - "scripts/research-floors.json"
       - "fixtures/**"
@@ -79,6 +81,13 @@ jobs:
           test -f "$VK_DRIVER_FILES"
           cargo clippy --manifest-path research/Cargo.toml --locked --all-targets --all-features -- -D warnings
           cargo test --manifest-path research/Cargo.toml --locked --features studio --test studio -- --ignored
+
+      - name: Exercise four private loopback clients when the service is present
+        if: hashFiles('server/Cargo.toml') != ''
+        run: |
+          cargo build --locked --release --manifest-path server/Cargo.toml
+          export SITTERLIGHT_BENCH_SERVER="$PWD/server/target/release/sitterlight-server"
+          cargo test --manifest-path research/Cargo.toml --locked --features sync --test sync -- --ignored
 
   coverage:
     runs-on: ubuntu-24.04

@@ -46,7 +46,7 @@ const env=latest.environment;
 const fmt=x=>x==null?"—":Number(x.toPrecision(4)).toLocaleString("en",{maximumSignificantDigits:4});
 const time=x=>x==null?"—":Math.abs(x)>=1e9?fmt(x/1e9)+" s":Math.abs(x)>=1e6?fmt(x/1e6)+" ms":Math.abs(x)>=1000?fmt(x/1000)+" µs":fmt(x)+" ns";
 byId("title").textContent=paired?"Revision comparison":"Workload report";
-byId("context").textContent=[runs.map(r=>r.revision?.slice(0,10)??"unknown revision").join(" → "),env.class,env.profile,latest.warmups+" warm-ups",latest.working_tree?"Local changes":"",Object.keys(stats).length+" workloads"].filter(Boolean).join("   ·   ");
+byId("context").textContent=[runs.map(r=>r.revision?.slice(0,10)??"unknown revision").join(" → "),env.class,env.profile,latest.warmups+(latest.warmups===1?" warm-up":" warm-ups"),latest.working_tree?"Local changes":"",Object.keys(stats).length+" workloads"].filter(Boolean).join("   ·   ");
 byId("hardware").textContent=[env.os,env.cpu,env.gpu,env.resolution?.join(" × ")].filter(Boolean).join("  /  ");
 byId("metadata").textContent=JSON.stringify(runs.map(({samples,...rest})=>rest),null,2);
 const picker=byId("workload");

@@ -1,5 +1,12 @@
 mod build;
 mod host;
+#[cfg(feature = "sync")]
+mod sync;
+const SYNC: &[&str] = if cfg!(feature = "sync") {
+    &["sync"]
+} else {
+    &[]
+};
 mod report;
 #[cfg(feature = "studio")]
 mod studio;
@@ -65,6 +72,7 @@ struct Run {
     environment: Environment,
     project: build::Inventory,
     fixture: String,
+    server_binary: Option<String>,
     warmups: usize,
     unavailable: BTreeMap<String, String>,
     samples: Vec<Sample>,
@@ -136,6 +144,7 @@ impl Plan {
         let names: Vec<_> = workloads::CORE
             .iter()
             .chain(STUDIO)
+            .chain(SYNC)
             .copied()
             .filter(|name| only.is_none_or(|key| key == name))
             .collect();
@@ -171,6 +180,7 @@ fn run(mut plan: Plan) -> Fallible<()> {
         environment: host::environment(plan.smoke),
         project: build::inventory(),
         fixture: hash(STUDY),
+        server_binary: None,
         warmups: if plan.smoke { 1 } else { 2 },
         samples: Vec::new(),
         unavailable: BTreeMap::new(),
@@ -178,6 +188,22 @@ fn run(mut plan: Plan) -> Fallible<()> {
     #[cfg(feature = "studio")]
     let mut studio =
         studio::Studio::start(&mut plan.names, &mut run.environment, &mut run.unavailable)?;
+    #[cfg(feature = "sync")]
+    if plan.names.len() > 1 && env::var_os("SITTERLIGHT_BENCH_SERVER").is_none() {
+        plan.names.retain(|name| *name != "sync");
+        run.unavailable
+            .insert("sync".into(), "No service binary configured".into());
+    }
+    #[cfg(feature = "sync")]
+    let binary = if plan.names.contains(&"sync") {
+        let path = env::var_os("SITTERLIGHT_BENCH_SERVER")
+            .ok_or("Use scripts/measure.sh for the local service")?;
+        let path = fs::canonicalize(path).map_err(|e| e.to_string())?;
+        run.server_binary = Some(hash(&fs::read(&path).map_err(|e| e.to_string())?));
+        Some(path)
+    } else {
+        None
+    };
     let mut expected = BTreeMap::new();
     for pass in 0..plan.count + run.warmups {
         if plan.names.is_empty() {
@@ -187,6 +213,13 @@ fn run(mut plan: Plan) -> Fallible<()> {
         for &name in &plan.names {
             let scratch = tempfile::tempdir().map_err(|e| e.to_string())?;
             let row = match name {
+                #[cfg(feature = "sync")]
+                "sync" => sync::measure(
+                    binary.as_deref().ok_or("Missing server binary")?,
+                    scratch.path(),
+                    round,
+                    &study.fingerprint(),
+                )?,
                 #[cfg(feature = "studio")]
                 n if STUDIO.contains(&n) => studio.measure(name, round)?,
                 _ => workloads::measure(name, &study, scratch.path(), round)?,
@@ -194,7 +227,7 @@ fn run(mut plan: Plan) -> Fallible<()> {
             let key = match name {
                 "command" => "edit",
                 "load" | "save" | "startup" | "encode" | "render" | "resize" | "first-frame"
-                | "mesh" | "export" => "replay",
+                | "mesh" | "export" | "sync" => "replay",
                 "full" => "input",
                 _ => name,
             };

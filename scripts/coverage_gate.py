@@ -36,8 +36,10 @@ def sources(component):
     if component == "core":
         return set(Path("crates").glob("*/src/**/*.rs"))
     if component == "research":
-        # This module is feature-gated and exercised separately with real wgpu.
-        return set(Path("research/src").glob("**/*.rs")) - {Path("research/src/studio.rs")}
+        # External adapters are exercised separately with wgpu and an actual server.
+        return set(Path("research/src").glob("**/*.rs")) - {
+            Path("research/src/studio.rs"), Path("research/src/sync.rs")
+        }
     raise ValueError(f"Unknown coverage component {component}")
 
 

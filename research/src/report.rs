@@ -91,7 +91,6 @@ pub fn compare(before: &str, after: &str, dest: &str) -> Fallible<()> {
     }
     for (x, y) in a.samples.iter().zip(&b.samples) {
         if x.name != y.name
-            || x.round != y.round
             || x.operations != y.operations
             || x.state != y.state
             || x.artifact != y.artifact

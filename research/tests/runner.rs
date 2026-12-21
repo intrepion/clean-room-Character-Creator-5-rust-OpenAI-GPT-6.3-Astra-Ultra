@@ -45,6 +45,7 @@ fn a_fresh_directory_contains_repeated_checked_samples_and_an_offline_report() {
 fn conflicting_or_unknown_workloads_do_not_create_outputs() {
     let directory = tempfile::tempdir().unwrap();
     let out = directory.path().join("unused");
+    assert!(!run(Path::new("compare"), &[]).status.success());
     for args in [
         &["--only", "unknown"][..],
         &["--samples", "1"],
@@ -120,6 +121,10 @@ fn compare_recomputes_results_and_rejects_unlike_raw_runs() {
             .output()
             .unwrap()
     };
+    assert!(!compare().status.success());
+    fs::write(b.join("raw.json"), "{").unwrap();
+    assert!(!compare().status.success());
+    assert!(!report.exists());
     for field in [
         "/revision",
         "/version",
@@ -156,6 +161,7 @@ fn compare_recomputes_results_and_rejects_unlike_raw_runs() {
         ("/samples", serde_json::json!([])),
         ("/samples", serde_json::json!([clean["samples"][0]])),
         ("/samples/0/state", Value::from("x".repeat(64))),
+        ("/samples/1/state", Value::from("d".repeat(64))),
         ("/samples/0/name", Value::from("")),
         ("/samples/0/artifact", Value::from("b".repeat(64))),
         (

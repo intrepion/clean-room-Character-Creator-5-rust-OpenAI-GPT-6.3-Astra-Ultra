@@ -61,6 +61,7 @@ class ScopeTests(unittest.TestCase):
         tracked = sources("research")
         self.assertIn(Path("research/src/build.rs"), tracked)
         self.assertNotIn(Path("research/src/studio.rs"), tracked)
+        self.assertNotIn(Path("research/src/sync.rs"), tracked)
         self.assertTrue(sources("core").isdisjoint(tracked))
         with self.assertRaises(ValueError):
             sources("typo")

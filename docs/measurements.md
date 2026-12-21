@@ -1,0 +1,89 @@
+# Reproducing Sitterlight measurements
+
+Use a clean checkout, the pinned Rust tools and a trusted machine. The runner builds in release mode with the independent [research lockfile](../research/Cargo.lock). Cargo needs a populated cache for offline builds. Use Bash from the repository root. The default suite builds the editor libraries, runs the workloads, then measures independent command-line builds. A test run can take several minutes. Each output directory must be new. Relative destinations are rooted at the checkout.
+
+```sh
+bash scripts/measure.sh results/run-a
+bash scripts/measure.sh results/quick --smoke
+bash scripts/measure.sh results/with-gpu --studio-smoke
+bash scripts/measure.sh results/edit-a --only edit --samples 100
+bash scripts/measure.sh results/render-a --only render --samples 100
+bash scripts/measure.sh results/drag-a --only full --samples 100
+bash scripts/measure.sh results/build-a --only build
+bash scripts/measure.sh results/loopback-a --only sync
+```
+
+Open `results/run-a/index.html` in a browser, including offline. On macOS run `open results/run-a/index.html`, on desktop Linux run `xdg-open results/run-a/index.html`, and in PowerShell run `Start-Process results/run-a/index.html`. Pick a workload to inspect per-round durations, stutters and process counters. Expand the metadata to inspect hardware, tools, configuration, source inventory and missing capabilities. The document embeds data and a small original viewer. It loads no external scripts, fonts, images or analytics. Each run writes a machine-readable `summary.json` and the underlying `raw.json`.
+
+## Workload version 1
+
+All operations use [Rowan](../fixtures/rowan.sitterlight). The fixture digest, version and final canonical project fingerprints travel with the raw data. Bump the workload version when changing the input sequence, timing boundaries, output checks or interpretation of fields. Never compare two changed workloads under the same version.
+
+| Selector | One timed observation | Output check |
+| --- | --- | --- |
+| `edit`, `command` | The same 32 jaw values through direct edits and typed command dispatch. The reported unit is one edit. | Equal project fingerprints |
+| `extended`, `limits` | 1,024 edits with bounded undo, or 128 edits after filling the 16 variations and 64 undo slots | Stable final fingerprints |
+| `replay`, `encode` | Validate and replay the fixture, or serialize the working project | Decode after encoding and compare fingerprints |
+| `save`, `load` | Replace a pre-existing study with backup and conflict detection, or load a locally saved study | Read-back fingerprint and saved file length |
+| `startup`, `idle` | Launch another runner process and replay, or observe a 20 ms parked thread | Check child output. Idle is a control for process overhead. |
+| `mesh`, `export` | Generate the original anatomy or package a binary glTF | Geometry buffer sizes and GLB digest |
+| `input` | Hit-test the visible desktop jaw track, press, drag to 20% and release | Jaw −60 and the same fingerprint as the rendered edit |
+| `render` | Draw the unchanged model through the shared scene pipeline with warm geometry, excluding UI | Same document as replay |
+| `full` | Drag, commit, run desktop layout, upload overlay data, update geometry and finish the GPU frame | Input parity, UI and glyph upload counts |
+| `resize` | Recreate offscreen color and depth targets at 1024 × 700 and draw the resized editor | Same document as replay |
+| `first-frame` | Open a new adapter, device, pipelines and atlas, render the first studio frame and wait for completion | Document check and uploaded bytes |
+| `build` | One private copy of the tracked root manifests, sources and fixtures. Run clean release CLI build, append a comment to its private source, rebuild with Cargo incremental compilation enabled, then run release workspace tests. | Replay the fixture with the resulting binary after each step. Record its bytes. |
+| `sync` | Four simultaneous private clients each publish and read one project through the actual Connect/JSON endpoint. One observation is this entire eight-request batch including thread creation. | Compare the accepted revision, document and fingerprints. Count HTTP request and response bytes including headers. |
+
+The wrapper includes sync in the full run when the optional server workspace exists. The loopback test launches a fresh service per observation on a kernel-assigned 127.0.0.1 port. It ignores configured credentials and database paths. Each process generates its own short-lived token and uses a scratch SQLite database. Startup, migrations, token generation and process shutdown are outside the timed interval. A direct connection avoids external proxies. The client uses connection-delimited HTTP/1.0, omits TLS on this local endpoint, requests no redirects and bounds reply size. The trusted binary override `SITTERLIGHT_BENCH_SERVER` may point to another locally built Sitterlight release for integration tests. Only the binary digest goes into the report. Keep this override unset for comparable checkout measurements.
+
+The renderer uses the same Rust desktop controls and raw wgpu content and overlay paths as the app. It uses one reusable offscreen target at 1280 × 800 with a matching depth surface, no presentation, VSync, readback or screenshot pass. The timed interval includes GPU completion. A setup frame restores the same warm scene before each render, drag or resize. No OS event delivery or display scanout is measured. Driver caches may survive a fresh device. Use [desktop evidence](desktop.md) and independent GLB checks for visible correctness. Unsupported adapters produce an availability reason in a mixed run. A requested graphics-only measurement fails explicitly.
+
+## Sampling and comparison
+
+Regular runs use two untimed warm-ups and 20 measured rounds. Choose 2 through 1,000 with `--samples`. Build observations use at most three measured cycles, each with a new target directory and source copy. Smoke uses one warm-up and three observations and skips builds. Hosted smoke is CPU-only. `--studio-smoke` includes the optional graphics path. Each non-build round rotates the starting workload. Fresh project and scratch data prevent one trial's edits and backups from becoming another's starting point. Warm caches, OS scheduling and thermal effects still couple samples.
+
+The runner reports elapsed nanoseconds per operation, arithmetic mean, median, sample variance in ns² and a two-sided 95% confidence interval for the mean. It uses conservative rounded Student t critical values from the [NIST table](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3672.htm) with degrees of freedom rounded down after ten. A wide interval or negative lower endpoint signals substantial uncertainty. The nearest-rank p95, p99 and p99.9 require at least 20, 100 and 1,000 observations respectively. The viewer's throughput is the inverse mean. A stutter is a measured scene, interaction or resize frame over 33⅓ ms.
+
+Run the same command on each revision, using fresh destinations. For example, collect the first command on a baseline checkout, switch to the candidate revision after saving unrelated work, then run the second and third commands. Both revisions must support the same workload.
+
+```sh
+bash scripts/measure.sh results/rev-a --only full --samples 100
+bash scripts/measure.sh results/rev-b --only full --samples 100
+bash scripts/measure.sh compare results/rev-a results/rev-b results/comparison
+```
+
+Use equal numbers of baseline-first and candidate-first trials on the same machine. Keep the display configuration, power source, storage type for temporary files, compiler flags, background load and driver settings constant. Repeat clean processes after thermal recovery. The comparator reads bounded raw files, recomputes statistics and reports the change in median as a percentage of the baseline. It requires identified clean revisions, matching recorded environment and run class, input digest, warm-ups, ordering, operation counts, state fingerprints and exported GLB digests. Git status excludes `results/` so retaining the first trial allows another clean measurement. Git revisions may be SHA-1 or SHA-256. Input validation does not establish the authenticity of a report.
+
+Use the following provisional design budgets for a controlled hardware run at the specified resolution. Target p95 below 16.67 ms for warm scene drawing, 33.33 ms for a complete edit frame, 5 ms for desktop input processing, 100 ms for a local save and 1 s for an export. These are design targets. Establish regression thresholds only after independent repeated controlled baseline trials. Investigate persistent misses with profiling in separate runs before changing execution strategy. Keep the same fingerprints, fixture outputs and acceptance checks after optimization.
+
+## Evidence and limits
+
+The [retained local smoke](../results/2026-12-21-studio-smoke/index.html) includes [raw observations](../results/2026-12-21-studio-smoke/raw.json) and a [summary](../results/2026-12-21-studio-smoke/summary.json) from revision `14f0f9a`. It exercised 17 workloads with three observations each on an Apple M1 Pro running Linux ARM64 with Mesa OpenGL. All three full interactive frames exceeded 33⅓ ms in that run. Other builds were running concurrently. The run establishes that the harness and controls operated, and cannot establish a stable performance baseline. The service adapter was added later.
+
+Linux counters include process CPU ticks, end-of-observation RSS in KiB and kernel-reported physical read and write bytes. A zero can reflect the clock resolution or memory-backed storage. These counters exclude child processes and can include instrumentation overhead outside the wall timer. The network counter excludes TCP framing. The project inventory records the root dependency tree when cached, runner and CLI sizes, tracked handwritten lines by extension, generated Cargo and npm lockfile lines, approximate Rust function count, largest Rust file and last Git change size. These are limited complexity and maintenance indicators. They exclude untracked generated bindings. Inspect environment flags and Git status for private paths before sharing results.
+
+Unavailable metrics include separate GPU timestamp queries, allocator events, energy consumption, linker-only time, user maintenance hours, WAN latency and real display input-to-photon latency. Process counters and power-source detection may be absent on non-Linux hosts. The current editor is bounded to 16 variations per project. Collection-scale testing belongs to a library feature if one is introduced. Separate hardware from software renderers, hosted runs from local runs and coverage or profiling from release performance. The wrapper refuses recognized instrumentation flags. Record any additional hardware, binary or scheduler controls outside the generated report.
+
+## Verification and cleanup
+
+```sh
+cargo test --locked --manifest-path research/Cargo.toml
+cargo test --locked --manifest-path research/Cargo.toml --test runner -- --ignored
+cargo test --locked --manifest-path research/Cargo.toml --features studio --test studio -- --ignored
+bash scripts/test-measure.sh
+bash scripts/test-clean.sh
+bash scripts/coverage.sh
+bash scripts/clean.sh
+bash scripts/clean.sh --apply
+```
+
+When the service workspace is present, build and test the private loopback adapter on Linux or macOS.
+
+```sh
+cargo build --locked --release --manifest-path server/Cargo.toml
+SITTERLIGHT_BENCH_SERVER="$PWD/server/target/release/sitterlight-server" \
+  cargo test --locked --manifest-path research/Cargo.toml --features sync --test sync -- --ignored
+```
+
+The [coverage script](../scripts/coverage.sh) uses the [isolated nightly tools](core.md#verification-and-coverage). The default-feature runner has [independent per-file line and branch floors](../scripts/research-floors.json). Missing source files or measurements fail the gate. The host floor allows Linux runners without power-supply and scaling-governor files. Review that allowance when host probes or CI hardware change. The feature-gated `studio.rs` and `sync.rs` adapters need external GPU or process capabilities and have separate integration tests. Their coverage is unmeasured. The embedded HTML template, generated artifacts, tests and shell scripts are outside LLVM's Rust source scope. The scheduled hosted smoke retains raw reports separately from local evidence. Cleanup previews known generated directories first, then removes only the listed build outputs on `--apply`. It preserves this repository's retained results, lockfiles and project files.
