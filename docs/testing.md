@@ -44,3 +44,20 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 Run a failing behavioral test before changing a public operation. For a new control, test its range, invalid input, a real visual or material change, undo, saved replay and export. After changing topology, repeat the extreme combinations, silhouette and clothing inspection at front, rear and profile. Use real WebGPU and fallback WebGL2 in Chromium. Keep frame and replay checks distinct. Rerun upgrades and multi-tab edits after touching storage.
 
 The [quality guide](quality.md) explains per-file floors, exclusions and audits. [Core](core.md) includes compatibility and checkpoint failure diagnostics. Cross-platform CI compiles and tests desktop code on Windows, macOS and Linux. Only Linux runs the graphical desktop harness. Performance, physical-device and visual realism claims require separate evidence.
+
+## Movement and new facial controls · 2026-12-21
+
+Start with a fresh studio. Increase Eye tilt, reduce Nose length and Brow depth and choose Bob and Jacket. Review [Robin in portrait](evidence/Robin-front.png) and [in Reach](evidence/Robin-reach.png). For a different result, increase nose length, lower the eye tilt, choose Coils and Crew and preview [Gale smiling](evidence/Gale-smile.png). To load the exact slider settings, open [Robin](../fixtures/studies/Robin.sitterlight) or [Gale](../fixtures/studies/Gale.sitterlight) and select the pose. The originals were created by editing a blank project in Chromium on Linux ARM64 through the real inspector and switching to WebGPU offline after closing each tab. The downloaded projects matched byte for byte before and after the offline restart. The native replay matched the browser for each.
+
+| Study | Expected fingerprint |
+| --- | --- |
+| Robin | `8269e2af5011eea4a55e45a82b3448460cca49d2d1721904eabd604cf080f155` |
+| Gale | `028309b609d8e5e138fa332d49b440fbeca046a6e10261d07c3ca9a47fa5dcfb` |
+
+Both rigged downloads passed glTF Validator with no errors or warnings. To check joint and expression deformation in Blender, run the following from the repository root.
+
+```sh
+cargo run --locked --manifest-path graphics/Cargo.toml --example inspect -- graphics/target/figure-rig.glb height=174 hair=3 garment=2 lid_tilt=42 rigged=1
+node scripts/interchange/check.mjs graphics/target/figure-rig.glb
+blender --background --factory-startup --offline-mode --python-exit-code 1 --python scripts/interchange/blender.py -- graphics/target/figure-rig.glb 1.74
+```
