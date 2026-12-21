@@ -22,7 +22,15 @@ impl Editor {
         let mut focus = root;
         for (a, r, label) in &f.hits {
             let key = id(*a);
-            let mut node = if let Action::Slider(name) = *a {
+            let mut node = if *a == Action::Field {
+                let mut n = Node::new(Role::TextInput);
+                if let Some(prompt) = &self.prompt {
+                    n.set_value(prompt.value.clone());
+                    n.set_description(prompt.hint.clone());
+                }
+                n.add_action(A::SetValue);
+                n
+            } else if let Action::Slider(name) = *a {
                 let c = control(name);
                 let mut n = Node::new(Role::Slider);
                 n.set_numeric_value(self.shown().get(name) as f64);
@@ -79,6 +87,12 @@ impl Editor {
                 if v.is_finite() =>
             {
                 self.set(name, v.round() as i16)
+            }
+            (A::SetValue, Action::Field, Some(ActionData::Value(value))) => {
+                if let Some(prompt) = self.prompt.as_mut() {
+                    prompt.selected = true;
+                }
+                self.input(&value);
             }
             (A::Click, _, _) => self.invoke(a),
             _ => {}

@@ -553,7 +553,11 @@ impl Editor {
         );
         f.line([0., h - 34.], [w, h - 34.], 1., EDGE);
         let state = if self.dirty() {
-            if self.recovery.is_some() {
+            if self
+                .recovery
+                .as_ref()
+                .is_some_and(|(_, hash)| *hash == self.project.fingerprint())
+            {
                 "Draft saved"
             } else {
                 "Unsaved edits"
@@ -670,9 +674,10 @@ impl Editor {
         let Some(prompt) = &self.prompt else { return };
         f.hits.clear();
         let x = (w - 504.) / 2.;
-        let y = (h - 236.) / 2.;
-        f.panel(rect(x - 2., y - 2., 508., 240.), 15., EDGE);
-        f.panel(rect(x, y, 504., 236.), 14., PANEL);
+        let extra = prompt.recent.len() as f32 * 34.;
+        let y = (h - 236. - extra) / 2.;
+        f.panel(rect(x - 2., y - 2., 508., 240. + extra), 15., EDGE);
+        f.panel(rect(x, y, 504., 236. + extra), 14., PANEL);
         f.label(rect(x + 24., y + 17., 456., 34.), 20., LIGHT, &prompt.title);
         f.label(rect(x + 24., y + 52., 456., 22.), 13., DIM, &prompt.hint);
         if prompt.action != Action::New {
@@ -680,6 +685,11 @@ impl Editor {
                 rect(x + 24., y + 87., 456., 44.),
                 6.,
                 if prompt.selected { SELECT } else { BG },
+            );
+            f.bind(
+                Action::Field,
+                rect(x + 24., y + 87., 456., 44.),
+                &prompt.title,
             );
             let value = if prompt.selected {
                 prompt.value.clone()
@@ -695,6 +705,20 @@ impl Editor {
             COPPER,
             &self.status,
         );
+        for (index, label) in prompt.recent.iter().enumerate() {
+            let row = rect(x + 24., y + 164. + index as f32 * 34., 456., 31.);
+            let a = Action::Recent(index);
+            let recovery = label.starts_with("Draft-");
+            f.panel(row, 5., if f.hover == Some(a) { EDGE } else { RAISED });
+            f.bind(a, row, label);
+            f.label(rect(row.x + 10., row.y, 350., row.h), 13., LIGHT, label);
+            f.label(
+                rect(row.x + 366., row.y, 82., row.h),
+                12.,
+                if recovery { COPPER } else { CYAN },
+                if recovery { "Recovery" } else { "Project" },
+            );
+        }
         let confirm = match prompt.action {
             Action::Open => "Open",
             Action::Export => "Export",
@@ -704,13 +728,13 @@ impl Editor {
             _ => "Apply",
         };
         f.button(
-            rect(x + 273., y + 178., 92., 36.),
+            rect(x + 273., y + 178. + extra, 92., 36.),
             Action::Cancel,
             "Cancel",
             false,
         );
         f.button(
-            rect(x + 373., y + 178., 107., 36.),
+            rect(x + 373., y + 178. + extra, 107., 36.),
             Action::Confirm,
             confirm,
             true,

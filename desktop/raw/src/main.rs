@@ -237,7 +237,7 @@ fn checkpoint(e: &mut Editor) -> bool {
         Ok(()) => true,
         Err(message) => {
             e.set_status(format!("Draft failed. Save a copy. {message}"));
-            false
+            !e.dirty()
         }
     }
 }
@@ -359,7 +359,7 @@ impl Session {
             e.tab(&self.frame, shift);
         } else if k == Key::Named(N::Enter) {
             if let Some(a) = e.focused() {
-                e.invoke(a);
+                e.invoke(if a == Field { Confirm } else { a });
             }
         } else if e.editing() {
             if k == Key::Named(N::Backspace) {

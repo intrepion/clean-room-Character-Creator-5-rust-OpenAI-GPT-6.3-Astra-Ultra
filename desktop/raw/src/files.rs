@@ -26,7 +26,7 @@ impl Editor {
 
     // Each session owns a unique draft. Conflicts with external writers remain visible.
     pub fn checkpoint(&mut self) -> Result<(), String> {
-        if self.directory.as_os_str().is_empty() || !self.dirty() {
+        if self.directory.as_os_str().is_empty() || (!self.dirty() && self.recovery.is_none()) {
             return Ok(());
         }
         let now = self.project.fingerprint();
@@ -95,19 +95,29 @@ impl Editor {
             ),
             New => *self = Self::in_directory(self.directory.clone()),
             Open => {
-                let mut recent = fs::read_dir(&self.directory)
+                let recent = fs::read_dir(&self.directory)
                     .into_iter()
                     .flatten()
                     .flatten()
                     .filter(|e| e.path().extension().is_some_and(|s| s == "sitterlight"))
                     .map(|e| (e.metadata().and_then(|m| m.modified()).ok(), e.file_name()))
-                    .collect::<Vec<_>>();
-                recent.sort_by_key(|a| std::cmp::Reverse(a.0));
+                    .fold(Vec::new(), |mut newest, item| {
+                        newest.push(item);
+                        newest.sort_by_key(|a| std::cmp::Reverse(a.0));
+                        newest.truncate(5);
+                        newest
+                    });
                 let file = recent
                     .first()
                     .map(|e| e.1.to_string_lossy().into_owned())
                     .unwrap_or_default();
                 self.ask(Open, "Open project", file, folder);
+                if let Some(prompt) = self.prompt.as_mut() {
+                    prompt.recent = recent
+                        .into_iter()
+                        .filter_map(|(_, name)| name.into_string().ok())
+                        .collect();
+                }
             }
             Save if self.file.is_some() => {
                 let path = self.file.as_ref().unwrap().0.clone();

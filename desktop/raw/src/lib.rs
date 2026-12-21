@@ -37,6 +37,8 @@ pub enum Action {
     Ortho,
     Light,
     Angle(i16),
+    Field,
+    Recent(usize),
     Confirm,
     Cancel,
 }
@@ -64,6 +66,7 @@ struct Prompt {
     value: String,
     selected: bool,
     hint: String,
+    recent: Vec<String>,
 }
 
 struct Drag {
@@ -126,8 +129,13 @@ impl Editor {
             value: value.into(),
             selected: true,
             hint: hint.into(),
+            recent: Vec::new(),
         });
-        self.focus = Some(Action::Confirm);
+        self.focus = Some(if action == Action::New {
+            Action::Confirm
+        } else {
+            Action::Field
+        });
     }
 
     pub fn input(&mut self, text: &str) {
@@ -199,8 +207,17 @@ impl Editor {
             return;
         }
         if let Some(prompt) = &self.prompt {
-            if action == Confirm
-                && let Err(error) = self.submit(&prompt.value.clone())
+            let input = match action {
+                Confirm => Some(prompt.value.clone()),
+                Recent(index) => prompt.recent.get(index).cloned(),
+                Field => {
+                    self.focus = Some(Field);
+                    None
+                }
+                _ => None,
+            };
+            if let Some(input) = input
+                && let Err(error) = self.submit(&input)
             {
                 self.status = error;
             }
@@ -224,7 +241,7 @@ impl Editor {
                 self.search.clear();
                 self.scroll = 0;
                 if matches!(group, "Body" | "Clothing") {
-                    self.frame_camera(View::body());
+                    self.frame_camera(body_view());
                 } else if group != "Edited" && self.view.zoom < 0.5 {
                     self.frame_camera(View::default());
                 }
@@ -281,7 +298,7 @@ impl Editor {
                 }
             }
             Portrait => self.frame_camera(View::default()),
-            Body => self.frame_camera(View::body()),
+            Body => self.frame_camera(body_view()),
             Angle(n) => {
                 self.view.yaw = (n as f32).to_radians();
                 self.view.pitch = 0.;
@@ -290,7 +307,7 @@ impl Editor {
             Light => self.view.light = (self.view.light + 1) % 3,
             Ortho => self.view.ortho = !self.view.ortho,
             New | Open | Save | SaveAs | Export => self.file_command(action),
-            Compare | Cancel | Confirm => {}
+            Field | Recent(_) | Compare | Cancel | Confirm => {}
         }
     }
 
@@ -309,7 +326,9 @@ impl Editor {
     }
 
     pub fn press(&mut self, f: &Frame, p: [f32; 2]) {
-        self.focus = None;
+        if !self.editing() {
+            self.focus = None;
+        }
         if let Some(action) = f.hit(p) {
             if let Action::Slider(id) = action {
                 self.comparing = false;
@@ -419,4 +438,13 @@ fn control(id: &str) -> &'static Control {
         .iter()
         .find(|c| c.id == id)
         .expect("layout refers to an existing control")
+}
+
+// Reserve the lower part of the viewport for the inspection bar.
+fn body_view() -> View {
+    View {
+        center: 0.44,
+        zoom: 0.207,
+        ..View::body()
+    }
 }
