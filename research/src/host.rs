@@ -164,3 +164,9 @@ pub fn root() -> &'static std::path::Path {
         .parent()
         .unwrap()
 }
+
+impl Environment {
+    pub fn identified(&self) -> bool {
+        self.cpu.is_some() && self.rustc.is_some() && self.cargo.is_some()
+    }
+}

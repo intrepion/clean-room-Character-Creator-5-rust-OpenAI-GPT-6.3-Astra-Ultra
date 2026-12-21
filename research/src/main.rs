@@ -1,4 +1,5 @@
 mod host;
+mod report;
 #[cfg(feature = "studio")]
 mod studio;
 #[cfg(feature = "studio")]
@@ -90,17 +91,6 @@ impl Run {
             .map(|(name, data)| Ok((name, summarize(&data)?)))
             .collect()
     }
-}
-
-fn write(out: &Path, run: &Run) -> Fallible<()> {
-    let stats = run.summary()?;
-    let json = serde_json::to_string_pretty(&stats).map_err(|e| e.to_string())?;
-    let raw = serde_json::to_vec_pretty(run).map_err(|e| e.to_string())?;
-    let html = format!("<!doctype html><title>Sitterlight</title><pre>{json}</pre>");
-    fs::write(out.join("summary.json"), json).map_err(|e| e.to_string())?;
-    fs::write(out.join("raw.json"), raw).map_err(|e| e.to_string())?;
-    fs::write(out.join("index.html"), html).map_err(|e| e.to_string())?;
-    Ok(())
 }
 
 struct Plan {
@@ -209,7 +199,7 @@ fn run(mut plan: Plan) -> Fallible<()> {
         }
         plan.names.rotate_left(1);
     }
-    write(out, &run)
+    report::write(out, &run)
 }
 
 fn main() -> Fallible<()> {
@@ -217,6 +207,12 @@ fn main() -> Fallible<()> {
     if args == ["--probe"] {
         println!("{}", storage::decode(STUDY)?.fingerprint());
         return Ok(());
+    }
+    if args.first().is_some_and(|s| s == "compare") {
+        let [_, a, b, out] = args.as_slice() else {
+            return Err("Use compare BASELINE CANDIDATE DEST".into());
+        };
+        return report::compare(a, b, out);
     }
     run(Plan::parse(&args)?)
 }

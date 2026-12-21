@@ -85,3 +85,78 @@ fn measured_rounds_rotate_workloads_and_check_the_two_edit_strategies() {
             .contains("rustc")
     );
 }
+
+#[test]
+fn compare_recomputes_results_and_rejects_unlike_raw_runs() {
+    let directory = tempfile::tempdir().unwrap();
+    let a = directory.path().join("a");
+    let b = directory.path().join("b");
+    let report = directory.path().join("comparison");
+    assert!(
+        run(&a, &["--only", "edit", "--samples", "2"])
+            .status
+            .success()
+    );
+    let mut clean = read(&a.join("raw.json"));
+    clean["working_tree"] = "".into();
+    clean["revision"] = "a".repeat(40).into();
+    clean["environment"]["cpu"] = "Example CPU".into();
+    clean["samples"][0]["ns"] = 100.into();
+    clean["samples"][1]["ns"] = 300.into();
+    let write = |dir: &Path, r: &Value| fs::write(dir.join("raw.json"), r.to_string()).unwrap();
+    write(&a, &clean);
+    fs::create_dir(&b).unwrap();
+    let compare = || {
+        Command::new(env!("CARGO_BIN_EXE_sitterlight-research"))
+            .arg("compare")
+            .arg(&a)
+            .arg(&b)
+            .arg(&report)
+            .output()
+            .unwrap()
+    };
+    for field in [
+        "/version",
+        "/warmups",
+        "/fixture",
+        "/working_tree",
+        "/environment/cpu",
+        "/samples/1/ns",
+        "/samples/1/round",
+        "/samples/1/operations",
+        "/samples/1/state",
+        "/samples/1/name",
+    ] {
+        let mut other = clean.clone();
+        let item = other.pointer_mut(field).unwrap();
+        *item = if item.is_number() {
+            0.into()
+        } else {
+            "changed".into()
+        };
+        write(&b, &other);
+        assert!(!compare().status.success(), "{field}");
+        assert!(!report.exists(), "{field}");
+    }
+    let mut changed = clean.clone();
+    changed["revision"] = "b".repeat(40).into();
+    changed["samples"][0]["ns"] = 200.into();
+    changed["samples"][1]["ns"] = 400.into();
+    write(&b, &changed);
+    let output = compare();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        read(&report.join("summary.json"))["change_percent"]["edit"],
+        50.
+    );
+    assert!(
+        fs::read_to_string(report.join("index.html"))
+            .unwrap()
+            .contains("<select")
+    );
+    assert!(!compare().status.success());
+}
