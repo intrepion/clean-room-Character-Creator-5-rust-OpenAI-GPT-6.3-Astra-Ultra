@@ -1,0 +1,107 @@
+//! Original Sitterlight geometry, interchange and GPU presentation.
+use engine::Character;
+use glam::{Vec3, vec3};
+mod body;
+mod head;
+pub use body::model;
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct Vertex {
+    pub position: [f32; 3],
+    pub normal: [f32; 3],
+    pub color: [f32; 3],
+    pub material: f32,
+}
+
+#[derive(Default)]
+pub struct Mesh {
+    pub vertices: Vec<Vertex>,
+    pub indices: Vec<u32>,
+}
+
+const SKIN: f32 = 0.;
+const FABRIC: f32 = 1.;
+const HAIR: f32 = 2.;
+const EYE: f32 = 3.;
+const LIP: f32 = 4.;
+
+pub fn swatch(id: &str, index: i16) -> [u8; 3] {
+    let palette = match id {
+        "iris" => [0x827244, 0x527e98, 0x578673, 0x51302a, 0x758389, 0xb27431],
+        "hair_color" => [0x36241e, 0x713d2c, 0xc79b62, 0x9a4426, 0x776357, 0xc3c1bc],
+        _ => [0x27535a, 0xba6549, 0x242a38, 0xd6c6ae, 0x772e41, 0x63735a],
+    };
+    let n = palette[index.clamp(0, 5) as usize];
+    [(n >> 16) as u8, (n >> 8) as u8, n as u8]
+}
+
+fn rgb(r: f32, g: f32, b: f32) -> Vec3 {
+    vec3(r, g, b) / 255.
+}
+fn palette(c: &Character, key: &str) -> Vec3 {
+    Vec3::from_array(swatch(key, c.get(key)).map(|v| v as f32 / 255.))
+}
+fn value(c: &Character, id: &str) -> f32 {
+    c.get(id) as f32 / 100.
+}
+
+impl Mesh {
+    // Parametric surfaces use millimetres. Wind u × v outwards, in a +Y up, +Z forward frame.
+    fn patch(
+        &mut self,
+        n: usize,
+        m: usize,
+        wrap: bool,
+        material: f32,
+        mut sample: impl FnMut(f32, f32) -> (Vec3, Vec3),
+    ) {
+        let start = self.vertices.len() as u32;
+        let stride = (n + usize::from(!wrap)) as u32;
+        for j in 0..=m {
+            for i in 0..stride {
+                let (p, color) = sample(i as f32 / n as f32, j as f32 / m as f32);
+                self.vertices.push(Vertex {
+                    position: p.to_array(),
+                    normal: [0.; 3],
+                    color: color.clamp(Vec3::ZERO, Vec3::ONE).to_array(),
+                    material,
+                });
+                if i < n as u32 && j < m {
+                    let row = start + j as u32 * stride;
+                    let a = row + i;
+                    let b = row + (i + 1) % stride;
+                    self.indices
+                        .extend([a, b, a + stride, b, b + stride, a + stride]);
+                }
+            }
+        }
+    }
+
+    fn finish(&mut self, height: f32) {
+        for face in self.indices.as_chunks::<3>().0 {
+            let [a, b, c] =
+                [face[0], face[1], face[2]].map(|i| Vec3::from(self.vertices[i as usize].position));
+            let direction = (b - a).cross(c - a);
+            for &i in face {
+                let v = &mut self.vertices[i as usize];
+                v.normal = (Vec3::from(v.normal) + direction).to_array();
+            }
+        }
+        for v in &mut self.vertices {
+            v.normal = Vec3::from(v.normal)
+                .try_normalize()
+                .unwrap_or(Vec3::Y)
+                .to_array();
+            v.position = (Vec3::from(v.position) * (height / 1740.)).to_array();
+        }
+    }
+}
+mod export;
+mod renderer;
+mod view;
+pub use export::glb;
+pub use renderer::Studio;
+#[cfg(not(target_arch = "wasm32"))]
+pub use renderer::snapshot;
+pub use view::{View, pick};
