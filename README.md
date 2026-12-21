@@ -2,7 +2,7 @@
 
 An offline studio for shaping original 3D human characters. Adjust the silhouette, sculpt the face, inspect the result in clay, compare variations and export a textured GLB. The initial parametric figures are stylized. [Current limitations](docs/design.md) include the hair, garment seams and simplified anatomy.
 
-![A human character edited in the Sitterlight studio](docs/evidence/web-eden.png)
+![A human character edited in the Sitterlight studio](docs/evidence/Robin-front.png)
 
 ## Start creating
 

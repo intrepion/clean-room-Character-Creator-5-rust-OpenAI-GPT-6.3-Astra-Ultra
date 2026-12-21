@@ -49,7 +49,7 @@ Linux ARM64 results on 2026-12-21 use the source lists and per-file fractions in
 | Scope | Lines | Branches | Exercised paths |
 | --- | --- | --- | --- |
 | Root | 451/461 | 104/104 | Commands, codec, save, migration, CLI |
-| Graphics | 1593/1755 | 137/198 | Geometry, rig, export, offscreen software Vulkan |
+| Graphics | 1653/1783 | 146/194 | Geometry, rig, export, offscreen software Vulkan |
 | Desktop | 1489/1750 | 217/328 | Controller tests and instrumented X11 window with real input |
 | Native bridge | 124/130 | Unmeasured | Rust tests and both C and Java calls into the instrumented library |
 | Service | 338/346 | 60/62 | Loopback, conflicts, migrations, error responses |
