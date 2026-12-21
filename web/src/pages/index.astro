@@ -1,5 +1,6 @@
 ---
 import Icon from '../Icon.astro';
+import Sync from '../Sync.astro';
 import '../studio.css';
 const groups = ['Face', 'Body', 'Eyes', 'Skin', 'Hair', 'Clothing'] as const;
 const base = import.meta.env.BASE_URL;
@@ -16,7 +17,7 @@ const base = import.meta.env.BASE_URL;
     <link rel="manifest" href={base + 'manifest.webmanifest'} />
   </head>
   <body>
-    <header>
+    <header inert>
       <div class="brand">
         <img alt="" src={base + 'mark.svg'} width="36" height="36" />
         <span>Sitterlight</span>
@@ -204,7 +205,9 @@ const base = import.meta.env.BASE_URL;
         <Icon name="add" />
         New project
       </button>
+      <button id="sync">Private sync</button>
     </dialog>
+    <Sync />
     <dialog id="library" aria-labelledby="lib-title">
       <div class="heading">
         <h1 id="lib-title">Open project</h1>
@@ -218,6 +221,7 @@ const base = import.meta.env.BASE_URL;
       </button>
       <input id="file" type="file" accept=".sitterlight" hidden />
       <p id="open-error" role="alert" class="error"></p>
+      <div id="damaged"></div>
       <section id="confirm" hidden>
         <p id="pending"></p>
         <p>Your current project stays in this browser.</p>

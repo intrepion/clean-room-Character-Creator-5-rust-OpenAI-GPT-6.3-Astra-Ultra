@@ -225,3 +225,25 @@ test('pose checks change the visible model while rigged export retains the rest 
   expect(doc.skins[0].joints).toHaveLength(17);
   expect(doc.meshes[0].extras.targetNames).toEqual(['Blink', 'Smile']);
 });
+
+test('project actions become available only after the editor can handle them', async ({ page }) => {
+  const wasm = /\.wasm(?:\?.*)?$/;
+  const pending = Promise.withResolvers<void>();
+  const requested = page.waitForRequest(wasm);
+  await page.route(wasm, async (route) => {
+    await pending.promise;
+    await route.continue();
+  });
+  const projects = page.getByRole('button', { name: 'Project and variations' });
+  try {
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
+    await requested;
+    await expect(projects).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(projects).not.toBeFocused({ timeout: 1500 });
+  } finally {
+    pending.resolve();
+  }
+  await projects.click();
+  await expect(page.getByRole('dialog', { name: 'Project & variations' })).toBeVisible();
+});

@@ -561,6 +561,7 @@ dialog #separate {
 dialog #confirm {
   margin-top: 18px;
 }
+dialog #damaged button,
 dialog #recent button,
 dialog #variations button {
   width: 100%;
