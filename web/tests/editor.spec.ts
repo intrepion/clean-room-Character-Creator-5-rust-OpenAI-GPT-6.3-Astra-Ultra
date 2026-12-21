@@ -86,3 +86,42 @@ test('graphics unavailable still permits project and self contained GLB download
     } else expect(JSON.parse(data.toString()).fingerprint).toMatch(/^[0-9a-f]{64}$/);
   }
 });
+
+test('WebGL2 fallback supports pick, one-drag undo, projection, orbit and compare', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
+  await page.goto('./');
+  await expect(page.getByTestId('backend')).toHaveText('WebGL2');
+  const canvas = page.locator('canvas');
+  const bounds = (await canvas.boundingBox())!;
+  const x = bounds.x + bounds.width / 2,
+    y = bounds.y + bounds.height * 0.48;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 30, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
+  await expect(page.locator('.field.modified')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Compare' }).click();
+  await expect(page.getByText('Original shape', { exact: true })).toBeVisible();
+  await page.keyboard.press('c');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.field.modified')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Clay material' }).click();
+  await expect(page.getByRole('button', { name: 'Clay material' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Orthographic camera' }).click();
+  await expect(page.getByRole('button', { name: 'Orthographic camera' })).toHaveText('Orthographic');
+});
+
+test.describe('narrow touch layout', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test('tap full body and adjust the height', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.getByTestId('backend')).toHaveText(/WebGPU|WebGL2/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await page.getByRole('button', { name: 'Body', exact: true }).tap();
+    await expect(page.getByRole('button', { name: 'Full body' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('slider', { name: 'Height (cm)' }).tap({ position: { x: 30, y: 12 } });
+    await expect(page.getByRole('spinbutton', { name: 'Height (cm) value' })).not.toHaveValue('174');
+  });
+});

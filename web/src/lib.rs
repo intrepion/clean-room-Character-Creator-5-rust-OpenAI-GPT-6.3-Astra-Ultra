@@ -140,3 +140,52 @@ impl Document {
         graphics::glb(self.0.character())
     }
 }
+
+#[wasm_bindgen]
+impl Viewport {
+    pub fn pick(&self, doc: &Document, x: f32, y: f32, aspect: f32) -> Option<String> {
+        graphics::pick(doc.0.character(), &self.camera, x, y, aspect).map(str::to_owned)
+    }
+    pub fn frame(&mut self, body: bool, aspect: f32) {
+        let mut frame = if body { View::body() } else { View::default() };
+        if body {
+            frame.zoom *= 0.86 * (aspect / 0.56).min(1.);
+            frame.center -= 0.02;
+        }
+        self.camera.zoom = frame.zoom;
+        self.camera.center = frame.center;
+        self.camera.pan = 0.;
+        self.camera.pitch = 0.;
+    }
+    pub fn inspect(&mut self, ortho: bool, clay: bool, light: u32) {
+        self.camera.ortho = ortho;
+        self.camera.clay = clay;
+        self.camera.light = light;
+    }
+    pub fn angle(&mut self, yaw: f32) {
+        self.camera.yaw = yaw;
+        self.camera.pitch = 0.;
+    }
+    pub fn rotate(&mut self, x: f32, y: f32) {
+        self.camera.yaw -= x;
+        self.camera.pitch = (self.camera.pitch + y).clamp(-1.5, 1.5);
+    }
+    pub fn pan(&mut self, x: f32, y: f32) {
+        self.camera.pan = (self.camera.pan - x / self.camera.zoom).clamp(-1., 1.);
+        self.camera.center = (self.camera.center + y / self.camera.zoom).clamp(0., 1.);
+    }
+    pub fn zoom(&mut self, scale: f32) {
+        self.camera.zoom = (self.camera.zoom * scale).clamp(0.10, 5.);
+    }
+}
+#[wasm_bindgen]
+impl Document {
+    pub fn comparison(&self) -> Result<Document, String> {
+        if self.0.variations().len() < 2 {
+            return Ok(Document::default());
+        }
+        let mut previous = self.0.clone();
+        previous.select(if self.0.active() == 0 { 1 } else { 0 })?;
+        Ok(Document(previous))
+    }
+}

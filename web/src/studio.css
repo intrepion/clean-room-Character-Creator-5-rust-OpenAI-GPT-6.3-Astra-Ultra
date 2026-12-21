@@ -592,3 +592,241 @@ dialog a {
 dialog #offline {
   margin: 12px 0;
 }
+.selected label {
+  color: #8ad8e9;
+}
+#controls:not(:has(.field)) {
+  padding-top: 20px;
+  color: var(--mute);
+}
+@media (max-width: 1060px) {
+  :root {
+    --inspect: 285px;
+    --nav: 74px;
+    --pad: 18px;
+    --header: 58px;
+    --footer: 27px;
+  }
+  nav button {
+    width: 58px;
+  }
+  header {
+    padding: 0 14px;
+    gap: 6px;
+  }
+  #compare span,
+  .hint {
+    display: none;
+  }
+  #rail button {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 840px) {
+  :root {
+    --inspect: 248px;
+    --nav: 64px;
+    --pad: 14px;
+  }
+  #save span,
+  #export span,
+  #rail button span,
+  #projection span {
+    display: none;
+  }
+  #save,
+  #export {
+    padding: 0 8px;
+  }
+  .brand {
+    font-size: 17px;
+    gap: 4px;
+  }
+  .brand::after {
+    margin: 0 0 0 8px;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait), (max-width: 620px) {
+  :root {
+    --header: 54px;
+    --footer: 24px;
+    --pad: 18px;
+  }
+  body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.25fr) 60px minmax(0, 1fr);
+  }
+  #stage {
+    grid-row: 1;
+  }
+  .top-left {
+    left: 9px;
+    top: 9px;
+  }
+  .top-right {
+    right: 9px;
+    top: 9px;
+  }
+  .side {
+    right: 9px;
+  }
+  #rail {
+    bottom: 9px;
+  }
+  .glass button {
+    padding: 0 8px;
+  }
+  header {
+    gap: 2px;
+    padding: 0 7px;
+  }
+  .brand {
+    margin: 0;
+  }
+  .brand img {
+    width: 30px;
+    height: 30px;
+  }
+  .brand span,
+  .brand::after,
+  .tools::after {
+    display: none;
+  }
+  .tools {
+    gap: 1px;
+  }
+  header button,
+  #save,
+  #export {
+    padding: 0 8px;
+    min-width: 34px;
+  }
+  #files {
+    padding: 0 3px;
+    gap: 2px;
+    font-size: 13px;
+    min-width: 20px;
+  }
+  nav {
+    flex-direction: row;
+    gap: 2px;
+    padding: 4px 5px;
+    justify-content: space-evenly;
+  }
+  nav button,
+  nav #help {
+    width: auto;
+    height: 50px;
+    flex: 1;
+    min-width: 36px;
+    font-size: 10px;
+    padding: 0 3px;
+    gap: 3px;
+  }
+  nav #help {
+    margin: 0;
+  }
+  nav .icon {
+    width: 20px;
+    height: 20px;
+  }
+  .panel-head {
+    display: flex;
+    gap: 8px;
+    padding: 10px var(--pad);
+  }
+  .panel-head .row {
+    flex: 1;
+    min-width: 0;
+  }
+  .panel-head .heading {
+    margin: 0;
+  }
+  .heading h1 {
+    font-size: 18px;
+  }
+  #reset span {
+    display: none;
+  }
+  #reset {
+    margin: 0;
+  }
+  .field {
+    padding-bottom: 10px;
+  }
+  h2 {
+    padding-top: 12px;
+  }
+  input[type='range'] {
+    height: 30px;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    height: 16px;
+    width: 16px;
+  }
+  input[type='number'],
+  input[type='text'],
+  .search input {
+    font-size: 16px;
+  }
+  footer {
+    padding: 0 10px;
+  }
+}
+@media (max-height: 520px) {
+  :root {
+    --header: 44px;
+    --footer: 22px;
+  }
+  .panel-head {
+    padding: 8px 13px;
+  }
+  .heading {
+    margin-bottom: 5px;
+  }
+  h1 {
+    font-size: 17px;
+  }
+  h2 {
+    padding: 12px 0;
+  }
+  nav {
+    gap: 1px;
+    padding: 5px;
+  }
+  nav button {
+    min-height: 41px;
+    gap: 1px;
+  }
+  .top-right,
+  .top-left {
+    top: 7px;
+  }
+  #rail {
+    bottom: 6px;
+  }
+  .brand span {
+    display: none;
+  }
+  .field {
+    padding-bottom: 6px;
+  }
+}
+@media (max-height: 520px) and (max-width: 620px) {
+  body {
+    min-height: 570px;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --line: #767980;
+    --line2: #818388;
+    --mute: #ddd;
+  }
+  .glass {
+    background: #191a1c;
+  }
+}

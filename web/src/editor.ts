@@ -10,7 +10,7 @@ const names: Record<string, string[]> = {
   hair: ['Swept', 'Crop', 'Shaved'],
 };
 
-type Control = { id: string; label: string; group: string; min: number; max: number; default: number };
+import { gestures, shortcuts, type Control } from './gestures';
 const section: Record<string, string> = {
   head: 'Structure',
   nose: 'Nose & mouth',
@@ -28,6 +28,34 @@ let doc: Document;
 let controls: Control[];
 let group = 'Face';
 let scene: Viewport | undefined;
+let comparison: Document | undefined;
+function endCompare() {
+  if (!comparison) return;
+  press(button('compare'), false);
+  comparison.free();
+  comparison = undefined;
+  el('view-label').hidden = true;
+}
+function compare() {
+  if (comparison) endCompare();
+  else {
+    comparison = doc.comparison();
+    press(button('compare'), true);
+    el('view-label').textContent =
+      doc.variations().length === 1 ? 'Original shape' : 'Comparing · ' + comparison.name();
+    el('view-label').hidden = false;
+  }
+  redraw();
+}
+function pick(id: string) {
+  const c = controls.find((c) => c.id === id);
+  if (!c) return;
+  selectGroup(c.group);
+  const row = el('field-' + id);
+  row.classList.add('selected');
+  row.scrollIntoView({ block: 'nearest' });
+  return c;
+}
 let canvas = el<HTMLCanvasElement>('model');
 function size() {
   const dpr = Math.min(devicePixelRatio, 2, 4096 / Math.max(canvas.clientWidth, canvas.clientHeight));
@@ -47,12 +75,13 @@ async function show() {
       size();
       scene = await Viewport.open(canvas, gl);
       scene.render(doc);
+      gestures(canvas, scene, () => doc, redraw, pick, preview, edit, refresh);
       el('loading').hidden = true;
       el('backend').textContent = gl ? 'WebGL2' : 'WebGPU';
       new ResizeObserver(() => {
         size();
         scene?.resize(canvas.width, canvas.height);
-        scene?.render(doc);
+        scene?.render(comparison ?? doc);
       }).observe(canvas);
       return;
     } catch (error) {
@@ -70,7 +99,7 @@ function redraw(id?: string, value?: number) {
   pendingFrame = requestAnimationFrame(() => {
     try {
       if (id && value !== undefined) scene?.preview(doc, id, value);
-      else scene?.render(doc);
+      else scene?.render(comparison ?? doc);
     } catch (error) {
       status(String(error), true);
     }
@@ -146,6 +175,7 @@ function sync(c: Control, value: number) {
   row.querySelectorAll('button').forEach((b) => press(b, Number(b.dataset.value) === value));
 }
 function preview(c: Control, value: number) {
+  endCompare();
   sync(c, value);
   redraw(c.id, value);
 }
@@ -154,6 +184,7 @@ function edit(c: Control, value: number) {
 }
 function update(operation: () => unknown) {
   try {
+    endCompare();
     operation();
     store.save(doc);
     if (pressed('changed')) inspector();
@@ -219,6 +250,7 @@ async function start() {
     () => doc,
     update,
     (next) => {
+      endCompare();
       doc.free();
       doc = next;
       selectGroup('Face');
@@ -227,9 +259,15 @@ async function start() {
   );
   controls = JSON.parse(doc.controls());
   inspector();
-  document
-    .querySelectorAll<HTMLButtonElement>('[data-group]')
-    .forEach((b) => (b.onclick = () => selectGroup(b.dataset.group!)));
+  document.querySelectorAll<HTMLButtonElement>('[data-group]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        selectGroup(b.dataset.group!);
+        button(['Body', 'Clothing'].includes(group) ? 'full' : 'portrait').click();
+      }),
+  );
+  button('compare').onclick = compare;
+  shortcuts();
   button('undo').onclick = () => update(() => doc.undo());
   button('redo').onclick = () => update(() => doc.redo());
   button('reset').onclick = () => update(() => doc.reset(group));
