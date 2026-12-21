@@ -6,4 +6,6 @@ playwright-report/
 test-results/
 *.sitterlight
 *.sitterlight.bak
+*.sitterlight.lock
+!fixtures/**/*.sitterlight
 .DS_Store

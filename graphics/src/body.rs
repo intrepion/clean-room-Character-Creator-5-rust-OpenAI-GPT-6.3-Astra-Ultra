@@ -44,8 +44,24 @@ pub fn model(c: &Character) -> Mesh {
     loft(
         &mut mesh,
         &[
-            [850. + leg, 144. + hips, 82., -96.],
-            [950. + leg, 154. + hips, 104., -117.],
+            [
+                983. + leg,
+                151. + hips * 0.62 + waist * 0.38,
+                113. + waist * 0.48,
+                -121.,
+            ],
+            [
+                1006. + leg,
+                149. + hips * 0.62 + waist * 0.38,
+                113. + waist * 0.48,
+                -117.,
+            ],
+            [
+                1020. + leg,
+                151. + hips * 0.50 + waist * 0.50,
+                115. + waist * 0.55,
+                -114.,
+            ],
             [1050. + leg, 129. + waist, 110. + waist, -87.],
             [1130. + leg, 135. + waist, 106. + waist, -92.],
             [1250., 152. + chest, 128. + chest, -108.],
@@ -60,6 +76,29 @@ pub fn model(c: &Character) -> Mesh {
         FABRIC,
         shirt,
     );
+    loft(
+        &mut mesh,
+        &[
+            [844. + leg, 108. + hips, 52., -86.],
+            [890. + leg, 155. + hips, 104., -124.],
+            [941. + leg, 160. + hips, 118., -133.],
+            [
+                970. + leg,
+                151. + hips * 0.78 + waist * 0.22,
+                112. + waist * 0.34,
+                -121.,
+            ],
+            [
+                1000. + leg,
+                142. + hips * 0.62 + waist * 0.38,
+                107. + waist * 0.45,
+                -114.,
+            ],
+        ],
+        |_| 0.,
+        FABRIC,
+        fabric,
+    );
     for side in [-1., 1.] {
         let offset = |y: f32| side * (88. + (y / 860.).min(1.) * (hips * 0.5 - 12.));
         loft(
@@ -72,7 +111,7 @@ pub fn model(c: &Character) -> Mesh {
                 [600., 62., 76., -62.],
                 [770. + leg, 76. + hips * 0.4, 98., -94.],
                 [890. + leg, 82. + hips * 0.5, 106., -132.],
-                [972. + leg, 71. + hips * 0.5, 87., -105.],
+                [955. + leg, 63. + hips * 0.5, 76., -93.],
             ],
             offset,
             FABRIC,
@@ -190,6 +229,19 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32) {
 fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3) {
     let neck = value(c, "neck") * 9.;
     let tone = head::skin_tone(c);
+    // Turn the ribbed edge inwards to cover the space around the nape.
+    mesh.patch(144, 8, true, FABRIC, |u, v| {
+        let (s, z) = (TAU * u).sin_cos();
+        let r = 61. + neck - v * 19.;
+        (
+            vec3(
+                r * s,
+                1489.1 - 9. * z + 1.6 * (v * std::f32::consts::PI).sin() - 3. * v,
+                -13. + r * z * 0.95,
+            ),
+            shirt * (0.87 - 0.64 * v),
+        )
+    });
     mesh.patch(72, 48, true, SKIN, |u, v| {
         let y = 1450. + v * 132.;
         let [w, f, b] = section(
@@ -212,13 +264,13 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3) {
             tone * shade,
         )
     });
-    mesh.patch(96, 16, true, FABRIC, |u, v| {
+    mesh.patch(192, 16, true, FABRIC, |u, v| {
         let (s, z) = (TAU * u).sin_cos();
-        let radius = 61. + neck + 6. * (1. - v).powi(2) + 0.85 * (u * TAU * 64.).cos();
-        let y = 1445. + 44. * v - 9. * z;
+        let radius = 61. + neck + 6. * (1. - v).powi(2) + 0.15 * (u * TAU * 32.).cos();
+        let y = 1432. + 57. * v - 9. * z;
         (
-            vec3(radius * s, y, -13. + radius * z),
-            shirt * (0.8 + 0.11 * (u * TAU * 32.).sin()),
+            vec3(radius * s, y, -13. + radius * z * 0.95),
+            shirt * (0.83 + 0.06 * (u * TAU * 32.).sin()),
         )
     });
 }
