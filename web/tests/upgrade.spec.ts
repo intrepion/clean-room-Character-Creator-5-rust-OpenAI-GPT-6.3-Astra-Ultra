@@ -105,3 +105,58 @@ for (const open of ['resume', 'library'] as const) {
     },
   );
 }
+
+test('recover an inactive damaged slot from its own backup without replacing either project', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./');
+  const jaw = page.getByRole('slider', { name: 'Jaw width' });
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await jaw.press('Home');
+  await click('Project and variations');
+  await page.getByLabel('Variation name').fill('Rowan');
+  await click('Rename');
+  await jaw.press('End');
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible();
+  await click('Project and variations');
+  await click('New project');
+  await expect(jaw).toHaveValue('0');
+  await jaw.press('ArrowRight');
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible();
+  // Simulate a damaged latest save in the inactive project only.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('Sitterlight:' + location.pathname);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction('saves', 'readwrite');
+          const saves = tx.objectStore('saves');
+          const records = saves.getAll();
+          records.onsuccess = () => {
+            const bad = records.result.find((record) => record.name === 'Rowan');
+            saves.put({ ...bad, bytes: new Uint8Array([0]) }, bad.id);
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => reject(tx.error);
+        };
+      }),
+  );
+  await context.setOffline(true);
+  await click('Open project');
+  await page.getByRole('button', { name: /Rowan • / }).click();
+  await expect(page.getByText(/Could not open project/)).toBeVisible();
+  const recover = page.getByRole('button', { name: 'Recover Rowan as a copy' });
+  await expect(recover).toBeVisible();
+  await recover.click();
+  await expect(jaw).toHaveValue('-100');
+  await click('Open project');
+  await expect(page.getByRole('button', { name: /Rowan • / })).toHaveCount(2);
+  await page.getByRole('button', { name: /Untitled • / }).click();
+  await expect(jaw).toHaveValue('1');
+});

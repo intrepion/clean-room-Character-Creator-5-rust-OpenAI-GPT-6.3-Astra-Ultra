@@ -114,7 +114,22 @@ export function bindFiles(
       error(e);
     }
   }
+  const damaged = el('damaged');
+  function offerRecovery(name: string, ...copies: (Uint8Array | undefined)[]) {
+    for (const bytes of copies) {
+      if (!bytes) continue;
+      try {
+        Document.decode(bytes).free();
+      } catch {
+        continue;
+      }
+      entry('damaged', 'Recover ' + name + ' as a copy', () => openCopy(bytes));
+      damaged.querySelector('button')?.focus();
+      return;
+    }
+  }
   button('open').onclick = async () => {
+    damaged.replaceChildren();
     el('confirm').hidden = true;
     el('open-error').textContent = '';
     el('recent').replaceChildren();
@@ -133,8 +148,16 @@ export function bindFiles(
           slot.name + ' • ' + new Date(slot.stamp).toLocaleString(),
           async () => {
             try {
+              damaged.replaceChildren();
               const saved = await store.read(slot.id);
-              const next = Document.decode(saved.bytes);
+              let next: Document;
+              try {
+                next = Document.decode(saved.bytes);
+              } catch (e) {
+                error(e);
+                offerRecovery(saved.name, saved.previous, saved.original);
+                return;
+              }
               await store.switchTo(next, saved);
               replace(next);
               library.close();
@@ -159,6 +182,7 @@ export function bindFiles(
   };
   button('choose').onclick = () => file.click();
   file.onchange = async () => {
+    damaged.replaceChildren();
     const source = file.files?.[0];
     if (!source) return;
     el('confirm').hidden = true;
