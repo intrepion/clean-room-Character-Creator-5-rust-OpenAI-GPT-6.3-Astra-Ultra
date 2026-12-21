@@ -30,7 +30,7 @@ cargo run --locked --manifest-path desktop/raw/Cargo.toml -- --render-only fixtu
 
 ### Native mobile clients
 
-See [mobile setup and device testing](docs/mobile.md) for pinned toolchains, ABI ownership, file pickers, accessibility and the cost of transferring frames. The Android build uses Linux x86-64 with the Android SDK and JDK 21. Install the resulting debug APK on a connected test device or emulator.
+See [mobile setup and device testing](docs/mobile.md) for pinned toolchains, ABI ownership, file pickers, accessibility and the cost of transferring frames. The Android build uses Linux x86-64 with the Android SDK and JDK 21. Install the resulting debug APK on a connected test device or emulator. The [isolated Android launch test](docs/android-emulator.md) also checks the private draft against a native replay.
 
 ```sh
 cargo test --locked --manifest-path mobile/bridge/Cargo.toml

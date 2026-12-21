@@ -32,7 +32,7 @@ if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     for tick in {1..40}; do
         load="$(sysctl -n vm.loadavg | awk '{print int($2)}')"
         echo "One-minute load $load"
-        if (( load <= 50 )); then break; fi
+        if (( load <= 100 )); then break; fi
         sleep 12
     done
 fi
@@ -57,6 +57,14 @@ for attempt in {1..60}; do
 done
 cat "$probe"
 grep -q '^Rendered 1048576 bytes' "$probe"
+if [[ -f "$container/Documents/preview-path.txt" ]]; then
+    cat "$container/Documents/preview-path.txt"
+fi
+# Check a copy of the actual private draft, independently of Swift.
+cp "$container/Documents/current.sitterlight" target/current.sitterlight
+cargo run --manifest-path ../../Cargo.toml --quiet --locked -p headless -- replay target/current.sitterlight | tee target/replay.txt
+cargo run --manifest-path ../../Cargo.toml --quiet --locked -p headless -- scenario Untitled > target/expected.txt
+diff -u target/expected.txt target/replay.txt
 sleep 3
 kill -0 "$pid"
 xcrun simctl io "$id" screenshot target/simulator.png

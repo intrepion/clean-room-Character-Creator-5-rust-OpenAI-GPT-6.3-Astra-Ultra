@@ -138,3 +138,7 @@ Revision `59045bc` ran `bash scripts/measure.sh target/reports/full-session` wit
 | Clean CLI build | 3 | 2924.143 | Insufficient samples |
 
 The empirical p95 uses the 19th ordered value in a 20-sample set. It cannot estimate rare stutters reliably. The suite has no energy, allocation tracker, separated host linker, GPU timestamp query or physical display latency measurement. The interactive viewer labels unsupported quantities and the raw environment identifies the backend.
+
+## Revised portraits on 2026-12-21
+
+The [interactive portrait report](../results/2026-12-21-portraits/index.html), [raw samples](../results/2026-12-21-portraits/raw.json) and [summary](../results/2026-12-21-portraits/summary.json) cover the clean `164295e` checkout with the previously built local server supplied through `SITTERLIGHT_BENCH_SERVER`. Its digest is in the report. All 21 workloads ran for 369 observations. The 20 full jaw edit frames measured 16.765 ms at the median and 17.083 ms at p95. The unchanged scene had a p95 of 1.106 ms. The same Linux ARM64 M1 Pro and Mesa OpenGL setup used offscreen 1280 × 800 surfaces without VSync. The portrait mesh and GLB bytes changed. These results describe a separate workload output and should not be compared as an optimization trial.

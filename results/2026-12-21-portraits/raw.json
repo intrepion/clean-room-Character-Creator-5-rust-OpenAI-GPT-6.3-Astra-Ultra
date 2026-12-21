@@ -1,0 +1,6325 @@
+{
+  "version": 1,
+  "revision": "164295ed345baad4d74e070938ec77dbc3a8104fff685ac6ff658d1521b1c521",
+  "working_tree": "",
+  "environment": {
+    "os": "Linux 7.3.0-11-1-ARCH",
+    "architecture": "aarch64",
+    "cpu": "Apple M1 Pro",
+    "parallelism": 10,
+    "gpu": "IntegratedGpu · Apple M1 Pro (G13S C0) · Gl ·  4.6 (Core Profile) Mesa 26.3.0-devel (git-2ca4e495d9)",
+    "resolution": [
+      1280,
+      800
+    ],
+    "vsync": false,
+    "profile": "release",
+    "flags": {},
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "power": "governor=performance mains=true",
+    "ticks_per_second": 100,
+    "class": "local"
+  },
+  "project": {
+    "root_dependencies": "0engine v0.1.0 (./crates/engine)\n1serde v1.0.230\n2serde_core v1.0.230\n2serde_derive v1.0.230 (proc-macro)\n3proc-macro2 v1.0.107\n4unicode-ident v1.0.27\n3quote v1.0.47\n4proc-macro2 v1.0.107 (*)\n3syn v3.0.10\n4proc-macro2 v1.0.107 (*)\n4quote v1.0.47 (*)\n4unicode-ident v1.0.27\n1sha2 v0.11.3\n2cfg-if v1.0.5\n2cpufeatures v0.3.2\n3libc v0.2.191\n2digest v0.11.3\n3block-buffer v0.12.2\n4hybrid-array v0.4.16\n5typenum v1.20.1\n3const-oid v0.10.3\n3crypto-common v0.2.2\n4hybrid-array v0.4.16 (*)\n\n0headless v0.1.0 (./crates/headless)\n1engine v0.1.0 (./crates/engine) (*)\n1storage v0.1.0 (./crates/storage)\n2engine v0.1.0 (./crates/engine) (*)\n2serde v1.0.230 (*)\n2serde_json v1.0.157\n3itoa v1.0.19\n3memchr v2.8.4\n3serde_core v1.0.230\n3zmij v1.0.23\n2tempfile v3.27.0\n3fastrand v2.5.0\n3getrandom v0.4.4\n4cfg-if v1.0.5\n4libc v0.2.191\n3once_cell v1.21.4\n3rustix v1.1.6\n4bitflags v2.13.2\n4linux-raw-sys v0.12.1\n1tempfile v3.27.0 (*)\n\n0storage v0.1.0 (./crates/storage) (*)",
+    "source_lines": {
+      "astro": 369,
+      "css": 855,
+      "html": 82,
+      "kt": 578,
+      "mjs": 269,
+      "proto": 43,
+      "py": 297,
+      "rs": 9336,
+      "sh": 554,
+      "swift": 636,
+      "ts": 1601,
+      "wgsl": 118
+    },
+    "generated_lines": 18758,
+    "rust_functions": 373,
+    "largest_rust_file_lines": 764,
+    "last_change": "7 files changed, 10 insertions(+), 2 deletions(-)",
+    "runner_bytes": 10120304
+  },
+  "fixture": "e77d317915c6980843533b88f9995f45294facf608a699ec06c1a9897aa118f7",
+  "server_binary": "4158309081f2670c55dd643e206c36e6cad0a30cb02b57ba4fae9c2c4904a0e5",
+  "warmups": 2,
+  "unavailable": {},
+  "samples": [
+    {
+      "name": "replay",
+      "round": 0,
+      "ns": 20959,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179824,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 0,
+      "ns": 6042,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179824,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 0,
+      "ns": 38126,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179824,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 0,
+      "ns": 10917,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179824,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 0,
+      "ns": 540473,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179824,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 0,
+      "ns": 20098024,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179824,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 0,
+      "ns": 3594934,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 179824,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 0,
+      "ns": 551849,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179824,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 0,
+      "ns": 14666038,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 179824,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 0,
+      "ns": 21599525,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 196912,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 0,
+      "ns": 2167,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 170800,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 0,
+      "ns": 762063,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 170800,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 0,
+      "ns": 16933185,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 174384,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 0,
+      "ns": 1262743,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 174384,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 0,
+      "ns": 35898010,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 185696,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 0,
+      "ns": 1051988,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 0,
+      "ns": 55252,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 0,
+      "ns": 46043,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 1,
+      "ns": 7167,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 1,
+      "ns": 52501,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 1,
+      "ns": 10625,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 1,
+      "ns": 644226,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 1,
+      "ns": 20068982,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 1,
+      "ns": 3550017,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 1,
+      "ns": 553932,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 1,
+      "ns": 14564118,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 185600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 1,
+      "ns": 21579108,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 202688,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 1,
+      "ns": 2042,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 176528,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 1,
+      "ns": 747396,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 176528,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 1,
+      "ns": 16755597,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 180160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 1,
+      "ns": 1287828,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 180160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 1,
+      "ns": 33885870,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 185792,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 1,
+      "ns": 1102948,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 1,
+      "ns": 53960,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 1,
+      "ns": 48377,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 1,
+      "ns": 18375,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 2,
+      "ns": 47668,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 2,
+      "ns": 11792,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 2,
+      "ns": 498639,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 2,
+      "ns": 20066565,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 2,
+      "ns": 3448430,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 2,
+      "ns": 549932,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 2,
+      "ns": 14784292,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 185712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 2,
+      "ns": 22070997,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 202816,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 2,
+      "ns": 2000,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 176608,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 2,
+      "ns": 921485,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 176608,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 2,
+      "ns": 16855057,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 180272,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 2,
+      "ns": 1195867,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 180272,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 2,
+      "ns": 34326966,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 186240,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 2,
+      "ns": 1435415,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 2,
+      "ns": 55210,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 2,
+      "ns": 46251,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 2,
+      "ns": 19709,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 2,
+      "ns": 5000,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 3,
+      "ns": 16584,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 3,
+      "ns": 506639,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 3,
+      "ns": 20090274,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 3,
+      "ns": 3583143,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 3,
+      "ns": 567974,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 3,
+      "ns": 14503033,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 186160,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 3,
+      "ns": 21321767,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 203280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 3,
+      "ns": 2208,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 177024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 3,
+      "ns": 881066,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 177024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 3,
+      "ns": 16705303,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 180736,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 3,
+      "ns": 1250744,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 180736,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 3,
+      "ns": 34832814,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 186656,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 3,
+      "ns": 1447624,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 3,
+      "ns": 51251,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 3,
+      "ns": 47960,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 3,
+      "ns": 19334,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 3,
+      "ns": 4833,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 3,
+      "ns": 38668,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 4,
+      "ns": 524556,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 4,
+      "ns": 20063648,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 4,
+      "ns": 3485806,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 4,
+      "ns": 569766,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 4,
+      "ns": 14550284,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 186576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 4,
+      "ns": 21245264,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 203680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 4,
+      "ns": 2291,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 177408,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 4,
+      "ns": 1036862,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 177408,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 4,
+      "ns": 16788014,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 181152,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 4,
+      "ns": 1216826,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 181152,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 4,
+      "ns": 36672489,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 187024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 4,
+      "ns": 1062197,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 4,
+      "ns": 53877,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 4,
+      "ns": 47584,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 4,
+      "ns": 19292,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 4,
+      "ns": 5709,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 4,
+      "ns": 40751,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 4,
+      "ns": 11376,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 5,
+      "ns": 20069439,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 5,
+      "ns": 3503973,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 5,
+      "ns": 544349,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 5,
+      "ns": 14632745,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 186928,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 5,
+      "ns": 21467478,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 203984,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 5,
+      "ns": 2292,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 177744,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 5,
+      "ns": 1004320,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 177744,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 5,
+      "ns": 16899267,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 181440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 5,
+      "ns": 1238659,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 181440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 5,
+      "ns": 35183406,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 187376,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 5,
+      "ns": 987111,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 5,
+      "ns": 56376,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 5,
+      "ns": 48085,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 5,
+      "ns": 21293,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 5,
+      "ns": 5792,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 5,
+      "ns": 46793,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 5,
+      "ns": 11459,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 5,
+      "ns": 579766,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 6,
+      "ns": 3696521,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 6,
+      "ns": 562975,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 6,
+      "ns": 15059798,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 187280,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 6,
+      "ns": 21722403,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 204384,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 6,
+      "ns": 2709,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 178080,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 6,
+      "ns": 943276,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 178080,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 6,
+      "ns": 16773680,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 181840,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 6,
+      "ns": 1242868,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 181840,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 6,
+      "ns": 35205656,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 5,
+        "rss_kib": 187392,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 6,
+      "ns": 1476167,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 6,
+      "ns": 56043,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 6,
+      "ns": 53210,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 6,
+      "ns": 19459,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 6,
+      "ns": 5584,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 6,
+      "ns": 40001,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 6,
+      "ns": 11292,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 6,
+      "ns": 492930,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 6,
+      "ns": 20116315,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 7,
+      "ns": 587350,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 7,
+      "ns": 15324639,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 187296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 7,
+      "ns": 22663220,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 204384,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 7,
+      "ns": 2709,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 178080,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 7,
+      "ns": 747896,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 178080,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 7,
+      "ns": 16502256,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 181840,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 7,
+      "ns": 1028154,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 181840,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 7,
+      "ns": 35352244,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 187520,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 7,
+      "ns": 1152033,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 7,
+      "ns": 52627,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 7,
+      "ns": 48418,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 7,
+      "ns": 18917,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 7,
+      "ns": 5334,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 7,
+      "ns": 44835,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 7,
+      "ns": 11459,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 7,
+      "ns": 575183,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 7,
+      "ns": 20084190,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 7,
+      "ns": 3659353,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 8,
+      "ns": 15306931,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 187440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 8,
+      "ns": 21866739,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 204560,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 8,
+      "ns": 2333,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 178176,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 8,
+      "ns": 1105781,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 178176,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 8,
+      "ns": 17200984,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 182016,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 8,
+      "ns": 1279161,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 182016,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 8,
+      "ns": 36629697,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 187792,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 8,
+      "ns": 1210118,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 8,
+      "ns": 50294,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 8,
+      "ns": 49127,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 8,
+      "ns": 20875,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 8,
+      "ns": 5750,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 8,
+      "ns": 38793,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 8,
+      "ns": 11251,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 8,
+      "ns": 558849,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 8,
+      "ns": 20045480,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 8,
+      "ns": 3508640,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 8,
+      "ns": 584724,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187712,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 9,
+      "ns": 21499979,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 204848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 9,
+      "ns": 2250,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 178432,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 9,
+      "ns": 917526,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 178432,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 9,
+      "ns": 16702303,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 182304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 9,
+      "ns": 1212909,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 182304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 9,
+      "ns": 35380161,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 187856,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 9,
+      "ns": 1379955,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 9,
+      "ns": 65127,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 9,
+      "ns": 47168,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 9,
+      "ns": 18001,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 9,
+      "ns": 7375,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 9,
+      "ns": 41210,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 9,
+      "ns": 11417,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 9,
+      "ns": 500889,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 9,
+      "ns": 20074856,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 9,
+      "ns": 3609352,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 9,
+      "ns": 577683,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 9,
+      "ns": 15088299,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "input",
+      "round": 10,
+      "ns": 2250,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 10,
+      "ns": 1046530,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 10,
+      "ns": 16773555,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 10,
+      "ns": 1255827,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 187776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 10,
+      "ns": 34501511,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 188400,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 10,
+      "ns": 1077863,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 10,
+      "ns": 58418,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 10,
+      "ns": 71002,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 10,
+      "ns": 18750,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 10,
+      "ns": 5166,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 10,
+      "ns": 40876,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 10,
+      "ns": 10667,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 10,
+      "ns": 570475,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 10,
+      "ns": 20103649,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 10,
+      "ns": 3696437,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 10,
+      "ns": 571599,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 10,
+      "ns": 15202885,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 188304,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 10,
+      "ns": 21945866,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 205408,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "render",
+      "round": 11,
+      "ns": 863691,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 178960,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 11,
+      "ns": 16382751,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 182880,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 11,
+      "ns": 1033154,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 182880,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 11,
+      "ns": 33856241,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 188464,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 11,
+      "ns": 1454332,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 11,
+      "ns": 50126,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 11,
+      "ns": 47918,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 11,
+      "ns": 18251,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 11,
+      "ns": 4959,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 11,
+      "ns": 41917,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 11,
+      "ns": 10917,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 11,
+      "ns": 514890,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 11,
+      "ns": 20100314,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 11,
+      "ns": 3682728,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 11,
+      "ns": 586308,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 11,
+      "ns": 14817666,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 188368,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 11,
+      "ns": 21577480,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 205488,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 11,
+      "ns": 2125,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 12,
+      "ns": 16428502,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 182944,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 12,
+      "ns": 1207492,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 182944,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 12,
+      "ns": 34945148,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 188576,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 12,
+      "ns": 973985,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 12,
+      "ns": 51419,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 12,
+      "ns": 49501,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 12,
+      "ns": 18459,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 12,
+      "ns": 5209,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 12,
+      "ns": 39501,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 12,
+      "ns": 10958,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 12,
+      "ns": 465639,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 12,
+      "ns": 20097981,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 12,
+      "ns": 3604560,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 12,
+      "ns": 570433,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 12,
+      "ns": 14788790,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 188480,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 12,
+      "ns": 21575647,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 205600,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 12,
+      "ns": 2125,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179120,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 12,
+      "ns": 684478,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179120,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 13,
+      "ns": 767480,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179120,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 13,
+      "ns": 35926216,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 5,
+        "rss_kib": 188944,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 13,
+      "ns": 1271078,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 13,
+      "ns": 50585,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 13,
+      "ns": 47668,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 13,
+      "ns": 18959,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 13,
+      "ns": 4792,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 13,
+      "ns": 35084,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 13,
+      "ns": 10667,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 13,
+      "ns": 447637,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 13,
+      "ns": 20067063,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 13,
+      "ns": 3515557,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 13,
+      "ns": 557265,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 13,
+      "ns": 14651411,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 188848,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 13,
+      "ns": 21163427,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 205952,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 13,
+      "ns": 1833,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179472,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 13,
+      "ns": 1146532,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 179472,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 13,
+      "ns": 17082521,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 183392,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 14,
+      "ns": 36076346,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 199536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 14,
+      "ns": 1380997,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 14,
+      "ns": 50376,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 14,
+      "ns": 48293,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 14,
+      "ns": 21959,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 14,
+      "ns": 5542,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 14,
+      "ns": 73585,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 14,
+      "ns": 10542,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 14,
+      "ns": 424554,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 14,
+      "ns": 20067855,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 14,
+      "ns": 3511681,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 14,
+      "ns": 548765,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 14,
+      "ns": 14449364,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 199440,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 14,
+      "ns": 21030257,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 216560,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 14,
+      "ns": 2000,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 190048,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 14,
+      "ns": 935735,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194016,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 14,
+      "ns": 16401502,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 14,
+      "ns": 1157865,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 15,
+      "ns": 1227452,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 15,
+      "ns": 52835,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 15,
+      "ns": 48835,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 15,
+      "ns": 19417,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 15,
+      "ns": 5000,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 15,
+      "ns": 42918,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 15,
+      "ns": 11709,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 15,
+      "ns": 552308,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 15,
+      "ns": 20102147,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 15,
+      "ns": 3623268,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 15,
+      "ns": 570141,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 15,
+      "ns": 14829583,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 194032,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 15,
+      "ns": 21793986,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 211616,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 15,
+      "ns": 1917,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 190048,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 15,
+      "ns": 963986,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 190048,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 15,
+      "ns": 16462045,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 194000,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 15,
+      "ns": 1279744,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194000,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 15,
+      "ns": 36097888,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 205120,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 16,
+      "ns": 52085,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 16,
+      "ns": 44959,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 16,
+      "ns": 19334,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 16,
+      "ns": 5375,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 16,
+      "ns": 40210,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 16,
+      "ns": 10708,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 16,
+      "ns": 622601,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 16,
+      "ns": 20078439,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 16,
+      "ns": 3696687,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 16,
+      "ns": 575933,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 16,
+      "ns": 15085174,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 205024,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 16,
+      "ns": 22302876,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 216624,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 16,
+      "ns": 2083,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 190112,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 16,
+      "ns": 912317,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 190112,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 16,
+      "ns": 16435753,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 194064,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 16,
+      "ns": 948027,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194064,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 16,
+      "ns": 36320311,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 205200,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 16,
+      "ns": 1115948,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 17,
+      "ns": 50834,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 17,
+      "ns": 19751,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 17,
+      "ns": 8625,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 17,
+      "ns": 44085,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 17,
+      "ns": 11459,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 17,
+      "ns": 443595,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 17,
+      "ns": 20056771,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 17,
+      "ns": 3528641,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 17,
+      "ns": 570308,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 17,
+      "ns": 14653995,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 205104,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 17,
+      "ns": 21063383,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 216624,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 17,
+      "ns": 2459,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 190112,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 17,
+      "ns": 794314,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 190112,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 17,
+      "ns": 16941975,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 194064,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 17,
+      "ns": 1614379,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 194064,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 17,
+      "ns": 35320198,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 199744,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 17,
+      "ns": 1065988,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 17,
+      "ns": 50209,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 18,
+      "ns": 19084,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 18,
+      "ns": 5292,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 18,
+      "ns": 39751,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 18,
+      "ns": 11583,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 18,
+      "ns": 580766,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 18,
+      "ns": 20093771,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 18,
+      "ns": 3599059,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 18,
+      "ns": 597184,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 18,
+      "ns": 14706328,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 1,
+        "rss_kib": 199648,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 18,
+      "ns": 21384016,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 216640,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 18,
+      "ns": 1959,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 190128,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 18,
+      "ns": 966110,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 190128,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 18,
+      "ns": 16597507,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 194080,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 18,
+      "ns": 1024570,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194080,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 18,
+      "ns": 35897089,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 199776,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 18,
+      "ns": 1041238,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 18,
+      "ns": 51085,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 18,
+      "ns": 49418,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "encode",
+      "round": 19,
+      "ns": 5542,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "save",
+      "round": 19,
+      "ns": 44251,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "load",
+      "round": 19,
+      "ns": 11417,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 883,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "startup",
+      "round": 19,
+      "ns": 600891,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "idle",
+      "round": 19,
+      "ns": 20071395,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "extended",
+      "round": 19,
+      "ns": 3663894,
+      "operations": 1024,
+      "state": "136bc88c5642458982a05edc25aa8d9cb32ceb4bb1fd36a68aab99c5b27dcab6",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "limits",
+      "round": 19,
+      "ns": 572516,
+      "operations": 128,
+      "state": "7f2d643ecc603cbe91588664155d4c0b2b99cac6c6476430bfb65367ce94b9d1",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 19,
+      "ns": 15185634,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 199680,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 8457616,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "export",
+      "round": 19,
+      "ns": 22348668,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 216640,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 9009960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3902daaba6f090dbae773f266e02ae84bc8e9e0538573b15cd7afe10125fa276"
+    },
+    {
+      "name": "input",
+      "round": 19,
+      "ns": 1875,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 190128,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "render",
+      "round": 19,
+      "ns": 933317,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 190128,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 19,
+      "ns": 16917516,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 194080,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "resize",
+      "round": 19,
+      "ns": 1280828,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194080,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 35328,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "first-frame",
+      "round": 19,
+      "ns": 35566288,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 194512,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 8565,
+      "artifact": null
+    },
+    {
+      "name": "sync",
+      "round": 19,
+      "ns": 1135824,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12216,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "edit",
+      "round": 19,
+      "ns": 56627,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "command",
+      "round": 19,
+      "ns": 55585,
+      "operations": 32,
+      "state": "be6799d81c0c59d258a428790a86354112674fdea3539cd2363e9ce272892623",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "replay",
+      "round": 19,
+      "ns": 18459,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "clean",
+      "round": 0,
+      "ns": 2865530696,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 872928,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "incremental",
+      "round": 0,
+      "ns": 85131848,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 872928,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "tests",
+      "round": 0,
+      "ns": 566237491,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 872928,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "clean",
+      "round": 1,
+      "ns": 2942025481,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 872928,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "incremental",
+      "round": 1,
+      "ns": 84880455,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 872928,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "tests",
+      "round": 1,
+      "ns": 597781927,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 872928,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "clean",
+      "round": 2,
+      "ns": 2772325894,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 872928,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "incremental",
+      "round": 2,
+      "ns": 84508597,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 872928,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "tests",
+      "round": 2,
+      "ns": 585360842,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 0,
+        "rss_kib": 194416,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 872928,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    }
+  ]
+}
