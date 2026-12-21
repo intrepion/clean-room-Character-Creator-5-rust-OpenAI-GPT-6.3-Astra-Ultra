@@ -195,10 +195,11 @@ impl Face {
         let cy = self.eye_y(side);
         let r = self.eyes;
         let cx = self.spacing * self.width;
+        let tilt = 0.93 + 2.4 * value(c, "lid_tilt");
         let eyelid = |u: f32| {
             let t = (u * 2. - 1.) * side;
             let x = side * (cx + t * 14.1 * r * self.width);
-            let middle = cy + (0.93 + 2.4 * value(c, "lid_tilt")) * t;
+            let middle = cy + tilt * t;
             let arc = (1. - t * t).max(0.).powf(0.82);
             let up = middle + (4.56 - 0.94 * t - self.age * 0.48) * arc * r;
             let down = middle - (3.62 + t * 0.55) * arc * r;
@@ -244,16 +245,23 @@ impl Face {
             (p, rgb(43., 27., 23.) * (0.72 + v * 0.84))
         });
         for upper in [true, false] {
-            mesh.patch(56, 10, false, SKIN, |u, v| {
-                let (x, down, up, arc) = eyelid(u);
-                let (t, edge, dy) = if upper {
-                    (v, up, if closed { 14. } else { 7.5 })
+            // Every row shares the same 57 contact points with the cornea.
+            let contacts: [_; 57] = std::array::from_fn(|i| {
+                let (x, down, up, arc) = eyelid(i as f32 / 56.);
+                let edge = if upper { up } else { down };
+                let dz = cornea(x, edge, arc).z - self.surface(x, edge).0.z;
+                (x, edge, arc, dz)
+            });
+            mesh.patch_indexed(56, 10, false, SKIN, |i, j| {
+                let (x, edge, arc, dz) = contacts[i];
+                let v = j as f32 / 10.;
+                let (t, dy) = if upper {
+                    (v, if closed { 14. } else { 7.5 })
                 } else {
-                    (1. - v, down, -5.7)
+                    (1. - v, -5.7)
                 };
                 let y = edge + t * dy * (0.5 + 0.5 * arc);
                 let (mut p, mut color) = self.surface(x, y);
-                let dz = cornea(x, edge, arc).z - self.surface(x, edge).0.z;
                 p.z += 0.18 + (dz + 0.18) * (1. - t).powi(2) + 1.04 * arc * fall((t - 0.29) / 0.27);
                 color *= if upper {
                     1. - 0.31 * fall((t - 0.67) / 0.12) - 0.61 * fall(t / 0.12)
@@ -314,11 +322,16 @@ impl Face {
 pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
     let first = mesh.vertices.len();
     let face = Face::new(c);
-    mesh.patch(208, 176, true, SKIN + face.rough * 0.1, |u, v| {
-        let y = v * 230.;
+    let columns: [_; 208] = std::array::from_fn(|i| (TAU * (i as f32 / 208.)).sin_cos());
+    let sections: [_; 177] = std::array::from_fn(|j| {
+        let y = j as f32 / 176. * 230.;
         let [w, f, b] = section(SKULL, y);
-        let (s, z) = (TAU * u).sin_cos();
-        let x = s * face.radius(y, w);
+        (y, face.radius(y, w), f, b)
+    });
+    mesh.patch_indexed(208, 176, true, SKIN + face.rough * 0.1, |i, j| {
+        let (y, radius, f, b) = sections[j];
+        let (s, z) = columns[i];
+        let x = s * radius;
         let (offset, color) = if z > 0. {
             face.detail(x, y, z)
         } else {
