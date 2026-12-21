@@ -50,6 +50,11 @@ fn conflicting_or_unknown_workloads_do_not_create_outputs() {
         &["--samples", "1"],
         &["--smoke", "--samples", "10"],
         &["--only"],
+        &["--smoke", "--smoke"],
+        &["--only", "edit", "--only", "edit"],
+        &["--samples", "5", "--samples", "6"],
+        &["--samples", "bad"],
+        &["--samples"],
         &["--unknown"],
     ] {
         assert!(!run(&out, args).status.success(), "{args:?}");
@@ -116,7 +121,9 @@ fn compare_recomputes_results_and_rejects_unlike_raw_runs() {
             .unwrap()
     };
     for field in [
+        "/revision",
         "/version",
+        "/samples/0/operations",
         "/warmups",
         "/fixture",
         "/working_tree",
@@ -138,6 +145,48 @@ fn compare_recomputes_results_and_rejects_unlike_raw_runs() {
         assert!(!compare().status.success(), "{field}");
         assert!(!report.exists(), "{field}");
     }
+    for (key, value) in [
+        ("/fixture", Value::from("a".repeat(64))),
+        ("/fixture", Value::from("x".repeat(64))),
+        ("/revision", Value::from("x".repeat(40))),
+        ("/warmups", Value::from(3)),
+        ("/environment/cpu", Value::Null),
+        ("/environment/rustc", Value::Null),
+        ("/environment/cargo", Value::Null),
+        ("/samples", serde_json::json!([])),
+        ("/samples", serde_json::json!([clean["samples"][0]])),
+        ("/samples/0/state", Value::from("x".repeat(64))),
+        ("/samples/0/name", Value::from("")),
+        ("/samples/0/artifact", Value::from("b".repeat(64))),
+        (
+            "/unavailable",
+            serde_json::json!({"render":"adapter unavailable"}),
+        ),
+    ] {
+        let mut other = clean.clone();
+        *other.pointer_mut(key).unwrap() = value;
+        write(&b, &other);
+        assert!(!compare().status.success(), "{key}");
+        assert!(!report.exists());
+    }
+    for (field, changed) in [
+        ("name", Value::from("command")),
+        ("operations", 1.into()),
+        ("state", "c".repeat(64).into()),
+        ("artifact", "b".repeat(64).into()),
+    ] {
+        let mut other = clean.clone();
+        for row in other["samples"].as_array_mut().unwrap() {
+            row[field] = changed.clone();
+        }
+        write(&b, &other);
+        assert!(!compare().status.success(), "{field}");
+    }
+    let oversize = fs::File::create(b.join("raw.json")).unwrap();
+    oversize.set_len(32 * 1024 * 1024 + 1).unwrap();
+    drop(oversize);
+    assert!(!compare().status.success());
+    assert!(!report.exists());
     let mut changed = clean.clone();
     changed["revision"] = "b".repeat(40).into();
     changed["samples"][0]["ns"] = 200.into();
@@ -194,4 +243,20 @@ fn build_timings_replay_the_resulting_binary_and_record_the_source_inventory() {
     );
     assert!(raw["project"]["source_lines"]["rs"].as_u64().unwrap() > 0);
     assert!(raw["project"]["generated_lines"].as_u64().unwrap() > 0);
+}
+
+#[test]
+fn unknown_metadata_cannot_be_executed_in_the_offline_report() {
+    let tmp = tempfile::tempdir().unwrap();
+    let out = tmp.path().join("sample");
+    let response = Command::new(env!("CARGO_BIN_EXE_sitterlight-research"))
+        .arg(&out)
+        .args(["--smoke", "--only", "edit"])
+        .env("WGPU_BACKEND", "</script><script>bad()")
+        .output()
+        .unwrap();
+    assert!(response.status.success());
+    let html = fs::read_to_string(out.join("index.html")).unwrap();
+    assert!(html.contains("bad()"));
+    assert!(!html.contains("<script>bad()"));
 }

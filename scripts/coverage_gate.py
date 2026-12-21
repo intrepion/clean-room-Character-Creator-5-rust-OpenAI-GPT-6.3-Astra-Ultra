@@ -32,8 +32,18 @@ def verify(report, floors, sources):
     return results
 
 
+def sources(component):
+    if component == "core":
+        return set(Path("crates").glob("*/src/**/*.rs"))
+    if component == "research":
+        # This module is feature-gated and exercised separately with real wgpu.
+        return set(Path("research/src").glob("**/*.rs")) - {Path("research/src/studio.rs")}
+    raise ValueError(f"Unknown coverage component {component}")
+
+
 if __name__ == "__main__":
     raw = json.loads(Path(sys.argv[1]).read_text())
-    baseline = json.loads(Path("scripts/core-floors.json").read_text())
-    tracked = set(Path("crates").glob("*/src/**/*.rs"))
+    scope = sys.argv[2] if len(sys.argv) > 2 else "core"
+    tracked = sources(scope)
+    baseline = json.loads(Path(f"scripts/{scope}-floors.json").read_text())
     print(*verify(raw, baseline, tracked), sep="\n")

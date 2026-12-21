@@ -53,3 +53,14 @@ class GateTests(unittest.TestCase):
                 self.measured["branches"] = {"covered": covered, "count": total}
                 with self.assertRaises(ValueError):
                     verify(self.report, self.floors, self.sources)
+
+
+class ScopeTests(unittest.TestCase):
+    def test_measurements_have_separate_sources_and_baseline(self):
+        from coverage_gate import sources
+        tracked = sources("research")
+        self.assertIn(Path("research/src/build.rs"), tracked)
+        self.assertNotIn(Path("research/src/studio.rs"), tracked)
+        self.assertTrue(sources("core").isdisjoint(tracked))
+        with self.assertRaises(ValueError):
+            sources("typo")

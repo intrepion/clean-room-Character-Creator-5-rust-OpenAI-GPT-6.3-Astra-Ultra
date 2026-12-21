@@ -128,6 +128,20 @@ fn cycle(dir: &Path, round: usize, expected: &str) -> Fallible<Vec<Sample>> {
     for name in ["clean", "incremental", "tests"] {
         let mut row = Sample::new(name, round);
         let mut command = Command::new("cargo");
+        // Nested coverage wrappers can redirect compiler artifacts into a shared
+        // target. Restrict this exception to the instrumented test process.
+        if env::var_os("CARGO_LLVM_COV").is_some() {
+            for key in [
+                "RUSTC_WORKSPACE_WRAPPER",
+                "RUSTC_WRAPPER",
+                "RUSTFLAGS",
+                "CARGO_ENCODED_RUSTFLAGS",
+                "LLVM_PROFILE_FILE",
+                "CARGO_LLVM_COV",
+            ] {
+                command.env_remove(key);
+            }
+        }
         command
             .current_dir(dir)
             .env("CARGO_TARGET_DIR", dir.join("target"))

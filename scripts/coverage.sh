@@ -12,3 +12,7 @@ fi
 mkdir -p target/reports
 cargo +"$nightly" llvm-cov --locked --workspace --branch --json --output-path target/reports/core.json
 python3 -B scripts/coverage_gate.py target/reports/core.json
+
+cargo +"$nightly" llvm-cov --locked --workspace --branch --manifest-path research/Cargo.toml \
+  --json --output-path target/reports/research.json -- --include-ignored
+python3 -B scripts/coverage_gate.py target/reports/research.json research

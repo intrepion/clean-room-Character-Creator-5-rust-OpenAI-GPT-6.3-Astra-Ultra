@@ -5,6 +5,10 @@ on:
     paths:
       - "crates/**"
       - "research/**"
+      - "desktop/raw/**"
+      - "graphics/**"
+      - "scripts/*measure.sh"
+      - "scripts/research-floors.json"
       - "fixtures/**"
       - "Cargo.*"
       - "rust-toolchain.toml"
@@ -16,6 +20,10 @@ on:
     paths:
       - "crates/**"
       - "research/**"
+      - "desktop/raw/**"
+      - "graphics/**"
+      - "scripts/*measure.sh"
+      - "scripts/research-floors.json"
       - "fixtures/**"
       - "Cargo.*"
       - "rust-toolchain.toml"
@@ -49,9 +57,28 @@ jobs:
       - run: cargo run --locked -p headless -- replay fixtures/rowan.sitterlight
       - name: Compile the browser domain and document codec
         run: cargo build --locked --target wasm32-unknown-unknown -p engine -p storage
-      - name: Test benchmark harness when available
-        if: hashFiles('research/Cargo.toml') != ''
-        run: cargo test --locked --manifest-path research/Cargo.toml --workspace
+      - run: cargo fmt --all --manifest-path research/Cargo.toml --check
+      - run: cargo clippy --locked --manifest-path research/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --locked --manifest-path research/Cargo.toml --workspace
+      - name: Check the measurement entry point
+        if: runner.os == 'Linux'
+        run: bash scripts/test-measure.sh
+  studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the desktop workloads with software Vulkan
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y mesa-vulkan-drivers libxkbcommon-x11-0
+          export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$VK_DRIVER_FILES"
+          cargo clippy --manifest-path research/Cargo.toml --locked --all-targets --all-features -- -D warnings
+          cargo test --manifest-path research/Cargo.toml --locked --features studio --test studio -- --ignored
 
   coverage:
     runs-on: ubuntu-24.04
@@ -66,6 +93,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: core-coverage
-          path: target/reports/core.json
+          name: core-and-research-coverage
+          path: |
+            target/reports/core.json
+            target/reports/research.json
           if-no-files-found: error

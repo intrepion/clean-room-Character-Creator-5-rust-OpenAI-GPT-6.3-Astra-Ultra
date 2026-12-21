@@ -60,7 +60,7 @@ pub fn measure(name: &str, rowan: &Project, scratch: &Path, round: usize) -> Fal
         "load" => {
             storage::save(&file, &p, None)?;
             p = row.time(|| storage::load(&file))?;
-            row.bytes = Some(STUDY.len() as u64);
+            row.bytes = Some(fs::metadata(&file).map_err(|e| e.to_string())?.len());
         }
         "startup" => {
             let exe = std::env::current_exe().map_err(|e| e.to_string())?;
