@@ -60,6 +60,23 @@ npm run preview
 
 Open the loopback URL shown in the terminal. Wait for **Ready to open offline** under help, then install through the browser menu. Projects autosave in the browser. Use **Save** for a portable editable copy, especially before clearing browser data. WebGPU is preferred with WebGL2 fallback. Project downloads and GLB export remain available without graphics. See [web setup and deployment](docs/web.md) for subpath builds, service worker upgrades, rollback and published checks.
 
+### Optional private sync
+
+Local editing and file export work with the service stopped. For manual revision exchange open the local web preview at `http://127.0.0.1:4321/`. Start the loopback server from a second terminal. Keep the token private and store it securely for subsequent sessions.
+
+```sh
+cargo test --locked --manifest-path server/Cargo.toml
+cargo build --locked --manifest-path server/Cargo.toml --release
+umask 077
+mkdir -p "$HOME/.sitterlight"
+token=$(server/target/release/sitterlight-server --new-token)
+printf '%s\n' "$token"
+SITTERLIGHT_CREDENTIALS="alice:$token" SITTERLIGHT_DB="$HOME/.sitterlight/vault.sqlite3" server/target/release/sitterlight-server
+unset token
+```
+
+Click the project name and select **Private sync**. Enter a project ID and the token, then choose **Publish**. Use **History** to open an earlier revision as a separate copy. Stop the server with Ctrl+C. See [private sync](docs/service.md) for Windows PowerShell, conflict handling, coverage, the protocol, backups and private deployment. The hosted static editor does not include a server.
+
 ### Headless and file validation
 
 ```sh

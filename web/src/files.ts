@@ -1,5 +1,6 @@
 import { Document } from './bindings/studio';
 import { button, el, status } from './dom';
+import { bindSync } from './sync';
 import { Library } from './library';
 
 const projects = el<HTMLDialogElement>('projects');
@@ -31,6 +32,7 @@ export function bindFiles(
   document
     .querySelectorAll<HTMLButtonElement>('[data-close]')
     .forEach((b) => (b.onclick = () => b.closest('dialog')?.close()));
+  bindSync(current, store, replace);
   button('save').onclick = () => {
     try {
       download(current().name() + '.sitterlight', current().encode(), 'application/octet-stream');

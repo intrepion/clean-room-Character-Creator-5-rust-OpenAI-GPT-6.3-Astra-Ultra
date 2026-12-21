@@ -9,3 +9,4 @@ test-results/
 *.sitterlight.lock
 !fixtures/**/*.sitterlight
 .DS_Store
+sitterlight.sqlite3*

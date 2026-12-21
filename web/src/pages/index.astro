@@ -1,5 +1,6 @@
 ---
 import Icon from '../Icon.astro';
+import Sync from '../Sync.astro';
 import '../studio.css';
 const groups = ['Face', 'Body', 'Eyes', 'Skin', 'Hair', 'Clothing'] as const;
 const base = import.meta.env.BASE_URL;
@@ -204,7 +205,9 @@ const base = import.meta.env.BASE_URL;
         <Icon name="add" />
         New project
       </button>
+      <button id="sync">Private sync</button>
     </dialog>
+    <Sync />
     <dialog id="library" aria-labelledby="lib-title">
       <div class="heading">
         <h1 id="lib-title">Open project</h1>
