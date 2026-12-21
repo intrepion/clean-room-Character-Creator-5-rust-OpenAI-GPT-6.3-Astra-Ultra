@@ -8,8 +8,15 @@
   },
   "mobile/bridge/src/lib.rs": {
     "lines": [
-      82,
-      86
+      83,
+      87
+    ],
+    "branches": null
+  },
+  "mobile/bridge/src/simulator.rs": {
+    "lines": [
+      130,
+      135
     ],
     "branches": null
   }

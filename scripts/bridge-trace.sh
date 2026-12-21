@@ -23,8 +23,10 @@ java --enable-native-access=ALL-UNNAMED -ea -cp "$root" -Djava.library.path="$li
 host=$(rustc -vV | sed -n 's/^host: //p')
 llvm="$(rustc --print sysroot)/lib/rustlib/$host/bin"
 "$llvm/llvm-profdata" merge -sparse "$root"/bridge-*.profraw -o "$root/bridge.profdata"
+# Include production code compiled by path from the native integration test.
+# LLVM preserves tests/../src in those paths. The gate resolves them before matching.
 "$llvm/llvm-cov" export "$library" -object "${tests[0]}" \
-  -instr-profile "$root/bridge.profdata" "$PWD/src" > "$1"
+  -instr-profile "$root/bridge.profdata" -ignore-filename-regex='/tests/native[.]rs$' > "$1"
 python3 - "$1" <<'PY'
 import json
 import sys
