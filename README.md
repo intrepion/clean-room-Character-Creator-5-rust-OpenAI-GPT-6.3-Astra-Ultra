@@ -28,6 +28,24 @@ cargo run --locked --manifest-path desktop/raw/Cargo.toml -- fixtures/studies/Li
 cargo run --locked --manifest-path desktop/raw/Cargo.toml -- --render-only fixtures/rowan.sitterlight
 ```
 
+### Native mobile clients
+
+See [mobile setup and device testing](docs/mobile.md) for pinned toolchains, ABI ownership, file pickers, accessibility and the cost of transferring frames. The Android build uses Linux x86-64 with the Android SDK and JDK 21. Install the resulting debug APK on a connected test device or emulator.
+
+```sh
+cargo test --locked --manifest-path mobile/bridge/Cargo.toml
+bash mobile/android/build.sh
+adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+On Apple silicon with Xcode and the iOS simulator runtime, use the following commands. The simulator script checks the launch and draft and saves a screenshot before deleting the temporary simulator.
+
+```sh
+bash mobile/ios/test.sh
+bash mobile/ios/build.sh simulator
+bash mobile/ios/simulator.sh
+```
+
 ### Browser and offline installation
 
 Install Node 26.15.1 LTS with npm 11.21.3. The Rust toolchain file selects the Wasm target. In a new terminal from the repository root, run these commands.
