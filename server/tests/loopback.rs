@@ -62,6 +62,18 @@ async fn valid_native_project_persists_across_restart() {
     assert_eq!(status, StatusCode::OK, "{rev}");
     assert_eq!(rev["revision"], 1);
     assert_eq!(rev["fingerprint"], HASH);
+    let mut repeated = publish("first", 0);
+    repeated["projectId"] = "other".into();
+    assert_eq!(
+        server.rpc(A, "Publish", repeated).await.1["code"],
+        "already_exists"
+    );
+    let mut changed = publish("first", 0);
+    changed["document"] = format!("{ROWAN} ").into();
+    assert_eq!(
+        server.rpc(A, "Publish", changed).await.1["code"],
+        "already_exists"
+    );
     drop(server);
     let fresh = Host::start(&path).await;
     let (status, saved) = fresh.rpc(A, "Read", json!({"projectId":"rowan"})).await;
@@ -249,6 +261,9 @@ fn unknown_schema_and_ambiguous_credentials_are_rejected() {
     let valid = format!("alice:{A}");
     for (auth, origin) in [
         ("alice".to_owned(), "https://host.invalid"),
+        (format!("!:{A}"), "https://host.invalid"),
+        (format!("alice:{}", "q".repeat(64)), "https://host.invalid"),
+        (valid.clone(), "ftp://localhost"),
         (format!("{valid},alice:{B}"), "https://host.invalid"),
         (format!("{valid},bob:{A}"), "https://host.invalid"),
         (valid.clone(), "http://untrusted.invalid"),
@@ -264,4 +279,41 @@ fn unknown_schema_and_ambiguous_credentials_are_rejected() {
     let conn = rusqlite::Connection::open(&path).unwrap();
     conn.pragma_update(None, "user_version", 99).unwrap();
     assert!(sitterlight_server::app(&path, &valid, "https://host.invalid").is_err());
+}
+
+#[tokio::test]
+async fn corrupt_snapshots_and_failed_writes_never_replace_a_valid_revision() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("vault.db");
+    let host = Host::start(&path).await;
+    assert_eq!(
+        host.rpc(A, "Publish", publish("", 0)).await.1["code"],
+        "invalid_argument"
+    );
+    assert_eq!(host.rpc(A, "Publish", publish("ok", 0)).await.0, 200);
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch("CREATE TRIGGER simulate_failure BEFORE INSERT ON receipts BEGIN SELECT RAISE(FAIL,'simulated storage error'); END;").unwrap();
+    assert_eq!(
+        host.rpc(A, "Publish", publish("retry", 1)).await.1["code"],
+        "internal"
+    );
+    let read = || json!({"projectId":"rowan"});
+    assert_eq!(host.rpc(A, "Read", read()).await.1["revision"], 1);
+    db.execute_batch("DROP TRIGGER simulate_failure").unwrap();
+    assert_eq!(
+        host.rpc(A, "Publish", publish("retry", 1)).await.1["revision"],
+        2
+    );
+    db.execute(
+        "UPDATE revisions SET document = 'invalid' WHERE revision=2",
+        [],
+    )
+    .unwrap();
+    assert_eq!(host.rpc(A, "Read", read()).await.1["code"], "data_loss");
+    assert_eq!(
+        host.rpc(A, "Read", json!({"projectId":"rowan","revision":1}))
+            .await
+            .1["fingerprint"],
+        HASH
+    );
 }

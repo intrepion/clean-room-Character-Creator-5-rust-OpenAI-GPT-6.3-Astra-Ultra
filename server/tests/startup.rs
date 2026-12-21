@@ -23,6 +23,24 @@ fn token_generation_does_not_require_a_database() {
 }
 #[test]
 fn invalid_configuration_never_starts_a_public_service() {
+    assert!(command().arg("--help").status().unwrap().success());
+    assert!(
+        !command()
+            .arg("--unknown")
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    assert!(!command().output().unwrap().status.success());
+    assert!(
+        !command()
+            .env("SITTERLIGHT_LISTEN", "not-a-socket")
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
     let weak = command()
         .env("SITTERLIGHT_CREDENTIALS", "alice:secret")
         .output()
@@ -67,7 +85,19 @@ async fn binary_binds_a_loopback_listener() {
         .get(&url)
         .send()
         .await;
-    child.kill().unwrap();
-    child.wait().unwrap();
+    #[cfg(unix)]
+    {
+        let stopped = Command::new("kill")
+            .args(["-INT", &child.id().to_string()])
+            .status()
+            .unwrap();
+        assert!(stopped.success());
+        assert!(child.wait().unwrap().success());
+    }
+    #[cfg(not(unix))]
+    {
+        child.kill().unwrap();
+        child.wait().unwrap();
+    }
     assert_eq!(response.unwrap().text().await.unwrap(), "ok");
 }
