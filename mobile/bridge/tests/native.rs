@@ -146,3 +146,21 @@ fn invalid_drag_preview_is_rejected_before_rendering() {
         engine::Character::default().set("height", 128).unwrap_err()
     );
 }
+
+#[test]
+fn native_callback_with_a_small_stack_can_edit_and_export() {
+    std::thread::Builder::new()
+        .stack_size(256 * 1024)
+        .spawn(|| {
+            let edited = request(
+                ROWAN,
+                br#"{"op":"apply","command":{"op":"edit","id":"jaw","value":32}}"#,
+            )
+            .unwrap();
+            let result = request(&edited, br#"{"op":"export"}"#).unwrap();
+            assert!(result.starts_with(b"glTF"));
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}
