@@ -277,6 +277,7 @@ async function start() {
     inspector();
   };
   search.oninput = inspector;
+  document.querySelector('header')!.inert = false;
   if ('serviceWorker' in navigator)
     navigator.serviceWorker
       .register(import.meta.env.BASE_URL + 'sw.js', { scope: import.meta.env.BASE_URL })
