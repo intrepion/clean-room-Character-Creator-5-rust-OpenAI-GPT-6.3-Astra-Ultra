@@ -14,11 +14,24 @@ emulator="$ANDROID_HOME/emulator/emulator"
 adb="$ANDROID_HOME/platform-tools/adb"
 # Use only licenses already present on this host. Fail on package drift.
 "$tools/sdkmanager" --channel=0 emulator "$image" </dev/null 2>&1 | tee "$out/sdk.log"
-for spec in "emulator:37.3.10" "system-images/android-30/default/x86_64:11"; do
-    properties="$ANDROID_HOME/${spec%:*}/source.properties"
-    grep 'Pkg.Revision' "$properties" | tee -a "$out/sdk.log"
-    test "$(awk -F= '/^Pkg.Revision/ {gsub(/[[:space:]]/,"",$2); print $2}' "$properties")" = "${spec#*:}"
-done
+# SDK Manager records the installed revision in package.xml. In the API 30
+# archive the older source.properties value is still 10 even for package 11.
+python3 - "$ANDROID_HOME" <<'PY' | tee -a "$out/sdk.log"
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+
+for name, expected in [("emulator", (37, 3, 10)), ("system-images;android-30;default;x86_64", (11, 0, 0))]:
+    package = Path(sys.argv[1], *name.split(";"), "package.xml")
+    local = ET.parse(package).find("{*}localPackage")
+    if local is None or local.get("path") != name:
+        raise SystemExit(f"Unexpected package at {package}")
+    revision = local.find("{*}revision")
+    actual = tuple(int(revision.findtext("{*}" + part, "0")) for part in ("major", "minor", "micro"))
+    print(name, "installed", actual, "expected", expected)
+    if actual != expected or revision.find("{*}preview") is not None:
+        raise SystemExit(f"Review new SDK revision for {name}")
+PY
 
 serial=emulator-5554
 package=studio.sitterlight
