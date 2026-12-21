@@ -16,9 +16,9 @@ run_client() {
     (cd desktop/raw
      LLVM_PROFILE_FILE="$PWD/target/llvm-cov-target/raw-%p-%m.profraw" bash tests/smoke.sh target/llvm-cov-target/debug/sitterlight)
   elif [[ $name == bridge ]]; then
-    bash scripts/bridge-trace.sh
+    bash scripts/bridge-trace.sh "$report"
   fi
-  if [[ $name != graphics ]]; then
+  if [[ $name == desktop ]]; then
     "${tool[@]}" llvm-cov report "${flags[@]}" --manifest-path "$dir/Cargo.toml" --json --output-path "$report"
   fi
   python3 -B scripts/coverage_gate.py "$report" "$name"
