@@ -18,8 +18,14 @@ def verify(report, floors, sources):
             raise ValueError(f"Unexpected or duplicate source {path}")
         seen.add(path)
         for metric in ("lines", "branches"):
-            minimum, sample = floors[str(path)][metric]
+            floor = floors[str(path)][metric]
             counts = file["summary"][metric]
+            if metric == "branches" and floor is None:
+                if counts["count"] != 0 or counts["covered"] != 0:
+                    raise ValueError(f"New branch counters require a floor for {path}")
+                results.append(f"{path} branches unmeasured")
+                continue
+            minimum, sample = floor
             covered, total = counts["covered"], counts["count"]
             if (any(type(v) is not int for v in (minimum, sample, covered, total))
                     or not 0 < minimum <= sample or not 0 <= covered <= total or total == 0):
@@ -33,11 +39,19 @@ def verify(report, floors, sources):
 
 
 def sources(component):
+    root = Path(__file__).resolve().parents[1]
+
+    def production(folder):
+        return {p.relative_to(root) for p in (root / folder).glob("**/*.rs")}
+
+    if component in {"graphics", "desktop", "bridge"}:
+        folder = {"graphics": "graphics", "desktop": "desktop/raw", "bridge": "mobile/bridge"}[component]
+        return production(folder + "/src")
     if component == "core":
-        return set(Path("crates").glob("*/src/**/*.rs"))
+        return {p.relative_to(root) for p in (root / "crates").glob("*/src/**/*.rs")}
     if component == "research":
         # External adapters are exercised separately with wgpu and an actual server.
-        return set(Path("research/src").glob("**/*.rs")) - {
+        return production("research/src") - {
             Path("research/src/studio.rs"), Path("research/src/sync.rs")
         }
     raise ValueError(f"Unknown coverage component {component}")

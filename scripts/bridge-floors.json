@@ -1,0 +1,16 @@
+{
+  "mobile/bridge/src/ffi.rs": {
+    "lines": [
+      56,
+      58
+    ],
+    "branches": null
+  },
+  "mobile/bridge/src/lib.rs": {
+    "lines": [
+      68,
+      72
+    ],
+    "branches": null
+  }
+}
