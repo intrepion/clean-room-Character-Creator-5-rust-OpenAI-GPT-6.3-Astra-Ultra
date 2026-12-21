@@ -1,0 +1,62 @@
+{
+  "desktop/raw/src/access.rs": {
+    "lines": [
+      80,
+      92
+    ],
+    "branches": [
+      9,
+      16
+    ]
+  },
+  "desktop/raw/src/files.rs": {
+    "lines": [
+      126,
+      171
+    ],
+    "branches": [
+      22,
+      36
+    ]
+  },
+  "desktop/raw/src/layout.rs": {
+    "lines": [
+      621,
+      644
+    ],
+    "branches": [
+      70,
+      86
+    ]
+  },
+  "desktop/raw/src/lib.rs": {
+    "lines": [
+      236,
+      313
+    ],
+    "branches": [
+      46,
+      70
+    ]
+  },
+  "desktop/raw/src/main.rs": {
+    "lines": [
+      209,
+      302
+    ],
+    "branches": [
+      55,
+      96
+    ]
+  },
+  "desktop/raw/src/overlay.rs": {
+    "lines": [
+      217,
+      228
+    ],
+    "branches": [
+      15,
+      24
+    ]
+  }
+}

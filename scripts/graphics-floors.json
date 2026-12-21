@@ -1,0 +1,72 @@
+{
+  "graphics/src/body.rs": {
+    "lines": [
+      318,
+      321
+    ],
+    "branches": [
+      20,
+      24
+    ]
+  },
+  "graphics/src/export.rs": {
+    "lines": [
+      208,
+      210
+    ],
+    "branches": [
+      8,
+      10
+    ]
+  },
+  "graphics/src/head.rs": {
+    "lines": [
+      432,
+      461
+    ],
+    "branches": [
+      43,
+      52
+    ]
+  },
+  "graphics/src/lib.rs": {
+    "lines": [
+      97,
+      108
+    ],
+    "branches": [
+      4,
+      4
+    ]
+  },
+  "graphics/src/renderer.rs": {
+    "lines": [
+      308,
+      408
+    ],
+    "branches": [
+      16,
+      50
+    ]
+  },
+  "graphics/src/rig.rs": {
+    "lines": [
+      144,
+      146
+    ],
+    "branches": [
+      28,
+      28
+    ]
+  },
+  "graphics/src/view.rs": {
+    "lines": [
+      86,
+      101
+    ],
+    "branches": [
+      18,
+      30
+    ]
+  }
+}

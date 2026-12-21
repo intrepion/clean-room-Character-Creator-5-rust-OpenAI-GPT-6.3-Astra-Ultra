@@ -1,0 +1,4 @@
+module SitterlightABI {
+    header "sitterlight.h"
+    export *
+}

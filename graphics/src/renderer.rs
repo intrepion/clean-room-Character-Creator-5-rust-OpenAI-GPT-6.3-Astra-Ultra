@@ -380,3 +380,89 @@ pub async fn snapshot(c: &Character, v: &View, w: u32, h: u32) -> Result<Vec<u8>
         .copied()
         .collect())
 }
+
+/// Repeated, completed draws for measuring the studio pipeline. The caller owns
+/// any overlay. No surface, presentation pacing or pixel readback is involved.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct Offscreen {
+    pub adapter: gpu::AdapterInfo,
+    pub device: gpu::Device,
+    pub queue: gpu::Queue,
+    scene: Scene,
+    target: gpu::TextureView,
+    size: [u32; 2],
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Offscreen {
+    pub const FORMAT: gpu::TextureFormat = gpu::TextureFormat::Rgba8UnormSrgb;
+
+    fn target(device: &gpu::Device, [w, h]: [u32; 2]) -> Result<gpu::TextureView, String> {
+        let max = device.limits().max_texture_dimension_2d.min(4096);
+        if !(1..=max).contains(&w) || !(1..=max).contains(&h) {
+            return Err("Invalid measurement target".into());
+        }
+        Ok(texture(
+            device,
+            w,
+            h,
+            Self::FORMAT,
+            gpu::TextureUsages::RENDER_ATTACHMENT,
+        )
+        .create_view(&Default::default()))
+    }
+
+    pub async fn new(size: [u32; 2]) -> Result<Self, String> {
+        let (adapter, device, queue) = connect(&gpu::Instance::default(), None).await?;
+        let target = Self::target(&device, size)?;
+        let scene = Scene::new(&device, Self::FORMAT, size[0], size[1]);
+        Ok(Self {
+            adapter: adapter.get_info(),
+            device,
+            queue,
+            target,
+            scene,
+            size,
+        })
+    }
+
+    pub fn resize(&mut self, size: [u32; 2]) -> Result<(), String> {
+        if self.size != size {
+            self.target = Self::target(&self.device, size)?;
+            self.scene.depth = depth(&self.device, size[0], size[1]);
+            self.size = size;
+        }
+        Ok(())
+    }
+
+    pub fn draw(
+        &mut self,
+        c: &Character,
+        v: &View,
+        rect: [u32; 4],
+        overlay: impl FnOnce(&mut gpu::CommandEncoder, &gpu::TextureView),
+    ) -> Result<(), String> {
+        let [x, y, w, h] = rect;
+        if w == 0
+            || h == 0
+            || x.saturating_add(w) > self.size[0]
+            || y.saturating_add(h) > self.size[1]
+        {
+            return Err("Invalid viewport".into());
+        }
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        self.scene.draw(
+            (&self.device, &self.queue),
+            (&mut encoder, &self.target),
+            c,
+            v,
+            rect,
+        );
+        overlay(&mut encoder, &self.target);
+        self.queue.submit([encoder.finish()]);
+        self.device
+            .poll(gpu::PollType::wait_indefinitely())
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}

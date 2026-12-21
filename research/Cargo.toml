@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "sitterlight-research"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.100"
+
+[features]
+sync = []
+studio = ["dep:graphics", "dep:sitterlight", "dep:pollster", "dep:wgpu"]
+
+[dependencies]
+engine = { path = "../crates/engine" }
+storage = { path = "../crates/storage" }
+graphics = { path = "../graphics", optional = true }
+sitterlight = { path = "../desktop/raw", optional = true }
+pollster = { version = "=1.0.3", optional = true }
+wgpu = { version = "=31.0.1", optional = true }
+tempfile = "=3.27.0"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+sha2 = "=0.11.3"
+
+[lints.rust]
+unsafe_code = "forbid"
