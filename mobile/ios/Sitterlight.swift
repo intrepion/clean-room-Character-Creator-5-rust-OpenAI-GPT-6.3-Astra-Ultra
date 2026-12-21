@@ -32,6 +32,7 @@ private struct Camera: Equatable {
   var clay = false
   var light = 0
   var zoom = 1.0
+  var preview = 0
 }
 
 private struct Look: Equatable {
@@ -50,7 +51,8 @@ private actor Renderer {
       document,
       [
         "op": "render", "width": Self.size, "height": Self.size, "body": camera.body,
-        "yaw": camera.yaw, "clay": camera.clay, "light": camera.light, "zoom": camera.zoom,
+        "preview": camera.preview, "yaw": camera.yaw, "clay": camera.clay, "light": camera.light,
+        "zoom": camera.zoom,
       ])
     print("RGBA bytes \(result.count), render and transfer \(Date().timeIntervalSince(start)) s")
     return result
@@ -125,6 +127,8 @@ private struct Adjustment: View {
   let options: [String]?
   let change: (Int) -> Void
   @State private var proposed: Int?
+  @State private var entry = ""
+  @State private var entering = false
 
   var body: some View {
     if let options {
@@ -136,8 +140,19 @@ private struct Adjustment: View {
         HStack {
           Text(control.label)
           Spacer()
-          Text("\(proposed ?? value)").monospacedDigit().foregroundStyle(copper)
-        }.accessibilityHidden(true)
+          Button("\(proposed ?? value)") {
+            entry = String(value)
+            entering = true
+          }
+          .monospacedDigit()
+          .accessibilityLabel("Enter \(control.label)")
+          .alert("\(control.label) · \(control.min) to \(control.max)", isPresented: $entering) {
+            TextField("Value", text: $entry).keyboardType(.numbersAndPunctuation)
+            Button("Cancel", role: .cancel) {}
+            Button("Apply") { if let number = Int(entry) { change(number) } }
+              .disabled(!(control.min...control.max).contains(Int(entry) ?? Int.min))
+          }
+        }
         Slider(
           value: Binding(
             get: { Double(proposed ?? value) },
@@ -190,10 +205,11 @@ private struct Studio: View {
     }
   }
 
-  private func writeCopy(model: Bool) {
+  private func writeCopy(model: Bool, rigged: Bool = false) {
     attempt {
-      output = Output(model ? try Bridge.call(draft.project, ["op": "export"]) : draft.project)
-      filename = model ? "Character.glb" : "Study.sitterlight"
+      output = Output(
+        model ? try Bridge.call(draft.project, ["op": "export", "rigged": rigged]) : draft.project)
+      filename = model ? (rigged ? "Rigged.glb" : "Character.glb") : "Study.sitterlight"
       exporting = true
     }
   }
@@ -208,6 +224,7 @@ private struct Studio: View {
     Menu {
       Button("Save locally") { attempt { try draft.save() } }
       Button("Save a copy…") { writeCopy(model: false) }
+      Button("Export rigged GLB…") { writeCopy(model: true, rigged: true) }
       Button("Export GLB…") { writeCopy(model: true) }
       Divider()
       Button("Open project…") { importing = true }.disabled(draft.dirty)
@@ -236,6 +253,17 @@ private struct Studio: View {
         Button(camera.body ? "Portrait" : "Full body") {
           camera.body.toggle()
           camera.zoom = 1
+        }
+        if let info = draft.info {
+          Menu(info.previews[camera.preview].label) {
+            ForEach(info.previews.indices, id: \.self) { index in
+              Button(info.previews[index].label) {
+                camera.preview = index
+                camera.body = info.previews[index].body
+                camera.zoom = 1
+              }
+            }
+          }.accessibilityLabel("Pose preview")
         }
         Button(camera.clay ? "Materials" : "Clay") { camera.clay.toggle() }
         Picker("Light", selection: $camera.light) {

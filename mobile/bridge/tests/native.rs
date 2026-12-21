@@ -110,3 +110,26 @@ fn optional_style_names_are_in_control_order() {
     }
     assert_eq!(info["options"]["iris"][3], "Umber");
 }
+
+#[test]
+fn poses_and_rigged_export_are_inspection_only() {
+    let info: Value =
+        serde_json::from_slice(&request(ROWAN, br#"{"op":"view"}"#).unwrap()).unwrap();
+    assert_eq!(info["previews"][2]["label"], "Smile");
+    assert_eq!(info["previews"][3]["body"], true);
+    assert_eq!(
+        info["controls"].as_array().unwrap().len(),
+        engine::CONTROLS.len()
+    );
+    assert!(
+        request(
+            ROWAN,
+            br#"{"op":"render","width":512,"height":512,"preview":42}"#
+        )
+        .is_err()
+    );
+    let rigged = request(ROWAN, br#"{"op":"export","rigged":true}"#).unwrap();
+    assert!(rigged.windows(8).any(|s| s == b"JOINTS_0"));
+    let now: Value = serde_json::from_slice(&request(ROWAN, br#"{"op":"view"}"#).unwrap()).unwrap();
+    assert_eq!(info["fingerprint"], now["fingerprint"]);
+}

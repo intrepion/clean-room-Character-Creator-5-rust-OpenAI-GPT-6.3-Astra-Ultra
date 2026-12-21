@@ -8,7 +8,10 @@ use serde_json::json;
 enum Operation {
     New {},
     View {},
-    Export {},
+    Export {
+        #[serde(default)]
+        rigged: bool,
+    },
     Normalize {},
     Store {
         path: String,
@@ -28,6 +31,8 @@ enum Operation {
         #[serde(default)]
         clay: bool,
         zoom: Option<f32>,
+        #[serde(default)]
+        preview: usize,
     },
     Apply {
         command: Command,
@@ -45,7 +50,11 @@ pub fn request(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
     let mut project = storage::decode(input)?;
     match op {
         Operation::New {} => Err("New requires an empty input".into()),
-        Operation::Export {} => Ok(graphics::glb(project.character())),
+        Operation::Export { rigged } => Ok(if rigged {
+            graphics::rigged_glb(project.character())
+        } else {
+            graphics::glb(project.character())
+        }),
         Operation::Normalize {} => storage::encode(&project),
         Operation::Store { path, expected } => {
             // The application chooses this private path, never the imported file.
@@ -61,6 +70,7 @@ pub fn request(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
             light,
             clay,
             zoom,
+            preview,
         } => {
             if !(1..=1024).contains(&width)
                 || !(1..=1024).contains(&height)
@@ -75,6 +85,9 @@ pub fn request(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
             } else {
                 graphics::View::default()
             };
+            view.preview = *graphics::Preview::ALL
+                .get(preview)
+                .ok_or("Unknown preview")?;
             view.yaw = yaw;
             view.pitch = pitch;
             view.clay = clay;
@@ -118,6 +131,7 @@ pub fn request(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
                 })
                 .collect::<std::collections::BTreeMap<_, _>>();
             Ok(json!({
+                "previews":graphics::Preview::ALL.map(|p|json!({"label":p.name(),"body":p.full_length()})),
                 "options": options,
                 "controls":CONTROLS,"values":values,
                 "fingerprint":project.fingerprint(),"name":project.name(),

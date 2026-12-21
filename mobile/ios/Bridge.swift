@@ -38,7 +38,13 @@ struct Parameter: Decodable, Identifiable {
   let min, max: Int
 }
 
+struct Pose: Decodable {
+  let label: String
+  let body: Bool
+}
+
 struct ProjectInfo: Decodable {
+  let previews: [Pose]
   let name, fingerprint: String
   let canUndo, canRedo: Bool
   let values: [String: Int]
