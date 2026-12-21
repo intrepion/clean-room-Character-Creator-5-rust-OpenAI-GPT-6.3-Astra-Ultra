@@ -164,3 +164,80 @@ fn native_callback_with_a_small_stack_can_edit_and_export() {
         .join()
         .unwrap();
 }
+
+#[path = "../src/simulator.rs"]
+mod simulator;
+
+#[test]
+fn only_a_missing_simulator_adapter_triggers_software_preview() {
+    let c = engine::Character::default();
+    let v = graphics::View::default();
+    let home = tempfile::tempdir().unwrap();
+    let directory = home.path().join("Documents");
+    assert!(simulator::resolve(|| Ok(vec![1]), &c, &v, 1, 1, Some(home.path())).is_err());
+    std::fs::create_dir(&directory).unwrap();
+    let report = || std::fs::read_to_string(directory.join("preview-path.txt")).unwrap();
+    let probe = Some(home.path());
+    assert_eq!(
+        simulator::resolve(|| Ok(vec![1, 2]), &c, &v, 1, 1, probe).unwrap(),
+        [1, 2]
+    );
+    assert!(report().starts_with("Metal"));
+    assert_eq!(
+        simulator::resolve(|| Err("GPU readback failed".into()), &c, &v, 1, 1, probe).unwrap_err(),
+        "GPU readback failed"
+    );
+    let rgba = simulator::resolve(
+        || Err("No suitable graphics adapter found; missing Metal".into()),
+        &c,
+        &v,
+        1,
+        1,
+        probe,
+    )
+    .unwrap();
+    assert!(report().starts_with("CPU"));
+    assert_eq!(rgba.len(), 4);
+    assert_eq!(rgba[3], 255);
+}
+
+#[test]
+fn software_preview_tracks_shape_pose_lighting_and_camera() {
+    let mut model = engine::Character::default();
+    let mut view = graphics::View::default();
+    let frame = |c: &engine::Character, v: &graphics::View| {
+        simulator::resolve(
+            || Err("No suitable graphics adapter found".into()),
+            c,
+            v,
+            257,
+            256,
+            None,
+        )
+        .unwrap()
+    };
+    let front = frame(&model, &view);
+    assert_eq!(front.len(), 257 * 256 * 4);
+    assert!(front.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
+    let center = (128 * 257 + 128) * 4;
+    assert_ne!(&front[..3], &front[center..center + 3]);
+    assert!(front[center] > front[center + 2]);
+    let differs = |a: &[u8], b: &[u8]| a.iter().zip(b).filter(|(a, b)| a != b).count() > 100;
+    model.set("jaw", 80).unwrap();
+    let changed = frame(&model, &view);
+    assert!(differs(&front, &changed));
+    view.preview = graphics::Preview::Smile;
+    assert!(differs(&changed, &frame(&model, &view)));
+    let smiling = frame(&model, &view);
+    view.yaw = 1.2;
+    assert!(differs(&smiling, &frame(&model, &view)));
+    view.light = 1;
+    let profile = frame(&model, &view);
+    assert!(differs(&changed, &profile));
+    view.light = 2;
+    assert!(differs(&profile, &frame(&model, &view)));
+    let daylight = frame(&model, &view);
+    view.clay = true;
+    assert!(differs(&daylight, &frame(&model, &view)));
+    assert!(differs(&front, &frame(&model, &graphics::View::body())));
+}
