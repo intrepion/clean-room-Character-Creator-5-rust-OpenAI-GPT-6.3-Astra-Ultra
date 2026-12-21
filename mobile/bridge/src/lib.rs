@@ -4,6 +4,13 @@ use serde::Deserialize;
 use serde_json::json;
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Drag {
+    id: String,
+    value: i16,
+}
+
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields, tag = "op", rename_all = "snake_case")]
 enum Operation {
     New {},
@@ -33,6 +40,7 @@ enum Operation {
         zoom: Option<f32>,
         #[serde(default)]
         preview: usize,
+        drag: Option<Drag>,
     },
     Apply {
         command: Command,
@@ -71,6 +79,7 @@ pub fn request(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
             clay,
             zoom,
             preview,
+            drag,
         } => {
             if !(1..=1024).contains(&width)
                 || !(1..=1024).contains(&height)
@@ -97,12 +106,11 @@ pub fn request(input: &[u8], message: &[u8]) -> Result<Vec<u8>, String> {
                 return Err("Invalid zoom".into());
             }
             view.zoom *= zoom;
-            pollster::block_on(graphics::snapshot(
-                project.character(),
-                &view,
-                width,
-                height,
-            ))
+            let mut model = project.character().clone();
+            if let Some(drag) = drag {
+                model.set(&drag.id, drag.value)?;
+            }
+            pollster::block_on(graphics::snapshot(&model, &view, width, height))
         }
         Operation::Apply { command } => {
             project.apply(&command)?;

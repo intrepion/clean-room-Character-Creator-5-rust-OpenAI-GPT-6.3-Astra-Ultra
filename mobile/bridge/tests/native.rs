@@ -133,3 +133,16 @@ fn poses_and_rigged_export_are_inspection_only() {
     let now: Value = serde_json::from_slice(&request(ROWAN, br#"{"op":"view"}"#).unwrap()).unwrap();
     assert_eq!(info["fingerprint"], now["fingerprint"]);
 }
+
+#[test]
+fn invalid_drag_preview_is_rejected_before_rendering() {
+    let error = request(
+        ROWAN,
+        br#"{"op":"render","width":512,"height":512,"drag":{"id":"height","value":128}}"#,
+    )
+    .unwrap_err();
+    assert_eq!(
+        error,
+        engine::Character::default().set("height", 128).unwrap_err()
+    );
+}

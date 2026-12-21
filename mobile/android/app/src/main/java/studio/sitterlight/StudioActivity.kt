@@ -298,11 +298,12 @@ class StudioActivity : Activity() {
                     override fun onStartTrackingTouch(bar: SeekBar) { tracking = true }
                     override fun onProgressChanged(bar: SeekBar, next: Int, fromUser: Boolean) {
                         amount.text = next.toString()
+                        if (fromUser && tracking) render(id, next)
                         if (fromUser && !tracking) set(next)
                     }
                     override fun onStopTrackingTouch(bar: SeekBar) {
                         tracking = false
-                        set(bar.progress)
+                        if (bar.progress == value) render() else set(bar.progress)
                     }
                 })
             }, MATCH_PARENT, WRAP_CONTENT)
@@ -338,16 +339,18 @@ class StudioActivity : Activity() {
         viewTools.addView(button("Turn right") { camera.yaw += 0.25; render() })
         viewTools.addView(button("Zoom in") { camera.zoom = minOf(3.0, camera.zoom * 1.15); render() })
         viewTools.addView(button("Zoom out") { camera.zoom = maxOf(0.4, camera.zoom / 1.15); render() })
+        viewTools.addView(button("Profile") { camera.yaw = Math.PI / 2; render() })
         viewTools.addView(button("Recenter") { camera = Camera(); cameraControls() })
         render()
     }
 
-    private fun render() {
+    private fun render(dragId: String? = null, value: Int = 0) {
         val token = ++generation
         val project = draft.project
         val request = command("render").put("width", SIZE).put("height", SIZE)
             .put("yaw", camera.yaw).put("body", camera.body).put("zoom", camera.zoom)
             .put("preview", camera.preview).put("light", camera.light).put("clay", camera.clay)
+        if (dragId != null) request.put("drag", JSONObject().put("id", dragId).put("value", value))
         worker.removeCallbacksAndMessages(null)
         worker.postDelayed({
             val start = System.nanoTime()

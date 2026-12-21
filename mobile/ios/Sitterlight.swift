@@ -33,6 +33,8 @@ private struct Camera: Equatable {
   var light = 0
   var zoom = 1.0
   var preview = 0
+  var dragId: String?
+  var dragValue = 0
 }
 
 private struct Look: Equatable {
@@ -47,13 +49,15 @@ private actor Renderer {
   func draw(_ document: Data, camera: Camera) throws -> Data {
     try Task.checkCancellation()
     let start = Date()
-    let result = try Bridge.call(
-      document,
-      [
-        "op": "render", "width": Self.size, "height": Self.size, "body": camera.body,
-        "preview": camera.preview, "yaw": camera.yaw, "clay": camera.clay, "light": camera.light,
-        "zoom": camera.zoom,
-      ])
+    var request: [String: Any] = [
+      "op": "render", "width": Self.size, "height": Self.size, "body": camera.body,
+      "preview": camera.preview, "yaw": camera.yaw, "clay": camera.clay, "light": camera.light,
+      "zoom": camera.zoom,
+    ]
+    if let id = camera.dragId {
+      request["drag"] = ["id": id, "value": camera.dragValue]
+    }
+    let result = try Bridge.call(document, request)
     print("RGBA bytes \(result.count), render and transfer \(Date().timeIntervalSince(start)) s")
     return result
   }
@@ -125,6 +129,7 @@ private struct Adjustment: View {
   let control: Parameter
   let value: Int
   let options: [String]?
+  let preview: (Int?) -> Void
   let change: (Int) -> Void
   @State private var proposed: Int?
   @State private var entry = ""
@@ -156,13 +161,17 @@ private struct Adjustment: View {
         Slider(
           value: Binding(
             get: { Double(proposed ?? value) },
-            set: { proposed = Int($0.rounded()) }
+            set: {
+              proposed = Int($0.rounded())
+              preview(proposed)
+            }
           ), in: Double(control.min)...Double(control.max), step: 1
         ) {
           Text(control.label)
         } onEditingChanged: { active in
           if !active, let proposed {
             self.proposed = nil
+            preview(nil)
             change(proposed)
           }
         }
@@ -283,6 +292,7 @@ private struct Studio: View {
           camera.zoom = max(camera.zoom / 1.15, 0.4)
         }
         .labelStyle(.iconOnly)
+        Button("Profile") { camera.yaw = .pi / 2 }
         Button("Recenter") { camera = Camera() }
       }.buttonStyle(.bordered)
     }
@@ -333,7 +343,11 @@ private struct Studio: View {
           ForEach(info.controls.filter { $0.group == group }) { control in
             Adjustment(
               control: control, value: info.values[control.id] ?? 0,
-              options: info.options[control.id]
+              options: info.options[control.id],
+              preview: { value in
+                camera.dragId = value == nil ? nil : control.id
+                camera.dragValue = value ?? 0
+              }
             ) {
               edit(["op": "edit", "id": control.id, "value": $0])
             }

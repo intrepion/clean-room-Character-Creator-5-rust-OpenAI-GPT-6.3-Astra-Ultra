@@ -11,6 +11,8 @@ class BridgeTest {
         assertTrue(view(original).contains("500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e"))
         val edit = Bridge.call(original, """{"op":"apply","command":{"op":"edit","id":"jaw","value":44}}""")
         assertTrue(view(edit).contains("\"jaw\":44"))
+        val undo = Bridge.call(edit, """{"op":"apply","command":{"op":"undo"}}""")
+        assertTrue(view(undo).contains("\"jaw\":-16"))
         assertTrue(view(original).contains("\"jaw\":-16"))
         assertTrue(runCatching { view(byteArrayOf()) }.isFailure)
         val glb = Bridge.call(edit, """{"op":"export"}""")
