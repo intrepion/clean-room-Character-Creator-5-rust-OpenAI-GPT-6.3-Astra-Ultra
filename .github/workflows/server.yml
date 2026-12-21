@@ -1,0 +1,70 @@
+name: Private sync
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'crates/**'
+      - 'graphics/**'
+      - 'web/**'
+      - 'fixtures/**'
+      - 'Cargo.*'
+      - 'scripts/**'
+      - 'LICENSE'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/server.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'crates/**'
+      - 'graphics/**'
+      - 'web/**'
+      - 'fixtures/**'
+      - 'Cargo.*'
+      - 'scripts/**'
+      - 'LICENSE'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/server.yml'
+
+permissions:
+  contents: read
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+jobs:
+  service:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          package-manager-cache: false
+      - run: rustup show active-toolchain
+      - run: cargo fmt --manifest-path server/Cargo.toml --check
+      - run: cargo clippy --manifest-path server/Cargo.toml --locked --all-targets -- -D warnings
+      - name: Exercise migrations, protobuf wire compatibility and failure recovery over loopback
+        run: cargo test --manifest-path server/Cargo.toml --locked
+      - run: cargo build --manifest-path server/Cargo.toml --locked --release
+      - run: node web/scripts/notices.mjs server/Cargo.toml x86_64-unknown-linux-gnu > server/target/notices.txt
+      - name: Publish, reconnect, recover revisions and handle conflicts in Chromium
+        working-directory: web
+        run: |
+          cargo install --locked --root target/tools --version 0.2.130 --bin wasm-bindgen wasm-bindgen-cli
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+          SITTERLIGHT_TEST_SERVER="$GITHUB_WORKSPACE/server/target/release/sitterlight-server" npm test -- --grep 'private sync|editing a server'
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain
+      - run: rustup toolchain install nightly-2026-12-18 --profile minimal --component llvm-tools-preview
+      - run: cargo install --locked --version 0.9.4 cargo-llvm-cov --root target/tools
+      - run: bash server/coverage.sh

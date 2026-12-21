@@ -1,0 +1,42 @@
+{
+  "src/auth.rs": {
+    "lines": [
+      52,
+      53
+    ],
+    "branches": [
+      19,
+      20
+    ]
+  },
+  "src/lib.rs": {
+    "lines": [
+      108,
+      108
+    ],
+    "branches": [
+      17,
+      18
+    ]
+  },
+  "src/main.rs": {
+    "lines": [
+      44,
+      49
+    ],
+    "branches": [
+      4,
+      4
+    ]
+  },
+  "src/store.rs": {
+    "lines": [
+      134,
+      136
+    ],
+    "branches": [
+      20,
+      20
+    ]
+  }
+}
