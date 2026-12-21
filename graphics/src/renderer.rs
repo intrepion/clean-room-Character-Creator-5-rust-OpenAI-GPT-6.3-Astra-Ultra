@@ -322,6 +322,17 @@ pub async fn snapshot(c: &Character, v: &View, w: u32, h: u32) -> Result<Vec<u8>
     if !(1..=4096).contains(&w) || !(1..=4096).contains(&h) {
         return Err("Invalid image size".into());
     }
+    // The iOS Simulator reports indirect buffer selectors, then aborts on
+    // wgpu 31's device probe. The scene uses direct draws on every platform.
+    #[cfg(all(target_os = "ios", target_env = "sim"))]
+    let instance = {
+        let mut descriptor = gpu::InstanceDescriptor::new_without_display_handle();
+        descriptor
+            .flags
+            .insert(gpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE);
+        gpu::Instance::new(descriptor)
+    };
+    #[cfg(not(all(target_os = "ios", target_env = "sim")))]
     let instance = gpu::Instance::default();
     let (_, device, queue) = connect(&instance, None).await?;
     let format = gpu::TextureFormat::Rgba8UnormSrgb;
