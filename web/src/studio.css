@@ -554,6 +554,7 @@ dialog .row {
 }
 dialog #new,
 dialog #recover,
+dialog #original,
 dialog #separate {
   margin-top: 15px;
 }
@@ -828,5 +829,26 @@ dialog #offline {
   }
   .glass {
     background: #191a1c;
+  }
+}
+
+.pose {
+  left: 18px;
+  top: 68px;
+}
+.pose select {
+  padding: 0 8px;
+  font-size: 12px;
+  height: 32px;
+}
+@media (max-width: 650px) {
+  .pose {
+    left: 9px;
+    top: 55px;
+  }
+  .pose select {
+    font-size: 11px;
+    height: 26px;
+    padding: 0 3px;
   }
 }

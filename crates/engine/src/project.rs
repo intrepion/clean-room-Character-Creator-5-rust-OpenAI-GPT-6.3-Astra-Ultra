@@ -1,4 +1,4 @@
-use super::{CONTROLS, Character};
+use super::{CONTROLS, Character, ORIGINAL_FIELDS};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -118,7 +118,23 @@ impl Project {
 
     pub fn fingerprint(&self) -> String {
         let mut hash = Sha256::new();
-        hash.update(b"Sitterlight\0\x01");
+        // Retain existing fingerprints for every state representable by rules 1.
+        let extended = self.state.variations.iter().any(|v| {
+            std::iter::once(&v.human)
+                .chain(&v.past)
+                .chain(&v.future)
+                .any(|h| {
+                    h.0[ORIGINAL_FIELDS..] != [0; CONTROLS.len() - ORIGINAL_FIELDS]
+                        || h.get("hair") > 2
+                })
+        });
+        let (version, count) = if extended {
+            (2, CONTROLS.len())
+        } else {
+            (1, ORIGINAL_FIELDS)
+        };
+        hash.update(b"Sitterlight\0");
+        hash.update([version]);
         hash.update([self.state.active as u8, self.state.variations.len() as u8]);
         for variation in &self.state.variations {
             hash.update([variation.name.len() as u8]);
@@ -132,7 +148,7 @@ impl Project {
                 for (pair, value) in bytes.as_chunks_mut::<2>().0.iter_mut().zip(human.0) {
                     pair.copy_from_slice(&value.to_le_bytes());
                 }
-                hash.update(bytes);
+                hash.update(&bytes[..2 * count]);
             }
         }
         let mut output = String::with_capacity(64);

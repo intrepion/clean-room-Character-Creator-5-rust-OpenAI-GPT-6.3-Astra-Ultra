@@ -38,6 +38,14 @@ export function bindFiles(
       status('Download failed. ' + e, true);
     }
   };
+  button('rigged').onclick = () => {
+    try {
+      download(current().name() + '-rig.glb', current().rigged(), 'model/gltf-binary');
+      projects.close();
+    } catch (e) {
+      el('name-error').textContent = 'Rigged export failed. ' + e;
+    }
+  };
   button('export').onclick = () => {
     try {
       download(current().name() + '.glb', current().export(), 'model/gltf-binary');
@@ -109,6 +117,11 @@ export function bindFiles(
     el('open-error').textContent = '';
     el('recent').replaceChildren();
     el('recover').hidden = true;
+    const original = store.original;
+    button('original').hidden = !original;
+    button('original').onclick = original
+      ? () => download(current().name() + '-original.sitterlight', original, 'application/octet-stream')
+      : null;
     library.showModal();
     try {
       const list = await store.list();

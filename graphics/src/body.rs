@@ -33,6 +33,9 @@ fn loft(mesh: &mut Mesh, rows: &[[f32; 4]], x: impl Fn(f32) -> f32, material: f3
 }
 
 pub fn model(c: &Character) -> Mesh {
+    posed(c, Preview::Rest)
+}
+pub fn posed(c: &Character, preview: Preview) -> Mesh {
     let mut mesh = Mesh::default();
     let shirt = palette(c, "outfit");
     let waist = value(c, "waist") * 34.;
@@ -41,41 +44,80 @@ pub fn model(c: &Character) -> Mesh {
     let chest = value(c, "chest") * 25.;
     let leg = value(c, "legs") * 58.;
     let fabric = rgb(47., 53., 64.);
-    loft(
-        &mut mesh,
-        &[
-            [
-                983. + leg,
-                151. + hips * 0.62 + waist * 0.38,
-                113. + waist * 0.48,
-                -121.,
-            ],
-            [
-                1006. + leg,
-                149. + hips * 0.62 + waist * 0.38,
-                113. + waist * 0.48,
-                -117.,
-            ],
-            [
-                1020. + leg,
-                151. + hips * 0.50 + waist * 0.50,
-                115. + waist * 0.55,
-                -114.,
-            ],
-            [1050. + leg, 129. + waist, 110. + waist, -87.],
-            [1130. + leg, 135. + waist, 106. + waist, -92.],
-            [1250., 152. + chest, 128. + chest, -108.],
-            [1310., 166. + chest, 132. + chest, -114.],
-            [1370., 195. + shoulders, 105., -102.],
-            [1410., 187. + shoulders, 77., -90.],
-            [1436., 128. + shoulders * 0.6, 54., -82.],
-            [1470., 61., 42., -75.],
-            [1482., 48., 32., -60.],
+    let torso = &[
+        [
+            983. + leg,
+            151. + hips * 0.62 + waist * 0.38,
+            113. + waist * 0.48,
+            -121.,
         ],
-        |_| 0.,
-        FABRIC,
-        shirt,
-    );
+        [
+            1006. + leg,
+            149. + hips * 0.62 + waist * 0.38,
+            113. + waist * 0.48,
+            -117.,
+        ],
+        [
+            1020. + leg,
+            151. + hips * 0.50 + waist * 0.50,
+            115. + waist * 0.55,
+            -114.,
+        ],
+        [1050. + leg, 129. + waist, 110. + waist, -87.],
+        [1130. + leg, 135. + waist, 106. + waist, -92.],
+        [1250., 152. + chest, 128. + chest, -108.],
+        [1310., 166. + chest, 132. + chest, -114.],
+        [1370., 195. + shoulders, 105., -102.],
+        [1410., 187. + shoulders, 77., -90.],
+        [1436., 128. + shoulders * 0.6, 54., -82.],
+        [1470., 61., 42., -75.],
+        [1482., 48., 32., -60.],
+    ];
+    let style = c.get("garment");
+    let jacket = style == 2;
+    let crew = style == 1;
+    let hem = 983. + leg;
+    let shell = |y: f32, a: f32| {
+        let [w, f, b] = section(torso, y);
+        let (s, z) = a.sin_cos();
+        let fold = (-((y - hem - 92.) / 91.).powi(2)).exp();
+        let ripple = (y * 0.13 + 6. * s + 1.9 * (5. * a).sin()).sin();
+        let ease = fold * (ripple * 2.4 + 1.7) + if jacket { 8. } else { 0. };
+        vec3(s * (w + ease), y, 0.5 * (f + b + (f - b) * z) + z * ease)
+    };
+    mesh.patch(96, 96, true, FABRIC, |u, v| {
+        let a = u * TAU;
+        let p = shell(hem + (1482. - hem) * v, a);
+        let mut dye = shirt;
+        if crew && p.y > 1347. - 12. * a.cos() {
+            dye = shirt.lerp(rgb(212., 208., 195.), 0.67);
+        }
+        if jacket && a.cos() > 0. {
+            if p.x.abs() < 18. {
+                dye *= 0.58;
+            }
+            let pocket = ((p.y - 1145.) - p.x.abs() * 0.17).abs();
+            if pocket < 4. && (48.0..110.).contains(&p.x.abs()) {
+                dye *= 0.56;
+            }
+        }
+        let edge = (p.y - hem).min(1482. - p.y);
+        let shade = 1. - 0.24 * (-edge / 25.).exp() - 0.10 * a.sin().powi(8);
+        (p, dye * shade)
+    });
+    if jacket {
+        mesh.patch(10, 160, false, FABRIC, |u, v| {
+            let mut p = shell(hem + (1472. - hem) * v, 0.);
+            p.x = (u - 0.5) * 12.;
+            p.z += 2.0 + 1.7 * (u * std::f32::consts::PI).sin();
+            let teeth = if (u - 0.5).abs() < 0.26 {
+                0.73 + 0.24 * (v * TAU * 69.).cos()
+            } else {
+                0.23
+            };
+            (p, rgb(168., 161., 149.) * teeth)
+        });
+    }
     loft(
         &mut mesh,
         &[
@@ -99,6 +141,7 @@ pub fn model(c: &Character) -> Mesh {
         FABRIC,
         fabric,
     );
+    mesh.legs.start = mesh.vertices.len();
     for side in [-1., 1.] {
         let offset = |y: f32| side * (88. + (y / 860.).min(1.) * (hips * 0.5 - 12.));
         loft(
@@ -131,15 +174,28 @@ pub fn model(c: &Character) -> Mesh {
             rgb(36., 34., 34.),
         );
     }
+    mesh.legs.end = mesh.vertices.len();
+    mesh.arms.start = mesh.vertices.len();
     arms(&mut mesh, c, shirt, 1.);
     arms(&mut mesh, c, shirt, -1.);
+    mesh.arms.end = mesh.vertices.len();
     collar(&mut mesh, c, shirt);
-    head::build(&mut mesh, c);
+    mesh.head = mesh.vertices.len();
+    head::build(&mut mesh, c, preview);
     mesh.finish(value(c, "height"));
+    if matches!(preview, Preview::OpenArms | Preview::Greeting) {
+        rig::Armature::new(c).deform(&mut mesh, preview);
+        mesh.recalculate_normals();
+    }
     mesh
 }
 
 fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32) {
+    let shirt = if c.get("garment") == 1 {
+        shirt.lerp(rgb(212., 208., 195.), 0.67)
+    } else {
+        shirt
+    };
     let tone = head::skin_tone(c);
     let muscle = value(c, "muscle") * 12.;
     let shoulder = value(c, "shoulders") * 30.;
@@ -229,6 +285,11 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32) {
 fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3) {
     let neck = value(c, "neck") * 9.;
     let tone = head::skin_tone(c);
+    let (rise, shirt) = match c.get("garment") {
+        1 => (-10., shirt.lerp(rgb(212., 208., 195.), 0.57)),
+        2 => (17., shirt * 0.76),
+        _ => (0., shirt),
+    };
     // Turn the ribbed edge inwards to cover the space around the nape.
     mesh.patch(144, 8, true, FABRIC, |u, v| {
         let (s, z) = (TAU * u).sin_cos();
@@ -236,7 +297,7 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3) {
         (
             vec3(
                 r * s,
-                1489.1 - 9. * z + 1.6 * (v * std::f32::consts::PI).sin() - 3. * v,
+                1489.1 + rise - 9. * z + 1.6 * (v * std::f32::consts::PI).sin() - 3. * v,
                 -13. + r * z * 0.95,
             ),
             shirt * (0.87 - 0.64 * v),
@@ -267,7 +328,7 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3) {
     mesh.patch(192, 16, true, FABRIC, |u, v| {
         let (s, z) = (TAU * u).sin_cos();
         let radius = 61. + neck + 6. * (1. - v).powi(2) + 0.15 * (u * TAU * 32.).cos();
-        let y = 1432. + 57. * v - 9. * z;
+        let y = 1432. + (57. + rise) * v - 9. * z;
         (
             vec3(radius * s, y, -13. + radius * z * 0.95),
             shirt * (0.83 + 0.06 * (u * TAU * 32.).sin()),

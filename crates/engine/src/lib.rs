@@ -70,13 +70,22 @@ pub const CONTROLS: &[Control] = &[
     },
     Control {
         min: 0,
-        max: 2,
+        max: 4,
         ..control("hair", "Hairstyle", "Hair")
     },
+    control("lid_tilt", "Eye tilt", "Eyes"),
+    control("nose_length", "Nose length", "Face"),
+    control("brow_depth", "Brow depth", "Face"),
+    Control {
+        min: 0,
+        max: 2,
+        ..control("garment", "Garment", "Clothing")
+    },
 ];
+const ORIGINAL_FIELDS: usize = 28;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "[i16; CONTROLS.len()]")]
+#[serde(try_from = "Vec<i16>")]
 pub struct Character([i16; CONTROLS.len()]);
 
 impl Default for Character {
@@ -108,9 +117,12 @@ impl Character {
 mod project;
 pub use project::{Command, Project, Recording};
 
-impl TryFrom<[i16; CONTROLS.len()]> for Character {
+impl TryFrom<Vec<i16>> for Character {
     type Error = String;
-    fn try_from(values: [i16; CONTROLS.len()]) -> Result<Self, Self::Error> {
+    fn try_from(values: Vec<i16>) -> Result<Self, Self::Error> {
+        if values.len() != ORIGINAL_FIELDS && values.len() != CONTROLS.len() {
+            return Err("Invalid character field count".into());
+        }
         let mut human = Self::default();
         for (control, value) in CONTROLS.iter().zip(values) {
             human.set(control.id, value)?;

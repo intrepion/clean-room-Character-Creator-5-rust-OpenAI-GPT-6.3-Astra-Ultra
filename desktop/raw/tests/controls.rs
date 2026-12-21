@@ -218,3 +218,20 @@ fn recent_projects_offer_a_named_copy_and_a_separate_recovery_draft() {
             .any(|(id, n)| n.role() == accesskit::Role::TextInput && *id == update.focus)
     );
 }
+
+#[test]
+fn temporary_expression_and_rigged_delivery_preserve_authored_identity() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut ui = Editor::in_directory(directory.path().to_owned());
+    let saved = ui.project().fingerprint();
+    let frame = ui.frame(1280., 800.);
+    assert!(frame.target(Action::Pose).is_some());
+    assert!(frame.target(Action::Rigged).is_some());
+    ui.invoke(Action::Pose);
+    assert_eq!(ui.view.preview, graphics::Preview::Blink);
+    ui.invoke(Action::Rigged);
+    ui.submit("actor.glb").unwrap();
+    let data = std::fs::read(directory.path().join("actor.glb")).unwrap();
+    assert!(data.windows(8).any(|s| s == b"JOINTS_0"));
+    assert_eq!(ui.project().fingerprint(), saved);
+}

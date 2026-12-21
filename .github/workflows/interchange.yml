@@ -23,15 +23,18 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           archive=blender-5.3.1-linux-x64.tar.xz
-          curl --retry 3 --fail --location "https://download.blender.org/release/Blender5.3/$archive" -o "$archive"
+          for mirror in https://download.blender.org/release https://mirrors.dotsrc.org/blender/release https://ftp.halifax.rwth-aachen.de/blender/release; do
+            if curl --retry 2 --max-time 150 --fail --location "$mirror/Blender5.3/$archive" -o "$archive"; then break; fi
+          done
           echo "32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe  $archive" | sha256sum -c
           tar -xf "$archive"
           echo "$RUNNER_TEMP/blender-5.3.1-linux-x64" >> "$GITHUB_PATH"
-      - name: Export two independent studies
+      - name: Export static and rigged studies
         run: |
-          mkdir -p "$RUNNER_TEMP/one" "$RUNNER_TEMP/two"
+          mkdir -p "$RUNNER_TEMP/one" "$RUNNER_TEMP/two" "$RUNNER_TEMP/three"
           cargo run --manifest-path graphics/Cargo.toml --locked --example inspect -- "$RUNNER_TEMP/one/figure.glb" height=191 jaw=-20 asymmetry=75
           cargo run --manifest-path graphics/Cargo.toml --locked --example inspect -- "$RUNNER_TEMP/two/figure.glb" height=158 hair=2 skin=85 waist=33
+          cargo run --manifest-path graphics/Cargo.toml --locked --example inspect -- "$RUNNER_TEMP/three/figure-rig.glb" height=174 hair=3 garment=2 lid_tilt=42 rigged=1
       - name: Independently validate geometry, scale and embedded materials
         run: |
           check_model() {
@@ -40,3 +43,4 @@ jobs:
           }
           check_model "$RUNNER_TEMP/one/figure.glb" 1.91
           check_model "$RUNNER_TEMP/two/figure.glb" 1.58
+          check_model "$RUNNER_TEMP/three/figure-rig.glb" 1.74
