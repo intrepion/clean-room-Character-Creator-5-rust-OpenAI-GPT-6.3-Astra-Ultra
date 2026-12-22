@@ -372,3 +372,36 @@ fn the_chin_groove_fades_before_reaching_the_side_of_the_jaw() {
         "abrupt jaw slope {lower} to {higher}"
     );
 }
+
+#[test]
+fn the_resting_mouth_turns_up_gently_after_the_central_tubercle() {
+    // Check the lip contact line alone, sliding from the central lobe
+    // to either corner. A constant downward tilt reads as a frown.
+    for width in [-100, 0, 100] {
+        let mut c = Character::default();
+        c.set("mouth", width).unwrap();
+        let mesh = graphics::model(&c);
+        let mut seen = std::collections::HashSet::new();
+        let seam = mesh
+            .vertices
+            .iter()
+            .filter(|v| v.material == 4. && !seen.insert(v.position.map(f32::to_bits)))
+            .map(|v| v.position)
+            .collect::<Vec<_>>();
+        let half_span = seam.iter().map(|p| p[0]).reduce(f32::max).unwrap();
+        for side in [-1., 1.] {
+            let h = |amount: f32| {
+                let x = side * amount * half_span;
+                let d = |p: &&[f32; 3]| (p[0] - x).abs();
+                seam.iter().min_by(|l, r| d(l).total_cmp(&d(r))).unwrap()[1] * 1000.
+            };
+            let centre = h(0.);
+            let corner = h(1.);
+            assert!(
+                (centre - corner).abs() < 0.6,
+                "centre {centre} and corner {corner}"
+            );
+            assert!(h(0.26) > centre + 0.6);
+        }
+    }
+}

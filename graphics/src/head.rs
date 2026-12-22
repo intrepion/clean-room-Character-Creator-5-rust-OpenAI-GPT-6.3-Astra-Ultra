@@ -639,10 +639,10 @@ impl Face {
                 let tubercle = fall((t - 0.018) / 0.176);
                 let peak = fall((a - 0.255) / 0.195);
                 let purse = fall((a - 0.75) / 0.145);
-                let seam = 46.85 - 0.73 * tubercle + 0.33 * peak - 0.39 * purse
-                    + 0.14 * (t * 12.).sin()
-                    - (0.98 + self.corner_drop()) * t * t
-                    - 0.87 * a.powi(8)
+                let seam = 46.5 - 0.81 * tubercle + 0.37 * peak - 0.52 * purse
+                    + 0.095 * (t * 12.).sin()
+                    - (0.82 + self.corner_drop()) * t * t
+                    + 0.17 * a.powi(8)
                     + t * self.asymmetric * 0.5;
                 // Commissures taper into a crease. The lower lip reaches
                 // full volume farther in than the upper lip on each side.
