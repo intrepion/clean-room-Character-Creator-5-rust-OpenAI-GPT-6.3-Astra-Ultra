@@ -38,3 +38,33 @@ fn the_hem_follows_the_raised_sleeve_and_releases_on_the_lowered_side() {
         }
     }
 }
+
+#[test]
+fn both_sides_of_each_armhole_lift_together_without_gaps() {
+    let c = Character::default();
+    let rest = posed(&c, Preview::Rest);
+    for pose in [Preview::Greeting, Preview::OpenArms] {
+        let raised = posed(&c, pose);
+        let armpit = rest
+            .vertices
+            .iter()
+            .zip(&raised.vertices)
+            .filter(|(v, _)| {
+                let [x, y, z] = v.position;
+                v.material == 1.
+                    && (-0.168..-0.145).contains(&x)
+                    && (y - 1.279).abs() < 0.0001
+                    && (z - 0.005).abs() < 0.001
+            })
+            .map(|(_, v)| glam::Vec3::from_array(v.position))
+            .collect::<Vec<_>>();
+        assert!(armpit.len() >= 3, "missing sleeve and panel boundaries");
+        for p in &armpit {
+            assert!(p.distance(armpit[0]) < 0.00005, "split seam {armpit:?}");
+            assert!(
+                (1.299..1.326).contains(&p.y) && p.x < -0.164,
+                "{pose:?}, {p}"
+            );
+        }
+    }
+}

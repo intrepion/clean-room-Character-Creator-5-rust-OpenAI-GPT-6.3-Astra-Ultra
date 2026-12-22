@@ -121,7 +121,12 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         let ease = relief + if jacket { 8. } else { 0. };
         let slope = ((y - 1322.) / 160.).max(0.).powi(2);
         let lift = 7. * pulse((y - 1435.) / 28.) * s.powi(4);
-        let rise = pull(s) * s * s * hem_travel * pulse(belt / 290.);
+        // Load the two panels and the attached sleeve through the same
+        // seam. The greatest travel is below the armpit. Let the effect
+        // taper towards the collar and spread into the back and ribs.
+        let stretch = pull(s) * s * s;
+        let draw_up = stretch * pulse((y - 1260.) / 177.);
+        let rise = stretch * hem_travel * pulse(belt / 290.) + 31. * draw_up;
         let height = y - (drop + scoop * z) * slope + lift + rise;
         let chest_relief = pulse((x - 74.) / 56.) * pulse((height - 1291.) / 62.);
         let clavicle = pulse((height - 1401. - 0.16 * x) / 14.) * pulse((x - 82.) / 58.);
@@ -129,7 +134,7 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         let tailoring = z.max(0.) * ((11. + chest * 0.23) * chest_relief + 3.4 * clavicle)
             + z.min(0.) * 8. * back_relief;
         let p = vec3(
-            s * (w + ease),
+            s * (w + ease + 15. * draw_up),
             height,
             0.5 * (f + b + (f - b) * z) + z * ease + tailoring,
         );
