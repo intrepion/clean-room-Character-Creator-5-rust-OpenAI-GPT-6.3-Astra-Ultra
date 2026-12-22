@@ -163,3 +163,18 @@ for op in full render mesh export; do
   bash scripts/measure.sh "results/portrait-repeat-$op" --only "$op" --samples 50
 done
 ```
+
+## Facial and fabric detail
+
+Revision `9829921` includes the new surfaces, shader and mesh generation changes. Each row is a separate locked release run with 50 observations on Linux ARM64, Apple M1 Pro, Mesa OpenGL at 1280 × 800. Use the commands above with fresh directories. The reports capture the clean tree, input and state fingerprints, environment and individual observations.
+
+| Workload | Median | p95 | Evidence |
+| --- | ---: | ---: | --- |
+| Full edit | 32.06 ms | 32.71 ms | [Report](../results/2026-12-22-surfaces/full/index.html) · [Raw](../results/2026-12-22-surfaces/full/raw.json) |
+| Cached render | 1.41 ms | 1.77 ms | [Report](../results/2026-12-22-surfaces/render/index.html) · [Raw](../results/2026-12-22-surfaces/render/raw.json) |
+| Generate mesh | 25.49 ms | 25.95 ms | [Report](../results/2026-12-22-surfaces/mesh/index.html) · [Raw](../results/2026-12-22-surfaces/mesh/raw.json) |
+| Static GLB | 34.64 ms | 34.96 ms | [Report](../results/2026-12-22-surfaces/export/index.html) · [Raw](../results/2026-12-22-surfaces/export/raw.json) |
+
+The p95 full edit fits the provisional 33.33 ms budget on this computer. This leaves little margin for other work. Driver timing, software rasterizers, phones and input-to-display latency are separate questions. The sample size does not resolve p99 or p99.9. Prior art revisions intentionally generate different meshes and GLBs, so those workloads are unsuitable for a direct regression comparison.
+
+After measuring mesh generation, we reused brow and sleeve samples, skipped exponential evaluations that round to zero, reserved whole patch buffers, generated indices in rows and removed one redundant pass over freshly zeroed normals. The last two optimization commits reproduced byte-identical rigged exports for all five studies. The end-to-end numbers above include the full set of changes.
