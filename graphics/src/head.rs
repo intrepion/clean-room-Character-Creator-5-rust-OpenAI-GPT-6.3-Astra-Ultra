@@ -1221,7 +1221,13 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
         };
         let s = (center + 0.28 * r(0)) * last / locks as f32;
         let tone = hair * (1. + 0.17 * r(1) + 0.06 * (s * 14.).sin());
-        let reach = 0.999 + r(2) * (if bob { 0.070 } else { 0.12 });
+        let reach = if bob {
+            // Following the uneven cut, slender fibres extend below the
+            // heavier locks. Distribute the tips around a gently waved line.
+            0.955 + 0.034 * (s * 3.7 + side).sin() + 0.060 * r(2) + if fine { 0.054 } else { 0. }
+        } else {
+            0.999 + r(2) * 0.12
+        };
         let spread = if fringe {
             0.105 + 0.055 * r(4)
         } else if fine {
@@ -1275,7 +1281,8 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
                     point.y -= t.powi(3) * (2.5 + 3.7 * r(16));
                 }
                 point.x += (r(18) * 0.70 - 0.16 * side) * (1. - t * 7.).max(0.);
-                width = spread * (1. - 0.988 * t.powi(5)) * (0.61 + 0.58 * lift);
+                let taper = if bob { t.powi(3) } else { t.powi(5) };
+                width = spread * (1. - 0.988 * taper) * (0.61 + 0.58 * lift);
                 color = tone * (0.66 + 0.38 * (t * 6.).min(1.) + 0.07 * wave);
                 let root = (1. - t * 26.).max(0.) * (1. - (s / last).powi(2)).max(0.);
                 color = color.lerp(face.skin, root * (0.33 + r(19) * 0.24));

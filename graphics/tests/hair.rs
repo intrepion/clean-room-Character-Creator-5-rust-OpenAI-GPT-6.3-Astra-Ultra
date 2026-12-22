@@ -314,3 +314,28 @@ fn overlapping_hair_mutes_the_glare_of_exposed_scalp_along_a_part() {
         assert!(bright < 10, "style {style}, {bright} unshaded root samples");
     }
 }
+
+// The transverse edge of a hair panel is visible in the silhouette as
+// it narrows. Long triangular ends should split into thin locks above
+// the shoulder instead of converging at the collar as broad spikes.
+#[test]
+fn bob_breaks_into_feathered_ends_before_reaching_the_shoulders() {
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    let m = model(&c);
+    let mut fine = 0;
+    let mut broad = 0;
+    for quad in m.indices.as_chunks::<6>().0 {
+        let a = m.vertices[quad[0] as usize];
+        let b = m.vertices[quad[1] as usize];
+        if a.material == 2. && a.position[1] < 1.506 {
+            let width = Vec3::from(a.position).distance(b.position.into());
+            fine += usize::from(width < 0.0006);
+            broad += usize::from(width > 0.001);
+        }
+    }
+    assert!(
+        fine > 2000 && broad * 20 < fine,
+        "{fine} fine and {broad} broad ends"
+    );
+}
