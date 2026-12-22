@@ -254,3 +254,25 @@ fn fabric_resolves_into_yarn_at_inspection_distance() {
         / (224. * 110.);
     assert!((5.0..35.0).contains(&texture), "weave contrast {texture}");
 }
+
+#[ignore = "requires a hardware or software graphics adapter"]
+#[test]
+fn lower_lip_has_vertical_furrows_in_closeup() {
+    let v = View {
+        zoom: 5.0,
+        center: 0.8912,
+        ..View::default()
+    };
+    let frame =
+        pollster::block_on(graphics::snapshot(&Character::default(), &v, 512, 512)).unwrap();
+    let red = |x: usize, y: usize| frame[(y * 512 + x) * 4] as i32;
+    // A lip furrow crosses several rows. Compare six-pixel runs so
+    // isolated pore highlights cannot pass for a furrow.
+    let run = |x: usize, y: usize| -> i32 { (y..y + 6).map(|j| red(x, j)).sum::<i32>() / 6 };
+    let cuts = (242..264)
+        .flat_map(|y| (190..322).map(move |x| (x, y)))
+        .filter(|&(x, y)| run(x, y) + 7 < run(x - 3, y).min(run(x + 3, y)))
+        .count();
+    println!("troughs {cuts}");
+    assert!(cuts > 40, "{cuts} fluted samples");
+}

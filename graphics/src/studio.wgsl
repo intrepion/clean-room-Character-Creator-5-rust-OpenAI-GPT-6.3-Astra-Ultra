@@ -150,6 +150,19 @@ fn weave(uv: vec2f, knit: bool) -> f32 {
         oil=clamp(front*(nose*1.3+cheek*0.34+brow*0.61),0.,1.);
         sheen=clamp(0.84+0.91*pores+0.85*fine-0.58*melanin+0.38*field,0.1,2.);
         n=normalize(n+vec3f(fine,pores,flush*0.35)*0.103);
+        if lip {
+            // Irregular furrows run across the vermilion, fanning
+            // laterally towards the corners. Break up the glossy rim.
+            let u=mm.x*(1.-0.011*(face.y-46.));
+            let tracks=vec3f(u*1.45,mm.y*0.31,0.)+field*0.62+flush*0.34;
+            let relief=noise(tracks);
+            let cut=smoothstep(0.08,0.355,relief);
+            let depth=detail*clamp(0.64+1.2*noise(mm*0.46),0.,1.);
+            let slope=noise(tracks+vec3f(0.47,0.,0.))-noise(tracks-vec3f(0.47,0.,0.));
+            n=normalize(n-vec3f(0.19*slope*depth,0.,0.));
+            color*=1.-depth*(cut*0.247-0.035);
+            sheen*=0.86+depth*(0.74-cut*1.4);
+        }
     }
     let cloth=!clay && abs(surface-1.)<0.1 && mm.y>102.;
     if cloth {
