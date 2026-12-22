@@ -29,6 +29,14 @@ pub struct Vertex {
 }
 
 impl Vertex {
+    fn pattern_at(material: f32, p: Vec3) -> [i16; 4] {
+        if material == FABRIC {
+            (p * 16.).extend(0.).to_array().map(|v| v.round() as i16)
+        } else {
+            [0; 4]
+        }
+    }
+
     /// Undeformed cloth sample in authored millimetres, for tracking a
     /// material point while inspecting a pose.
     pub fn fabric_coordinate(&self) -> Option<[f32; 3]> {
@@ -110,11 +118,7 @@ impl Mesh {
                     normal: [0.; 3],
                     color: color.clamp(Vec3::ZERO, Vec3::ONE).to_array(),
                     material,
-                    detail: if material == FABRIC {
-                        (p * 16.).extend(0.).to_array().map(|v| v.round() as i16)
-                    } else {
-                        [0; 4]
-                    },
+                    detail: Vertex::pattern_at(material, p),
                 });
             }
         }
