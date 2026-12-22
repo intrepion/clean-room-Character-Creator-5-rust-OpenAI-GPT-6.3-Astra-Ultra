@@ -430,18 +430,29 @@ impl Face {
                     -9.4
                 };
                 let x = x + side * 3.12 * t.powi(3) * (1. - (1. - u).powi(2));
-                let y = edge + dy * u.powf(1.29) * (0.43 + 0.57 * arc);
+                let bridge = if upper && !closed {
+                    1.05 * fall((t + 0.82) / 0.14) * (1. - (1. - u).powi(4))
+                } else {
+                    0.
+                };
+                let y = edge + dy * u.powf(1.29) * (0.43 + 0.57 * arc) + bridge;
                 let (mut p, mut color) = self.surface(x, y);
+                // The pretarsal roll tucks under a soft hood. The fold
+                // narrows medially and unfolds as the upper lid descends.
+                let fold = if closed { 0.673 } else { 0.565 } + 0.036 * t - 0.035 * self.age;
+                let crease = fall((u - fold) / 0.088);
                 let bulge = if upper {
-                    1.62 * fall((u - 0.28) / 0.31) - 0.16 * fall((u - 0.64) / 0.11)
+                    let depth = if closed { 0.35 } else { 1. };
+                    let hood = (0.31 + 0.15 * self.age) * fall((u - fold - 0.135) / 0.17);
+                    1.89 * fall((u - 0.254) / 0.28) + depth * arc * (hood - 0.73 * crease)
                 } else {
                     0.90 * fall((u - 0.23) / 0.19) + 0.37 * fall((u - 0.086) / 0.08)
                 };
                 let taper = (1. - t.powi(4)).max(0.);
-                p.z += (contact.z - socket) * (1. - u * u).powi(4) + bulge * taper + 0.11 * taper
-                    - 0.38 * u.powi(4);
+                let roll = (contact.z - socket) * (1. - u * u).powi(4) + bulge * taper;
+                p.z += roll.max(0.095 * taper) + 0.08 * taper - 0.23 * u.powi(3);
                 color *= if upper {
-                    1. - taper * (0.39 * fall((u - 0.64) / 0.1) + 0.65 * fall(u / 0.18))
+                    1. - taper * (0.38 * arc * crease + 0.62 * fall(u / 0.20))
                 } else {
                     1. - taper * (0.12 * fall((u - 0.45) / 0.12) + 0.17 * fall(u / 0.18))
                 };

@@ -380,3 +380,22 @@ fn the_relaxed_open_lids_frame_the_pupil_and_cover_the_top_of_the_iris() {
         );
     }
 }
+
+#[test]
+fn upper_lid_roll_turns_under_the_skin_of_the_brow() {
+    let mesh = posed(&Character::default(), Preview::Rest);
+    for side in [-1., 1.] {
+        let crease = mesh.vertices.iter().filter(|v| {
+            v.material.abs() < 0.5
+                && v.position[2] > 0.040
+                && (v.position[0] * side - 0.0305).abs() < 0.002
+                && (1.626..1.631).contains(&v.position[1])
+        });
+        let roll = crease.clone().filter(|v| v.normal[1] > 0.44).count();
+        let hood = crease.filter(|v| v.normal[1] < -0.49).count();
+        assert!(
+            roll >= 10 && hood >= 10,
+            "insufficient crease relief, roll {roll}, hood {hood}"
+        );
+    }
+}
