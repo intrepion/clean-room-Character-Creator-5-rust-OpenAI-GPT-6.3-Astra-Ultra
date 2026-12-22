@@ -115,11 +115,11 @@ impl Armature {
             if y < 917. {
                 return Weight::pair(arm + 1, arm + 2, elevation(arm + 2) - y, 24.);
             }
-            if y < 1210. {
+            if y < 1170. {
                 return Weight::pair(arm, arm + 1, elevation(arm + 1) - y, 65.);
             }
             let influence = body::sleeve_influence(mesh, index);
-            return Weight::pair(2, arm, influence - 0.42, 0.42);
+            return Weight::pair(2, arm, influence - 0.465, 0.465);
         }
         if mesh.legs.contains(&index) {
             if y < 260. {
@@ -152,7 +152,7 @@ impl Armature {
         for (i, joint) in self.joints.iter().enumerate() {
             let side = if i >= 11 { -1. } else { 1. };
             let rotation = match (pose, i) {
-                (Preview::OpenArms, 5 | 11) => Mat4::from_rotation_z(1.25 * side),
+                (Preview::OpenArms, 5 | 11) => Mat4::from_rotation_z(1.263 * side),
                 (Preview::Greeting, 11) => Mat4::from_rotation_z(-0.93),
                 (Preview::Greeting, 12) => Mat4::from_rotation_x(-1.65),
                 _ => Mat4::IDENTITY,

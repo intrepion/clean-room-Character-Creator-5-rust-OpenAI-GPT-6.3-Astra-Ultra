@@ -164,9 +164,9 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
 const CIRCUMFERENCE: usize = 48;
 const UNDERARM_ROWS: usize = 56;
 const CAP_ROWS: usize = 24;
-const SEAM_CENTER: f32 = 1338.;
-const SEAM_HEIGHT: f32 = 95.;
-const OPENING: f32 = 0.78;
+const SEAM_CENTER: f32 = 1356.;
+const SEAM_HEIGHT: f32 = 77.;
+const OPENING: f32 = 0.686;
 
 pub(super) fn sleeve_influence(mesh: &Mesh, index: usize) -> f32 {
     // Each arm begins with the sleeve. Attach the cap edge entirely to
@@ -232,9 +232,9 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
             let slope = 0.5 + 0.5 * outward;
             let crown = attach
                 + vec3(
-                    side * (19. + 114. * slope + muscle),
-                    -23. - 10. * slope,
-                    -21. * z,
+                    side * (13. + 138. * slope + muscle),
+                    -13. + 13. * slope,
+                    -12. * z,
                 );
             let t = 1. - cap;
             let mut p = elbow * t.powi(3)
@@ -244,7 +244,7 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
             let ripple =
                 2.9 * pulse((cap - 0.56) / 0.22) * (18. * cap + 3. * z).sin() * (1. - slope);
             p += vec3(s, 0., z) * ripple;
-            let dye = 0.97 - 0.22 * pulse((cap - 1.) / 0.038) - 0.32 * (1. - slope).powi(5) * cap
+            let dye = 0.97 - 0.135 * pulse((cap - 1.) / 0.038) - 0.25 * (1. - slope).powi(5) * cap
                 + 0.027 * ripple;
             (p, shirt * dye)
         },

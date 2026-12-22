@@ -97,3 +97,23 @@ fn sleeves_stay_joined_to_the_shoulders_without_buried_caps_when_posing() {
         }
     }
 }
+
+#[test]
+fn extended_upper_arm_keeps_a_smooth_deltoid_silhouette() {
+    let mesh = graphics::posed(&Character::default(), graphics::Preview::OpenArms);
+    let top = |at: f32| {
+        mesh.vertices
+            .iter()
+            .filter(|v| (v.position[0] - at).abs() < 0.012)
+            .map(|v| v.position[1])
+            .reduce(f32::max)
+            .unwrap()
+    };
+    let acromion = top(0.21);
+    let biceps = top(0.31);
+    assert!(
+        acromion >= biceps,
+        "shoulder droops below the biceps by {} mm",
+        (biceps - acromion) * 1000.
+    );
+}
