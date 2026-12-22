@@ -497,13 +497,16 @@ impl Face {
 }
 
 fn root_height(t: f32, swept: bool) -> f32 {
-    let front = t.cos().max(0.);
-    let recede = fall((t.sin().abs() - 0.976) * 32.);
-    let fringe = (t * 41. + 0.6 * (t * 19.).sin()).sin() * 0.8 + (t * 83.).cos() * 0.45;
-    74. + 42. * t.cos()
-        + (if swept { 63. } else { 55. }) * front.sqrt()
-        + 4.5 * (t * 4.).sin() * front
-        - 15. * recede * front.sqrt()
+    // Round the frontal corners into a small widow's peak. The temple
+    // dips in front of the ear, rises over its rim, then follows the nape.
+    let (s, z) = t.sin_cos();
+    let a = s.abs().atan2(z);
+    let temple = fall((a - 1.28) / 0.155);
+    let ear = fall((a - 1.66) / 0.29);
+    let corners = fall((a - 0.59) / 0.31);
+    let fringe = 0.9 * (t * 29. + (t * 13.).cos()).sin() + 0.6 * (t * 73.).cos();
+    104. + 63. * z + (if swept { 14. } else { 10. }) * corners + 3.2 * (t * 3.).sin() - 19. * temple
+        + 33. * ear
         + fringe
 }
 
@@ -607,142 +610,614 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
     hair(mesh, c, &face);
 }
 
-// A cap follows the cranium from nape to temples. Tapered fluted locks
-// follow a changing longitude so that they part and sweep over the crown.
-fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
-    if c.get("hair") == 2 {
-        return;
-    }
-    let style = c.get("hair");
-    let swept = style == 0;
-    let bob = style == 3;
-    let coils = style == 4;
-    let hair = palette(c, "hair_color");
-    let lock = |t: f32, v: f32, layer: f32| {
-        let sweep = if swept {
-            0.87
-        } else if bob {
-            -0.23
-        } else {
-            0.075
-        };
-        let angle = t - sweep * v * (1.35 + 0.48 * v);
-        let (s, z) = angle.sin_cos();
-        let front = t.cos().max(0.);
-        let hairline = root_height(t, swept);
-        let y = hairline + (230. - hairline) * (1. - (1. - v).powi(2));
-        let [w, f, b] = section(SKULL, y);
-        let tuft = if swept {
-            12. * front * (1. - v) * v * 4. + 5.0
-        } else if coils {
-            let wave = (32. * t + 2.1 * (v * 52.).cos()).sin();
-            let whorl = (75. * v + 2.4 * (t * 24.).sin()).cos();
-            (14. + 3.5 * wave + 3.5 * whorl) * (1. - 0.43 * v)
-        } else if bob {
-            9. + 4. * (v * TAU * 0.5).sin()
-        } else {
-            1.6
-        };
-        let shell = (tuft + layer) * (0.32 + 0.68 * (v * 8.).min(1.));
-        let r = face.radius(y, w) + shell * (1. - v * v) + 3. * v * v;
-        let mut p = vec3(
-            s * r,
-            1510. + y + shell * (0.35 + 0.65 * v),
-            0.5 * (f + b + (f - b) * z) + shell * z * (1. - v) + v * v * z * 3.,
-        );
-        p.x -= sweep * 16. * v * v;
-        p.z -= v * v * 6.;
+// Each guide traces one lock from its part to its tip, in head-local mm.
+// Interpolate twice to form a continuous surface. This allows nearby
+// fibres to share the same bend without lying in parallel grooves.
+type Guide<const N: usize> = [[i16; 3]; N];
+const BOB: &[Guide<9>] = &[
+    [
+        [0, 176, 81],
+        [16, 181, 94],
+        [38, 165, 95],
+        [55, 134, 79],
+        [67, 104, 62],
+        [69, 72, 49],
+        [66, 36, 44],
+        [58, 8, 48],
+        [54, -14, 44],
+    ],
+    [
+        [0, 186, 77],
+        [23, 196, 94],
+        [52, 182, 91],
+        [68, 155, 73],
+        [75, 111, 55],
+        [77, 68, 43],
+        [74, 23, 40],
+        [65, -16, 35],
+        [49, -41, 29],
+    ],
+    [
+        [0, 200, 57],
+        [33, 215, 75],
+        [61, 205, 73],
+        [76, 168, 60],
+        [86, 121, 44],
+        [87, 69, 35],
+        [83, 24, 28],
+        [73, -21, 25],
+        [59, -53, 37],
+    ],
+    [
+        [0, 219, 33],
+        [35, 235, 51],
+        [61, 215, 52],
+        [81, 181, 33],
+        [91, 128, 19],
+        [93, 71, 17],
+        [91, 23, 20],
+        [80, -18, 14],
+        [62, -54, 17],
+    ],
+    [
+        [0, 228, 7],
+        [31, 240, 23],
+        [61, 220, 21],
+        [83, 187, 17],
+        [93, 134, 2],
+        [96, 75, -4],
+        [94, 20, -9],
+        [82, -23, -8],
+        [68, -51, 4],
+    ],
+    [
+        [0, 230, -21],
+        [31, 240, -12],
+        [60, 225, -15],
+        [80, 187, -23],
+        [92, 143, -33],
+        [97, 87, -35],
+        [92, 25, -28],
+        [86, -23, -18],
+        [70, -48, -21],
+    ],
+    [
+        [0, 226, -46],
+        [30, 235, -48],
+        [58, 222, -54],
+        [78, 189, -58],
+        [86, 144, -68],
+        [87, 84, -69],
+        [84, 28, -60],
+        [80, -17, -52],
+        [67, -45, -39],
+    ],
+    [
+        [0, 218, -63],
+        [27, 222, -75],
+        [51, 209, -87],
+        [67, 181, -92],
+        [69, 141, -103],
+        [69, 89, -102],
+        [67, 34, -93],
+        [63, -9, -82],
+        [50, -45, -71],
+    ],
+    [
+        [0, 207, -83],
+        [18, 207, -99],
+        [30, 195, -105],
+        [40, 170, -117],
+        [41, 131, -126],
+        [39, 84, -126],
+        [37, 34, -118],
+        [37, -10, -105],
+        [34, -41, -90],
+    ],
+    [
+        [0, 200, -90],
+        [0, 200, -109],
+        [0, 187, -119],
+        [0, 166, -128],
+        [0, 127, -133],
+        [0, 81, -133],
+        [0, 32, -128],
+        [0, -9, -115],
+        [0, -37, -97],
+    ],
+];
+
+// The heavy side sweeps diagonally towards the opposite temple. Its
+// shorter counterpart turns back along the side of the head.
+const SWEEP: &[Guide<7>] = &[
+    [
+        [34, 175, 74],
+        [21, 180, 88],
+        [-2, 168, 91],
+        [-28, 161, 86],
+        [-49, 162, 76],
+        [-65, 158, 54],
+        [-72, 150, 31],
+    ],
+    [
+        [35, 181, 74],
+        [20, 193, 94],
+        [-6, 184, 100],
+        [-34, 175, 94],
+        [-58, 174, 78],
+        [-72, 171, 55],
+        [-77, 151, 27],
+    ],
+    [
+        [35, 194, 64],
+        [14, 212, 85],
+        [-16, 206, 96],
+        [-46, 193, 85],
+        [-65, 185, 67],
+        [-77, 171, 41],
+        [-79, 144, 15],
+    ],
+    [
+        [34, 208, 46],
+        [12, 229, 66],
+        [-18, 227, 78],
+        [-46, 212, 73],
+        [-72, 196, 58],
+        [-82, 171, 31],
+        [-77, 148, 0],
+    ],
+    [
+        [33, 217, 23],
+        [10, 236, 47],
+        [-24, 238, 57],
+        [-55, 224, 51],
+        [-77, 196, 32],
+        [-84, 174, 11],
+        [-78, 154, -6],
+    ],
+    [
+        [29, 224, -5],
+        [6, 240, 19],
+        [-25, 241, 27],
+        [-57, 225, 17],
+        [-78, 197, 3],
+        [-84, 170, -12],
+        [-78, 149, -27],
+    ],
+    [
+        [25, 224, -30],
+        [3, 240, -16],
+        [-27, 242, -10],
+        [-56, 225, -19],
+        [-77, 195, -30],
+        [-81, 169, -39],
+        [-75, 142, -50],
+    ],
+    [
+        [21, 219, -55],
+        [1, 233, -51],
+        [-29, 230, -51],
+        [-57, 211, -59],
+        [-73, 184, -68],
+        [-73, 159, -76],
+        [-64, 136, -79],
+    ],
+    [
+        [18, 207, -77],
+        [0, 222, -79],
+        [-23, 219, -82],
+        [-46, 205, -92],
+        [-56, 178, -98],
+        [-58, 153, -100],
+        [-50, 129, -96],
+    ],
+    [
+        [14, 197, -93],
+        [5, 207, -100],
+        [-9, 201, -109],
+        [-22, 183, -116],
+        [-25, 163, -118],
+        [-24, 141, -116],
+        [-16, 122, -110],
+    ],
+];
+const TUCK: &[Guide<7>] = &[
+    [
+        [34, 175, 74],
+        [41, 179, 77],
+        [49, 172, 72],
+        [60, 160, 62],
+        [67, 147, 48],
+        [70, 131, 37],
+        [71, 112, 28],
+    ],
+    [
+        [35, 187, 64],
+        [47, 202, 76],
+        [59, 194, 74],
+        [66, 167, 57],
+        [74, 145, 45],
+        [76, 125, 29],
+        [72, 113, 21],
+    ],
+    [
+        [35, 204, 51],
+        [47, 213, 66],
+        [63, 202, 65],
+        [71, 177, 46],
+        [78, 157, 27],
+        [78, 139, 14],
+        [74, 125, 7],
+    ],
+    [
+        [32, 219, 21],
+        [48, 222, 36],
+        [63, 207, 32],
+        [75, 186, 23],
+        [80, 164, 8],
+        [79, 143, -3],
+        [75, 128, -11],
+    ],
+    [
+        [30, 224, -8],
+        [46, 225, 5],
+        [63, 212, 1],
+        [74, 189, -7],
+        [80, 163, -19],
+        [80, 144, -29],
+        [74, 127, -31],
+    ],
+    [
+        [25, 224, -30],
+        [43, 224, -24],
+        [61, 210, -30],
+        [75, 189, -38],
+        [80, 165, -49],
+        [77, 144, -55],
+        [68, 118, -60],
+    ],
+    [
+        [21, 219, -55],
+        [40, 219, -56],
+        [56, 203, -65],
+        [67, 181, -78],
+        [70, 159, -83],
+        [67, 134, -86],
+        [57, 110, -83],
+    ],
+    [
+        [18, 207, -77],
+        [32, 209, -85],
+        [43, 198, -95],
+        [51, 178, -104],
+        [54, 153, -106],
+        [51, 130, -103],
+        [39, 109, -101],
+    ],
+    [
+        [14, 197, -93],
+        [16, 207, -103],
+        [18, 198, -112],
+        [17, 178, -118],
+        [11, 154, -120],
+        [4, 130, -117],
+        [-2, 104, -107],
+    ],
+];
+
+// Uniform Catmull-Rom interpolation in control-point index space.
+fn spline(length: usize, t: f32, sample: impl Fn(usize) -> Vec3) -> Vec3 {
+    let i = (t as usize).min(length - 2);
+    let f = t - i as f32;
+    let a = sample(i.saturating_sub(1));
+    let b = sample(i);
+    let c = sample(i + 1);
+    let d = sample((i + 2).min(length - 1));
+    // Continue past the end along the terminal tangent. Extrapolating
+    // the cubic there would fold longer strands back on themselves.
+    let h = f.clamp(0., 1.);
+    b.lerp(c, 0.5 * (f + h))
+        + 0.5 * h * (1. - h) * ((2. * b - a - c) * (1. - h) + (2. * c - b - d) * h)
+}
+
+// The same seed always produces the same groom, including in a pose.
+// Separate channels for drift, length, width and pigmentation.
+fn variation(index: u32, channel: u32) -> f32 {
+    let bits = index.wrapping_mul(0x9e3779b9) ^ channel.wrapping_mul(0x27d4eb2d);
+    let mixed = (bits ^ (bits >> 16)).wrapping_mul(0x85ebca6b);
+    (mixed as i32) as f32 / 2147483648.
+}
+
+fn comb<const N: usize>(
+    mesh: &mut Mesh,
+    face: &Face,
+    hair: Vec3,
+    guides: &[Guide<N>],
+    side: f32,
+    bob: bool,
+) {
+    let last = (guides.len() - 1) as f32;
+    // s advances from the forehead to the nape. v runs along a lock.
+    // Invert winding on the right so that the surface faces out.
+    let path = |s: f32, v: f32| {
+        let mut p = spline(guides.len(), s, |i| {
+            spline(N, v * (N - 1) as f32, |j| {
+                Vec3::from(guides[i][j].map(f32::from))
+            })
+        });
+        if bob {
+            // Part to the right of center. Allow the heavier left side to
+            // curve slightly inward under the jaw.
+            p.x = side * p.x
+                + 10. * (1. - v).powi(3) * (1. - s / last)
+                + 6.5 * v * (s * 1.1 + v * 10.).sin();
+            p.y += 6. * (s * 1.2 + v * 3.2).sin() * v * side;
+            p.z += 5. * (s * 1.4 + v * 7.).sin() * v * side;
+        }
+        // Expose a narrow part at the roots before the locks gain volume.
+        let opening = (1. - v * 5.).max(0.).powi(2);
+        let crown = 1.0 - fall(s * 0.5);
+        p.z += (1.8 - 0.55 * s) * opening;
+        p.y += (0.34 + crown * 3.9) * opening;
+        p.x += side * opening * (0.43 + 0.32 * (s * 7.).sin());
+        p.x *= face.width;
+        p.y += 1510.;
         p
     };
-    if coils {
-        mesh.patch(320, 108, true, HAIR, |u, v| {
-            let phase = u * TAU;
-            let coil = (phase * 61. + 3. * (v * 82.).cos()).cos();
-            let wisp = (phase * 108. + 5. * (v * 44.).sin()).sin();
-            let curl = (coil + wisp) * (1. - v * v);
-            let h = v + 0.017 * curl * (1. - v);
+    let locks = if bob {
+        90
+    } else if side < 0. {
+        80
+    } else {
+        52
+    };
+    let rows = if bob { 34 } else { 24 };
+    // A darker layer follows the same guides inside the groom. Leave the
+    // margins and tips free so the silhouette can break into wisps.
+    mesh.patch(60, rows, false, HAIR, |u, v| {
+        let u = if side < 0. { u } else { 1. - u };
+        let mut p = path(
+            0.18 + (last - 0.14) * u,
+            v * (0.862 + 0.075 * u + 0.025 * (u * 84.).sin() + 0.021 * (u * 43.).cos()),
+        );
+        p.x *= 0.974;
+        if bob {
+            p.x *= 1. - 0.11 * v * v * v;
+        }
+        p.y -= 1.8;
+        p.z *= 0.971;
+        (p, hair * (0.53 + 0.08 * (123. * u).sin()))
+    });
+    for i in 0..locks * 3 + 68 {
+        let fine = i >= locks;
+        let fringe = i >= locks * 3;
+        let r = |k| variation(i + if side < 0. { 911 } else { 173 }, k);
+        let center = if fringe {
+            (i - locks * 3) as f32 * 0.25 - 1.04
+        } else if fine {
+            (i - locks) as f32 * 0.5
+        } else {
+            i as f32
+        };
+        let s = (center + 0.28 * r(0)) * last / locks as f32;
+        let tone = hair * (1.01 + 0.17 * r(1));
+        let reach = 0.999 + r(2) * (if bob { 0.070 } else { 0.10 });
+        let spread = if fringe {
+            0.26 + 0.09 * r(4)
+        } else if fine {
+            0.34 + 0.155 * r(4)
+        } else {
+            (248. + 55. * r(4)) / locks as f32
+        };
+        let segments = if fine { 1 } else { 5 };
+        // Adjacent vertices share a tangent frame along each row.
+        let mut point = Vec3::ZERO;
+        let mut across = Vec3::ZERO;
+        let mut normal = Vec3::ZERO;
+        let mut width = 0.;
+        let mut color = Vec3::ZERO;
+        mesh.patch_indexed(segments, rows, false, HAIR, |a, b| {
+            if a == 0 {
+                let t = b as f32 / rows as f32;
+                let v = t * reach;
+                let wave = (t * 9. + s * 3. + 1.5 * r(5)).sin();
+                let lift = (t * TAU * 0.5).sin().max(0.).sqrt();
+                let u = s + 0.083 * wave * lift + r(6) * t * 0.17;
+                let p = path(u, v);
+                let tangent = path(u, v + 0.003) - path(u, v - 0.003);
+                let lateral = (path(u + 0.01, v) - path(u - 0.01, v)) * -side;
+                normal = lateral.cross(tangent).normalize_or_zero();
+                across = tangent.cross(normal).normalize_or_zero();
+                let loose = if fine { 1.44 + 1.77 * r(8) } else { 0.0 };
+                let ripple = 2.15 * (1.5 * s + wave + t * 5.).cos() + 1.06 * r(7);
+                point = p
+                    + normal * (ripple + loose) * lift
+                    + across * ((r(9) * t + wave * lift) * (1.8 + loose * 0.5));
+                // Loose face-framing fibres bow away from the main lock.
+                if fringe {
+                    let bend = lift * (3.45 + 3.4 * r(15) + 2.35 * wave);
+                    point.z += 2.6 * lift;
+                    if bob {
+                        point.x -= side * bend * (0.68 + 0.40 * (t * 7. + r(16)).cos());
+                        point.y -= 1.22 * bend;
+                    } else {
+                        point.y -= bend * (0.80 - 0.19 * side);
+                    }
+                }
+                width = spread * (1. - 0.96 * t.powi(8)) * (0.70 + 0.51 * lift);
+                color = tone * (0.55 + 0.45 * (t * 5.).min(1.) + 0.07 * wave);
+            }
+            let x = a as f32 * 2. / segments as f32 - 1.;
+            let ridge = 1. - x * x;
+            let tint = 0.9 + ridge * 0.12 + 0.19 * r(10 + a as u32);
             (
-                lock(phase, h.max(0.), 2. * curl),
-                hair * (0.81 + 0.20 * curl),
+                point + across * (x * width) + normal * (0.14 * ridge * width),
+                color * tint,
             )
         });
+    }
+}
+
+fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
+    let style = c.get("hair");
+    if style == 2 {
         return;
     }
-    if bob {
-        // Lines of hair run continuously from the crown down over the ears.
-        // Curve the ends towards the neck and vary their length at the part.
-        for i in 0..76 {
-            let t = i as f32;
-            let variation = (t * 37.7 + 2. * (t * 3.44).sin()).sin();
-            let wave = (t * 0.31).cos();
-            mesh.patch(8, 52, false, HAIR, |u, v| {
-                let angle = 0.94 + (t - 1.72 * (u - 0.5)) * (TAU - 1.88) / 75.;
-                let (s, z) = angle.sin_cos();
-                let edge = (u - 0.5) * 2.;
-                let width = 1. - edge * edge;
-                let top = lock(angle, 0.32, 1.2);
-                let length = 1470. + 12. * wave + variation * 6. + edge * edge * 3.;
-                let blend = (v * 3.6).min(1.);
-                let bulge = ((v * 0.89 + 0.11) * TAU * 0.5).sin();
-                let volume = 16. * bulge + 3. * width + variation * 2.5;
-                let x = s * (face.width * 78. + volume + wave * 3. * (v * TAU).sin());
-                let end = vec3(x, length, -12. + (98. + volume) * z + 9. * v * wave);
-                let mut p = top.lerp(end, blend);
-                p.y = top.y + (length - top.y) * v;
-                let sheen = 0.82 + 0.16 * variation + 0.08 * (u * 23.).sin() + 0.15 * width;
-                (p, hair * sheen * (0.9 + 0.1 * bulge))
-            });
-        }
-    }
-    mesh.patch(160, 44, true, HAIR, |u, v| {
-        (
-            lock(u * TAU, v, 0.),
-            hair * (0.86 + 0.1 * (u * TAU * 53.).cos()),
-        )
+    let hair = palette(c, "hair_color");
+    let swept = style == 0;
+    let coils = style == 4;
+    // Move from the hairline to the crown. The quadratic spacing gives
+    // smaller height steps as the surface becomes nearly horizontal.
+    let scalp = |t: f32, v: f32| {
+        let a = t + (0.043 * (4. * t).cos() + 0.18) * v;
+        let (s, z) = a.sin_cos();
+        let edge = root_height(t, swept) + if style == 3 { 12. * z.max(0.) } else { 0. };
+        let y = edge + (230. - edge) * (1. - (1. - v).powi(2));
+        let [w, f, b] = section(SKULL, y);
+        let rise = ((y - 148.) / 82.).clamp(-0.45, 1.);
+        let normal = vec3(s, rise * 1.7, z).lerp(Vec3::Y, v * v).normalize();
+        let p = vec3(
+            s * face.radius(y, w),
+            1510. + y,
+            0.5 * (f + b + (f - b) * z),
+        );
+        let density = (v * 7.).clamp(0., 1.);
+        let wave =
+            (17. * t + 1.7 * (v * 8. + 4. * t).cos()).cos() + 0.44 * (51. * t + v * 11.).sin();
+        let loft = if coils {
+            14. + (1. - v.powi(2)) * (wave * 1.3 + 1.6 * (51. * v + (t * 34.).sin() * 3.).sin())
+        } else if style == 1 {
+            4.9 + wave * 0.42
+        } else {
+            (3. + wave * 0.45) * (1. - v)
+        };
+        (p + normal * (0.7 + loft * density), normal)
+    };
+    mesh.patch(148, 32, true, HAIR, |u, v| {
+        let a = TAU * u;
+        let (p, _) = scalp(a, v);
+        let tone = (if coils { 0.46 } else { 0.67 })
+            + 0.08 * (a * 61. + 1.4 * (v * 11.).cos()).sin()
+            + 0.06 * (a * 13. + v * 8.).cos();
+        (p, hair * tone)
     });
-    // Tapered locks crossing the forehead on the long side of the part.
+    // Staggered finer fibres blend into the skin along the temples,
+    // hairline and nape. Longer ones climb through the underlayer.
+    for i in 0..510 {
+        let r = |k| variation(i, k);
+        let a = (i as f32 + 0.46 * r(1)) * TAU / 510.;
+        let front = a.cos().max(0.);
+        let tone = hair * (0.90 + 0.20 * r(2));
+        let short = i % 2 == 0;
+        let spread = if short { 0.0025 } else { 0.013 };
+        let len = if short {
+            0.11 + 0.05 * r(3)
+        } else {
+            0.26 + 0.12 * r(3)
+        };
+        mesh.patch(
+            if short { 1 } else { 2 },
+            if short { 5 } else { 12 },
+            false,
+            HAIR,
+            |u, v| {
+                let x = 2. * u - 1.;
+                let h = len * v - (0.009 + 0.020 * r(4)) * (0.6 + front);
+                let angle = a
+                    + spread * x * (0.08 + 3.7 * v * (1. - v))
+                    + 0.08 * (v * 3.3).sin() * (a.sin() + 0.37 * r(5));
+                let (p, n) = scalp(angle, h);
+                let arch = (TAU * 0.5 * v).sin();
+                let relief = arch * (0.74 + 0.35 * r(6) + 0.32 * (1. - x * x));
+                (p + n * relief, tone * (0.86 + 0.14 * arch - 0.075 * x * x))
+            },
+        );
+    }
     if swept {
-        for i in 0..52 {
-            let t = i as f32;
-            let angle = 0.87 - t * 0.034;
-            let split = (t * 37.9).sin();
-            mesh.patch(6, 26, false, HAIR, |u, v| {
-                let progress = v;
-                let a = angle - 0.49 * (1. - v).powi(2)
-                    + (u - 0.5) * (0.016 + 0.13 * v.sqrt())
-                    + 0.06 * split * (v * 5.).sin();
-                let root = (-0.14 - 0.07 * split) * fall((angle - 0.32) / 0.47);
-                let h = root + (0.83 - root) * v;
-                let tube = 1. - (2. * u - 1.).powi(2);
-                let mut p = lock(
-                    a,
-                    h.max(0.),
-                    (3.1 + split * 2. + tube * 2.9) * (0.5 + 0.5 * (v * 3.).sin()),
-                );
-                p.y += h.min(0.) * 86.;
-                p.z += 5. + 6. * (1. - progress) * tube;
-                (
-                    p,
-                    hair * (0.80 + 0.20 * tube + split * 0.21 + 0.16 * (u * 24. + v).cos()),
-                )
-            })
+        comb(mesh, face, hair, SWEEP, -1., false);
+        comb(mesh, face, hair, TUCK, 1., false);
+    }
+    if style == 3 {
+        for side in [-1., 1.] {
+            comb(mesh, face, hair, BOB, side, true);
         }
     }
-    for i in 0..104 {
-        let t = i as f32;
-        let phase = t * TAU / 104.;
-        let variation = (t * 131.1).sin();
-        let tone = hair * (1.05 + variation * 0.17);
-        mesh.patch(6, 24, false, HAIR, |u, v| {
-            let edge = (2. * u - 1.).abs();
-            let root = 0.025 * (variation + 0.1);
-            let h = v * (1. - root) + root;
-            let a = phase + (u - 0.5) * 0.095 + variation * 0.055 * (4.1 * v).sin();
-            let tuft = (1. - edge * edge) * (1. - v.powi(2)) * (if swept { 3.1 } else { 0.65 });
+    if style == 1 {
+        crop(mesh, hair, scalp);
+    }
+    if coils {
+        curls(mesh, hair, scalp);
+    }
+}
+
+// A golden-angle spiral distributes roots without rings or a visible
+// grid. Bias it towards the larger nape area, and reduce the density of
+// roots at the pole as the scalp circumference decreases.
+fn hair_root(index: u32, count: u32) -> (f32, f32) {
+    let a = index as f32 * 2.399963 + 0.029 * variation(index, 0);
+    let t = a + 0.25 * a.sin() + 0.048 * (2. * a).sin();
+    let v = 1. - (1. - (index as f32 + 0.5) / count as f32).sqrt();
+    (t, v)
+}
+
+fn crop(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) {
+    const COUNT: u32 = 5700;
+    for i in 0..COUNT {
+        let r = |k| variation(i, k);
+        let (t, v) = hair_root(i, COUNT);
+        let (origin, n) = scalp(t, v);
+        let lateral = vec3(t.cos(), 0., -t.sin());
+        let up = n.cross(lateral).normalize();
+        let flow = vec3(-0.47, -0.55, 0.63);
+        let tangent =
+            (flow - n * flow.dot(n) + lateral * (0.39 * r(1)) + up * (0.29 * r(2))).normalize();
+        let across = tangent.cross(n);
+        let fade = 0.26 + 0.74 * (v * 6.).min(1.);
+        let length = (8.1 + 3.6 * r(3)) * fade;
+        let width = 1.52 + 0.72 * r(4);
+        let tone = hair * (0.94 + 0.18 * r(5));
+        mesh.patch(1, 2, false, HAIR, |u, h| {
+            let x = (2. * u - 1.) * (1.022 - h);
+            let arch = h * (1.8 - 1.1 * h);
+            let p = origin
+                + tangent * (length * h)
+                + across * (width * x + r(6) * h * h)
+                + n * (((3.5 + 1.85 * r(7)) * fade) * arch - 0.8);
+            (p, tone * (0.61 + 0.34 * h + 0.12 * x))
+        });
+    }
+}
+
+fn curls(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) {
+    // Phase and tilt vary per curl. The helical path lifts clear of
+    // the shell and then sinks back into neighbouring coils.
+    const COUNT: u32 = 1365;
+    for i in 0..COUNT {
+        let r = |k| variation(i, k);
+        let (t, v) = hair_root(i, COUNT);
+        let (origin, n) = scalp(t, v);
+        let lateral = vec3(t.cos(), 0., -t.sin());
+        let (sin, cos) = (r(8) * 2.2).sin_cos();
+        let across = lateral * cos + n.cross(lateral) * sin;
+        let up = n.cross(across).normalize();
+        let size = 4.7 + 1.56 * r(1);
+        let layer = 2.9 + 3.0 * r(2);
+        let tint = hair * (0.905 + 0.19 * r(3));
+        mesh.patch(2, 11, false, HAIR, |u, h| {
+            let phi = TAU * (r(4) + h * (1.07 + 0.30 * r(5)));
+            let (s, c) = phi.sin_cos();
+            let edge = 2. * u - 1.;
+            let radial = across * c + up * (s * (0.79 + 0.2 * r(6)));
+            let arch = (h * TAU * 0.5).sin();
+            let width = (1.043 - h.powi(3)) * (2.04 + 0.70 * r(7));
+            let p = origin
+                + up * (h * 4. - 2.)
+                + radial * (size + edge * width)
+                + n * ((layer + 4.1) * arch + 2.5 * c + width * (1. - edge * edge) * 0.46 - 1.7);
             (
-                lock(a, h.max(0.), tuft + 0.06) + vec3(0., h.min(0.) * 80., 0.),
-                tone * (1. - 0.41 * edge + 0.16 * (u * 17.).sin()),
+                p,
+                tint * (0.54 + arch * 0.42 - edge * edge * 0.18 + 0.13 * c),
             )
-        })
+        });
     }
 }

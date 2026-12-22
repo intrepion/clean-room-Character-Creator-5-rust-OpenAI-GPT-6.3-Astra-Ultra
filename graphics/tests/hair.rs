@@ -1,0 +1,117 @@
+use engine::Character;
+use glam::Vec3;
+use graphics::{Mesh, Preview, model, posed};
+
+// A hairline composed solely of broad ribbons reads as a hard plastic rim.
+// Count the real, fine edges that can break it up in profile and in GLB.
+fn fine_edges(mesh: &Mesh) -> usize {
+    mesh.indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .filter(|triangle| {
+            let [a, b, c] = triangle.map(|i| &mesh.vertices[i as usize]);
+            let [x, y, z] = a.position;
+            a.material == 2.
+                && y > 1.658
+                && x.abs() < 0.055
+                && z > 0.065
+                && [b, c].into_iter().any(|v| {
+                    (0.00005..0.00055).contains(&Vec3::from(a.position).distance(v.position.into()))
+                })
+        })
+        .count()
+}
+
+#[test]
+fn fine_strands_break_up_the_front_hairline_on_every_cut() {
+    let mut c = Character::default();
+    for style in [0, 1, 3, 4] {
+        c.set("hair", style).unwrap();
+        let edges = fine_edges(&model(&c));
+        assert!(edges > 120, "style {style} has only {edges} fine edges");
+    }
+}
+
+#[test]
+fn bob_and_swept_hair_rise_on_both_sides_of_a_part() {
+    let mut c = Character::default();
+    for (style, part) in [(3, 0.010), (0, 0.035)] {
+        c.set("hair", style).unwrap();
+        let mesh = model(&c);
+        let crest = |at: f32| {
+            mesh.vertices
+                .iter()
+                .filter_map(|v| {
+                    let [x, y, z] = v.position;
+                    (v.material == 2. && (x - at).abs() < 0.003 && z > 0.073).then_some(y)
+                })
+                .fold(0.0_f32, f32::max)
+        };
+        for offset in [-0.025, 0.025] {
+            assert!(
+                crest(part + offset) > crest(part) + 0.005,
+                "style {style} at {part} {} vs {}",
+                crest(part + offset),
+                crest(part)
+            );
+        }
+    }
+}
+
+#[test]
+fn changing_expression_or_pigment_preserves_the_groom() {
+    let mut c = Character::default();
+    for style in 0..=4 {
+        c.set("head", if style % 2 == 0 { 100 } else { -100 })
+            .unwrap();
+        c.set("hair", style).unwrap();
+        c.set("hair_color", 0).unwrap();
+        let original = model(&c);
+        c.set("hair_color", 5).unwrap();
+        let edited = posed(&c, Preview::Smile);
+        assert_eq!(original.indices, edited.indices);
+        for (a, b) in original.vertices.iter().zip(edited.vertices) {
+            if a.material == 2. && a.position[1] > 1.66 {
+                assert_eq!(a.position, b.position);
+                assert_ne!(a.color, b.color);
+            }
+        }
+    }
+}
+
+// Tapered end triangles have a submillimetre edge at the tip and
+// extend a millimetre or more along the strand.
+fn tip_count(mesh: &Mesh, width: f32, inside: impl Fn([f32; 3]) -> bool) -> usize {
+    mesh.indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .filter(|triangle| {
+            let [a, b, c] = triangle.map(|i| &mesh.vertices[i as usize]);
+            a.material == 2.
+                && inside(a.position)
+                && Vec3::from(c.position).distance(b.position.into()) < width
+                && Vec3::from(c.position).distance(a.position.into()) > 0.001
+        })
+        .count()
+}
+
+#[test]
+fn a_crop_has_individual_short_tips_around_the_crown() {
+    let mut c = Character::default();
+    c.set("hair", 1).unwrap();
+    let tips = tip_count(&model(&c), 0.00015, |[_, y, _]| y > 1.744);
+    assert!(tips > 100, "only {tips} fine tips on top");
+}
+
+#[test]
+fn coils_have_fine_ends_at_both_temples() {
+    let mut c = Character::default();
+    c.set("hair", 4).unwrap();
+    let mesh = model(&c);
+    for side in [-1., 1.] {
+        let tips = tip_count(&mesh, 0.00028, |[x, _, z]| x * side > 0.08 && z > 0.);
+        assert!(tips > 20, "only {tips} fine curl tips at {side}");
+    }
+}
