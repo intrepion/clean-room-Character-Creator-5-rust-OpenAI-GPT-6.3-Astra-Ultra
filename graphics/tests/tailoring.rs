@@ -89,3 +89,35 @@ fn knit_binding_stands_proud_of_the_skin_at_the_base_of_the_throat() {
         }
     }
 }
+
+#[test]
+fn jacket_pockets_have_two_raised_welts_seated_on_the_front_panels() {
+    // A pocket should remain tangible under clay light. Probe its top
+    // edge where a short return produces a second layer of fabric.
+    for size in [-85, 0, 85] {
+        let mut c = Character::default();
+        c.set("garment", 2).unwrap();
+        c.set("waist", size).unwrap();
+        c.set("legs", size).unwrap();
+        let mesh = model(&c);
+        for side in [-1., 1.] {
+            let y = 1.102 + size as f32 * 0.00058;
+            let welt = mesh
+                .vertices
+                .iter()
+                .filter(|v| {
+                    let [x, h, z] = v.position;
+                    (0.050..0.132).contains(&(x * side))
+                        && (h - y).abs() < 0.068
+                        && z > 0.03
+                        && v.material == 1.
+                })
+                .filter(|v| v.normal[2] < -0.15)
+                .count();
+            assert!(
+                welt > 10,
+                "missing pocket return at size {size}, side {side}"
+            );
+        }
+    }
+}

@@ -146,9 +146,6 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
             if jacket && a.cos() > 0. {
                 // Keep the zipper seam smooth as the width of the torso changes.
                 dye *= 1. - 0.39 * (-(p.x / 13.).powi(2)).exp();
-                let pocket = (p.y - 1145. - p.x.abs() * 0.17) / 4.5;
-                let end = ((p.x.abs() - 76.) / 29.).powi(8);
-                dye *= 1. - 0.51 * (-pocket * pocket - end).exp();
             }
             let edge = (p.y - hem).min(1482. - p.y);
             let band = p.y - hem;
@@ -162,6 +159,9 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         });
     }
     if jacket {
+        for side in [-1., 1.] {
+            welt(&mut mesh, &shell, hem, side, shirt);
+        }
         // The pull tab follows the fabric profile above the zipper teeth.
         mesh.patch(20, 20, true, FABRIC, |u, v| {
             let mut p = shell(1432. + 31. * v, 0.);
@@ -202,6 +202,40 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         mesh.recalculate_normals();
     }
     mesh
+}
+
+// Each pocket runs diagonally across the cloth. Return the rolled lip
+// into the front panel, with a shadow line at the opening.
+fn welt(mesh: &mut Mesh, shell: &impl Fn(f32, f32) -> Vec3, hem: f32, side: f32, shirt: Vec3) {
+    // Angular offset, projection in mm, dye factor.
+    let strip = [
+        [-0.088, -2., 0.68],
+        [-0.084, 0.9, 0.67],
+        [-0.078, 1.4, 1.13],
+        [-0.063, 1.9, 0.74],
+        [-0.012, 3.3, 0.95],
+        [0.009, 3.8, 0.97],
+        [0.019, 3.1, 0.86],
+        [0.014, 1.2, 0.45],
+        [0.028, 1.2, 0.33],
+        [0.041, 2.1, 0.73],
+        [0.053, 2.0, 1.09],
+        [0.059, 0.7, 0.72],
+        [0.066, -1.8, 0.84],
+    ];
+    mesh.patch_indexed(strip.len(), 44, true, FABRIC, |i, j| {
+        let t = j as f32 / 44.;
+        let [offset, lift, dye] = strip[if side > 0. { i } else { strip.len() - 1 - i }];
+        let edge = ((t.min(1. - t)) * 19.).min(1.);
+        let a = side * (0.49 + 0.45 * t + offset);
+        let y = hem + 58. + 132. * t;
+        let p = shell(y, a);
+        let (x, z) = a.sin_cos();
+        (
+            p + vec3(x, 0., z) * (lift * edge - 1.4 * (1. - edge)),
+            shirt * dye,
+        )
+    });
 }
 
 // The sleeve starts at the cuff and follows a ring of cubic arcs up to
