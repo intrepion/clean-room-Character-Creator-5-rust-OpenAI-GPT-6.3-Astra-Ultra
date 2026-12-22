@@ -297,6 +297,7 @@ struct Scene {
     uniforms: gpu::Buffer,
     bind: gpu::BindGroup,
     attachments: Attachments,
+    patterns: MeshCache,
     geo: Option<Geometry>,
     srgb: bool,
 }
@@ -344,6 +345,7 @@ impl Scene {
             uniforms,
             bind,
             attachments: Attachments::new(device, w, h, format),
+            patterns: MeshCache::default(),
             geo: None,
             srgb: matches!(
                 format,
@@ -416,7 +418,7 @@ impl Scene {
             .is_none_or(|g| g.character != *c || g.preview != v.preview)
         {
             self.shadow.cached = None;
-            let mut mesh = posed(c, v.preview);
+            let mut mesh = self.patterns.posed(c, v.preview);
             let base = mesh.vertices.len() as u32;
             for p in [[-1., -1., 1.], [3., -1., 1.], [-1., 3., 1.]] {
                 mesh.vertices.push(Vertex {

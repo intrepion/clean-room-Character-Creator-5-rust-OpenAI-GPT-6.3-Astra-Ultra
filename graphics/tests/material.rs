@@ -24,3 +24,33 @@ fn raising_an_arm_keeps_every_thread_on_the_same_piece_of_cloth() {
         }
     }
 }
+
+#[test]
+fn successive_fittings_agree_with_a_fresh_character() {
+    let mut cache = graphics::MeshCache::default();
+    let mut c = Character::default();
+    for (key, value, pose) in [
+        ("jaw", 75, Preview::Rest),
+        ("jaw", -70, Preview::Rest),
+        ("head", 45, Preview::Blink),
+        ("garment", 2, Preview::Greeting),
+        ("shoulders", 72, Preview::Rest),
+        ("age", 80, Preview::OpenArms),
+        ("hair", 3, Preview::Smile),
+        ("skin", 75, Preview::Rest),
+        ("warmth", -46, Preview::Rest),
+    ] {
+        c.set(key, value).unwrap();
+        let prepared = cache.posed(&c, pose);
+        let independent = posed(&c, pose);
+        assert!(
+            prepared.indices == independent.indices,
+            "index change after {key}"
+        );
+        assert!(
+            bytemuck::cast_slice::<_, u8>(&prepared.vertices)
+                == bytemuck::cast_slice::<_, u8>(&independent.vertices),
+            "surface change after {key}"
+        );
+    }
+}

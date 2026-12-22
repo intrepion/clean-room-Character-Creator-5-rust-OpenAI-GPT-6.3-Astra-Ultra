@@ -36,18 +36,72 @@ pub fn model(c: &Character) -> Mesh {
     posed(c, Preview::Rest)
 }
 pub fn posed(c: &Character, preview: Preview) -> Mesh {
-    let motion = matches!(preview, Preview::OpenArms | Preview::Greeting).then(|| {
+    let rest = tailor(c, Preview::Rest, None);
+    fit(c, preview, rest)
+}
+
+#[derive(Clone)]
+struct Pattern {
+    mesh: Mesh,
+    neckline: Neckline,
+}
+
+#[derive(Clone)]
+struct Neckline {
+    shape: [[f32; 4]; 6],
+    opening: [f32; 96],
+    rise: f32,
+}
+
+// Only these inputs affect the unscaled clothing and hand geometry.
+// The neck itself is rebuilt because its upper edge depends on the jaw.
+const PATTERN_CONTROLS: [&str; 11] = [
+    "waist",
+    "shoulders",
+    "hips",
+    "chest",
+    "legs",
+    "neck",
+    "muscle",
+    "garment",
+    "outfit",
+    "skin",
+    "warmth",
+];
+
+/// Reuse the most recent clothing pattern across a sequence of edits.
+/// Holds no GPU state and never changes the resulting character.
+#[derive(Default)]
+pub struct MeshCache {
+    last: Option<([i16; PATTERN_CONTROLS.len()], Pattern)>,
+}
+
+impl MeshCache {
+    pub fn posed(&mut self, c: &Character, preview: Preview) -> Mesh {
+        let key = PATTERN_CONTROLS.map(|id| c.get(id));
+        if self.last.as_ref().is_none_or(|(old, _)| *old != key) {
+            self.last = Some((key, tailor(c, Preview::Rest, None)));
+        }
+        fit(c, preview, self.last.as_ref().unwrap().1.clone())
+    }
+}
+
+fn fit(c: &Character, preview: Preview, rest: Pattern) -> Mesh {
+    let motion = preview.full_length().then(|| {
         let rig = rig::Armature::new(c);
         let transforms = rig.transforms(preview);
         (rig, transforms)
     });
-    let mut mesh = tailor(c, preview, motion.as_ref().map(|(_, t)| t.as_slice()));
-    if motion.is_some() {
-        let rest = tailor(c, Preview::Rest, None);
-        for (v, pattern) in mesh.vertices.iter_mut().zip(&rest.vertices) {
+    let Pattern { mut mesh, neckline } = if let Some((_, transforms)) = &motion {
+        let mut posed = tailor(c, preview, Some(transforms));
+        for (v, pattern) in posed.mesh.vertices.iter_mut().zip(&rest.mesh.vertices) {
             v.detail = pattern.detail;
         }
-    }
+        posed
+    } else {
+        rest
+    };
+    join_neck(&mut mesh, c, neckline);
     mesh.head = mesh.vertices.len();
     head::build(&mut mesh, c, preview);
     mesh.finish(value(c, "height"));
@@ -59,7 +113,7 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
 }
 
 // Build the visible drape from the same pattern for every pose.
-fn tailor(c: &Character, preview: Preview, motion: Option<&[glam::Mat4]>) -> Mesh {
+fn tailor(c: &Character, preview: Preview, motion: Option<&[glam::Mat4]>) -> Pattern {
     let mut mesh = Mesh::default();
     let shirt = palette(c, "outfit");
     let waist = value(c, "waist") * 34.;
@@ -283,8 +337,8 @@ fn tailor(c: &Character, preview: Preview, motion: Option<&[glam::Mat4]>) -> Mes
         arms(&mut mesh, c, shirt, side, &shell, rotation);
     }
     mesh.arms.end = mesh.vertices.len();
-    collar(&mut mesh, c, shirt, &shell);
-    mesh
+    let neckline = collar(&mut mesh, c, shirt, &shell);
+    Pattern { mesh, neckline }
 }
 
 // Run a bound seam from the sleeve head to the rolled collar. Its
@@ -667,9 +721,13 @@ fn arms(
     );
 }
 
-fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32) -> Vec3) {
+fn collar(
+    mesh: &mut Mesh,
+    c: &Character,
+    shirt: Vec3,
+    shell: &impl Fn(f32, f32) -> Vec3,
+) -> Neckline {
     let neck = value(c, "neck") * 8.;
-    let tone = head::skin_tone(c);
     let (rise, clearance, shirt) = match c.get("garment") {
         1 => (13., 6., shirt.lerp(rgb(212., 208., 195.), 0.54)),
         2 => (25., 12., shirt * 0.84),
@@ -727,6 +785,20 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32)
         (p, shirt * dye)
     });
     let opening: [f32; 96] = std::array::from_fn(|i| shell(1482., TAU * i as f32 / 96.).y);
+    Neckline {
+        shape,
+        opening,
+        rise,
+    }
+}
+
+fn join_neck(mesh: &mut Mesh, c: &Character, neckline: Neckline) {
+    let Neckline {
+        shape,
+        opening,
+        rise,
+    } = neckline;
+    let tone = head::skin_tone(c);
     let nape = head::nape(c);
     mesh.patch_indexed(96, 54, true, SKIN, |i, j| {
         let y = 1400. + j as f32 * (196. / 54.);

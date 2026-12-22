@@ -4,7 +4,7 @@ use glam::{Vec3, vec3};
 mod body;
 mod head;
 mod rig;
-pub use body::{model, posed};
+pub use body::{MeshCache, model, posed};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Preview {
     #[default]
@@ -39,7 +39,7 @@ impl Vertex {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Mesh {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
