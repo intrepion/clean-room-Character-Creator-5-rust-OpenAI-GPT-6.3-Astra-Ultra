@@ -1,3 +1,6 @@
+use engine::Character;
+use graphics::View;
+
 #[test]
 #[ignore = "requires an available hardware or software device"]
 fn studio_has_a_visible_foreground() {
@@ -36,4 +39,52 @@ fn repeated_offscreen_draws_validate_viewports_and_complete_after_a_resize() {
     renderer
         .draw(&c, &view, [100, 0, 540, 480], |_, _| {})
         .unwrap();
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn the_bob_casts_light_dependent_shadows_on_the_neck() {
+    let view = View {
+        light: 1,
+        ..View::default()
+    };
+    let sample = |hair| {
+        let mut c = Character::default();
+        c.set("hair", hair).unwrap();
+        pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap()
+    };
+    let bare = sample(2);
+    let bob = sample(3);
+    // The centre of the neck remains in view for both cuts.
+    let shaded = (335..364)
+        .flat_map(|y| (266..289).map(move |x| (y * 512 + x) * 4))
+        .filter(|&i| bare[i].saturating_sub(bob[i]) > 12)
+        .count();
+    assert!(shaded > 80, "only {shaded} shaded pixels");
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn close_skin_has_local_pigment_variation_without_screen_noise_in_clay() {
+    let c = Character::default();
+    let spread = |clay| {
+        let view = View {
+            zoom: 2.6,
+            center: 0.95,
+            clay,
+            ..View::default()
+        };
+        let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+        // Green-red differences in neighbouring samples detect changes in
+        // pigmentation independently of brightness across the forehead.
+        let chroma = |i: usize| frame[i] as i32 - frame[i + 1] as i32;
+        (218..264)
+            .flat_map(|y| (188..320).map(move |x| (y * 512 + x) * 4))
+            .map(|i| (chroma(i) - chroma(i + 20)).abs())
+            .sum::<i32>() as f32
+            / (46. * 132.)
+    };
+    let skin = spread(false);
+    let clay = spread(true);
+    assert!(skin > 1.55 && clay < 0.85, "skin {skin}, clay {clay}");
 }
