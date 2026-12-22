@@ -156,3 +156,27 @@ fn reaching_creates_opposed_tension_folds_on_the_loaded_chest_panel() {
         );
     }
 }
+
+#[test]
+fn the_ribbed_waist_gathers_the_knit_in_short_uneven_tucks() {
+    let shirt = posed(&Character::default(), Preview::Rest);
+    // Just above the elastic band, loose cloth should bunch across the
+    // width. Compare the direction of the fold, clear of the side seams.
+    for y in [1.036, 1.077] {
+        let mut normals = shirt
+            .vertices
+            .iter()
+            .filter(|v| {
+                let [x, h, z] = v.position;
+                v.material == 1. && x.abs() < 0.106 && z > 0.045 && (h - y).abs() < 0.0024
+            })
+            .map(|v| (v.position[0], v.normal[0]))
+            .collect::<Vec<_>>();
+        normals.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let tucks = normals
+            .windows(3)
+            .filter(|p| p[1].1 > p[0].1 && p[1].1 > p[2].1)
+            .count();
+        assert!((3..=9).contains(&tucks), "{tucks} gathers near {y}");
+    }
+}

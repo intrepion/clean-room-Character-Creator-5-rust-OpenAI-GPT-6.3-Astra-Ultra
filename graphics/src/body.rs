@@ -109,7 +109,20 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
                     * crease((sweep + 58. - 0.25 * tip + 21. * s) / 17.)
                     * pulse((tip - 17. - 15. * s) / 50.);
         let belt_pull = belt + 14. * s - 19. * s * s + 12. * z;
-        let gather = (2.6 * pulse((belt - 85.) / 65.)
+        // The ribbed band takes up more cloth than the torso needs.
+        // Vary spacing with the local bias, so neighbouring tucks open
+        // and lean by different amounts as they leave the stitching.
+        let tuck = if belt < 184. {
+            let bias = (7. * a + 2. * z).sin();
+            let seam = 18. * a + 0.71 * bias + 0.034 * (s + 0.61 * bias) * (belt - 43.);
+            let fullness = 1.65 + 0.54 * (5. * a + 0.43).cos() + 0.44 * s;
+            let fade = pulse((belt - 67. + 17. * bias) / 45.);
+            fullness * (seam.cos() + 0.46 * (11. * a - 0.027 * belt).sin()) * fade
+        } else {
+            0.
+        };
+        let gather = (tuck
+            + 2.6 * pulse((belt - 85.) / 65.)
             + (5.9 + 1.7 * s) * crease((belt_pull - 69. + 11. * s * z) / 15.)
             + (5.2 - 2.9 * s) * crease((belt_pull - 113. - 13. * s * z) / 24.)
             + 3.6 * crease((belt_pull - 135. - 0.21 * tip) / 14.) * pulse((tip - 20.) / 39.))
