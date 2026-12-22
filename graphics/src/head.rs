@@ -1197,11 +1197,19 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
         let u = if side < 0. { u } else { 1. - u };
         let mut p = path(
             0.18 + (last - 0.14) * u,
-            v * (0.862 + 0.075 * u + 0.025 * (u * 84.).sin() + 0.021 * (u * 43.).cos()),
+            v * if bob {
+                0.798 + 0.014 * (u * 50.).cos()
+            } else {
+                0.862 + 0.075 * u + 0.025 * (u * 84.).sin() + 0.021 * (u * 43.).cos()
+            },
         );
         p.x *= 0.974;
         if bob {
-            p.x *= 1. - 0.11 * v * v * v;
+            // Roll under at the nape. Broad foundation panels end
+            // inside the groom, leaving only tapered ends below the chin.
+            p.x *= 1. - 0.20 * v * v * v;
+            let tuck = ((1564. - p.y) / 65.).clamp(0., 1.);
+            p.z *= 1. - 0.33 * tuck;
         }
         p.y -= 1.8;
         p.z *= 0.971;

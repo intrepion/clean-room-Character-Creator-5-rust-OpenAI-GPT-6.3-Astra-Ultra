@@ -387,3 +387,24 @@ fn bob_ends_clear_the_neck_and_rest_outside_the_jacket() {
         );
     }
 }
+
+#[test]
+fn bob_at_the_nape_keeps_its_underlayer_behind_the_fine_ends() {
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    let m = model(&c);
+    let largest = m
+        .indices
+        .as_chunks::<6>()
+        .0
+        .iter()
+        .filter_map(|q| {
+            let a = m.vertices[q[0] as usize];
+            let b = m.vertices[q[1] as usize];
+            (a.material == 2. && a.position[1] < 1.5 && a.position[2] < -0.06)
+                .then(|| Vec3::from(a.position).distance(b.position.into()))
+        })
+        .reduce(f32::max)
+        .unwrap();
+    assert!(largest < 0.002, "found a panel {largest} m wide");
+}
