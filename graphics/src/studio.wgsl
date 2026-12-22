@@ -26,12 +26,22 @@ fn visibility(p: vec3f, n: vec3f) -> f32 {
     var lit = 0.;
     var offset = vec2f(1.,0.);
     let step = 1. / f32(textureDimensions(light_depth).x);
+    // Separate close contact (lashes, stitching) from the softer shadow
+    // cast from a distance (jaw, hair, bent sleeves). The second set of
+    // comparisons looks past the immediate surface, about 12 mm away.
+    var far=0.;
+    var contact=0.;
+    let radius=step*0.0041/studio.key.w;
     for (var i=0; i<12; i++) {
-        let delta = step * 1.55 * sqrt(f32(i) + 0.45) * offset;
-        lit += textureSampleCompareLevel(light_depth,compare_depth,uv+delta,depth);
-        offset = vec2f(-0.7374*offset.x - 0.6755*offset.y, 0.6755*offset.x - 0.7374*offset.y);
+        let ring=sqrt(f32(i)+0.45)*offset;
+        let delta=step*1.3*ring;
+        lit+=textureSampleCompareLevel(light_depth,compare_depth,uv+delta,depth);
+        far+=textureSampleCompareLevel(light_depth,compare_depth,uv+radius*ring,depth-0.002);
+        contact+=textureSampleCompareLevel(light_depth,compare_depth,uv+delta,depth-0.002);
+        offset=vec2f(-0.7374*offset.x-0.6755*offset.y,0.6755*offset.x-0.7374*offset.y);
     }
-    return mix(lit / 12.,1.,smoothstep(0.90,1.,edge));
+    let shadow=clamp((lit+0.82*(far-contact))/12.,0.,1.);
+    return mix(shadow,1.,smoothstep(0.90,1.,edge));
 }
 
 struct Fragment {

@@ -481,3 +481,32 @@ fn yarn_rotates_with_the_forearm_in_open_arms() {
     println!("Knitted sleeve correlation {similarity}");
     assert!(similarity > 0.57);
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn studio_light_casts_a_soft_chin_shadow_over_the_neck() {
+    let view = View {
+        zoom: 1.2,
+        center: 0.864,
+        ..View::default()
+    };
+    let frame =
+        pollster::block_on(graphics::snapshot(&Character::default(), &view, 512, 512)).unwrap();
+    // A hard edge changes most of the exposure over three pixels.
+    // Check the transition along the neck, below the jaw and above the collar.
+    let sample = |x: usize, y: usize| frame[(y * 512 + x) * 4 + 1] as f32;
+    let mean = |x: usize, y: usize| (x..x + 4).map(|i| sample(i, y)).sum::<f32>() * 0.25;
+    let mut short = 0.;
+    let mut change = 0.;
+    for x in 248..276 {
+        let jump = |step| {
+            (260..303)
+                .map(|y| mean(x, y + step) - mean(x, y))
+                .fold(0., f32::max)
+        };
+        short += jump(3);
+        change += jump(16);
+    }
+    println!("neck light over 3px {}, 16px {}", short / 28., change / 28.);
+    assert!(change > 28. * 22. && short / change < 0.33);
+}
