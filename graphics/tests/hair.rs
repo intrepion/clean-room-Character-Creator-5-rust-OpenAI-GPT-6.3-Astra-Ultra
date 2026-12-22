@@ -624,3 +624,14 @@ fn curls_become_finer_at_the_sideburns_and_front_hairline() {
         "{count} broad loops hanging over the brow or ears"
     );
 }
+
+#[test]
+fn short_crop_includes_fine_shafts_near_the_crown() {
+    let mut c = Character::default();
+    c.set("hair", 1).unwrap();
+    let count = fine_segments(&model(&c), 0.00018, |p| p.y > 1.72);
+    assert!(
+        count.iter().all(|n| *n > 120),
+        "only {count:?} fine crop hairs above the temples"
+    );
+}

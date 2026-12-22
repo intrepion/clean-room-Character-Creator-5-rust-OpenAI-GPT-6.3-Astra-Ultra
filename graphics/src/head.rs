@@ -1599,7 +1599,12 @@ fn crop(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) {
         let across = tangent.cross(n);
         let fade = (0.19 + 0.81 * (v * 4.7).min(1.)) * (0.9 + 0.24 * n.y);
         let length = (12.8 + 4.9 * r(3) + 3. * tuft) * fade;
-        let width = (0.46 + 0.21 * r(4)) * fade;
+        // Fine shafts between the main clumps soften the silhouette.
+        let width = if r(8) < -0.25 {
+            0.082 + 0.031 * r(4)
+        } else {
+            0.38 + 0.14 * r(4)
+        } * fade;
         let tone = hair * (1. + 0.19 * r(5) + 0.09 * tuft);
         mesh.strand(1, 2, |u, h| {
             let x = (2. * u - 1.) * (1.032 - h);
@@ -1607,7 +1612,7 @@ fn crop(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) {
             let p = origin
                 + tangent * (length * h)
                 + across * (width * x + (r(6) + tuft) * h * h)
-                + n * (4.2 * lift * fade * arch - 0.39);
+                + n * ((3.6 - r(8)) * lift * fade * arch - 0.39);
             (p, tone * (0.67 + 0.40 * h + 0.12 * x))
         });
     }
