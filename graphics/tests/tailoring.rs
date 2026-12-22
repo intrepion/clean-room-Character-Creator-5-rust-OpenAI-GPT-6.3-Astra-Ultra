@@ -54,3 +54,38 @@ fn fabric_hangs_in_uneven_diagonal_folds_between_the_chest_and_hem() {
         );
     }
 }
+
+#[test]
+fn knit_binding_stands_proud_of_the_skin_at_the_base_of_the_throat() {
+    for garment in [0, 1] {
+        for neck in [-100, 0, 100] {
+            let mut c = Character::default();
+            c.set("garment", garment).unwrap();
+            c.set("neck", neck).unwrap();
+            let mesh = model(&c);
+            let rim = mesh
+                .vertices
+                .iter()
+                .filter(|v| v.material == 1. && v.position[0].abs() < 0.002 && v.position[2] > 0.)
+                .map(|v| v.position)
+                .max_by(|a, b| a[1].total_cmp(&b[1]))
+                .unwrap();
+            let skin = mesh
+                .vertices
+                .iter()
+                .filter(|v| {
+                    v.material == 0.
+                        && v.position[0].abs() < 0.002
+                        && (v.position[1] - rim[1]).abs() < 0.002
+                })
+                .map(|v| v.position[2])
+                .reduce(f32::max)
+                .unwrap();
+            let gap = rim[2] - skin;
+            assert!(
+                (0.003..0.013).contains(&gap),
+                "garment {garment} neck {neck} rim offset {gap}"
+            );
+        }
+    }
+}

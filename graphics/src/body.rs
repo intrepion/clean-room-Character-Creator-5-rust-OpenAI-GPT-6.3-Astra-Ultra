@@ -389,28 +389,11 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
 fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32) -> Vec3) {
     let neck = value(c, "neck") * 8.;
     let tone = head::skin_tone(c);
-    let (rise, shirt) = match c.get("garment") {
-        1 => (10., shirt.lerp(rgb(212., 208., 195.), 0.6)),
-        2 => (26., shirt * 0.76),
-        _ => (14., shirt),
+    let (rise, clearance, shirt) = match c.get("garment") {
+        1 => (13., 6., shirt.lerp(rgb(212., 208., 195.), 0.54)),
+        2 => (25., 12., shirt * 0.84),
+        _ => (17., 6., shirt),
     };
-    // Knit binding bridges the last row of the panels to the neck. Its
-    // curved inner lip sits just inside the skin at every neck width.
-    let rim: [Vec3; 104] = std::array::from_fn(|i| shell(1482., TAU * i as f32 / 104.));
-    mesh.patch_indexed(208, 22, true, FABRIC, |i, j| {
-        let a = TAU * i as f32 / 208.;
-        let v = j as f32 / 22.;
-        let start = rim[i / 2].lerp(rim[((i / 2) + 1) % 104], (i % 2) as f32 * 0.5);
-        let (s, z) = a.sin_cos();
-        let (rib, fold) = (a * 52.).sin_cos();
-        let inset = 6. * v + 27. * v.powi(5) - 0.33 * fold * v;
-        let y = start.y + rise * (v * 1.08 + 0.3 * (v * TAU * 0.5).sin() - 0.56 * v.powi(6));
-        let dye = 0.89 + 0.068 * rib - 0.23 * pulse((v - 0.09) / 0.06) - 0.53 * v.powi(3);
-        (
-            vec3(start.x - inset * s, y, start.z - inset * z),
-            shirt * dye,
-        )
-    });
     let shape = [
         [1400., 77. + neck, 62. + neck * 0.6, -85.],
         [1435., 66. + neck, 51. + neck * 0.5, -79.],
@@ -419,6 +402,49 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32)
         [1535., 47. + neck, 40. + neck * 0.6, -60.],
         [1582., 51., 50., -49.],
     ];
+    // From the joining seam, over the ribbed edge and back under the
+    // neck. The inside of the binding follows the throat at its actual
+    // height even when the opening falls several centimetres lower in front.
+    let section_band = [
+        [0., 0., 0.85],
+        [0.025, -0.35, 0.55],
+        [0.09, 0.3, 0.97],
+        [0.17, 0.64, 1.09],
+        [0.21, 0.33, 0.82],
+        [0.26, 0.63, 1.01],
+        [0.36, 0.82, 0.96],
+        [0.60, 0.76, 0.91],
+        [0.78, 0.72, 0.92],
+        [0.87, 0.41, 0.88],
+        [0.95, 0.15, 0.90],
+        [1., 0., 0.85],
+        [0.96, -0.87, 0.79],
+        [0.86, -1.58, 0.63],
+        [0.66, -2.2, 0.43],
+        [0.38, -2.6, 0.34],
+    ];
+    let rim: [Vec3; 104] = std::array::from_fn(|i| shell(1482., TAU * i as f32 / 104.));
+    let ribs: [_; 312] = std::array::from_fn(|i| {
+        let a = TAU * i as f32 / 312.;
+        let (s, z) = a.sin_cos();
+        let start = rim[i / 3].lerp(rim[((i / 3) + 1) % 104], (i % 3) as f32 / 3.);
+        let top = start.y + rise + 0.95 * (s * 4. - z * 3.).sin();
+        let [w, f, b] = section(&shape, top);
+        let end = vec3(w * s, top, 0.5 * (f + b + (f - b) * z));
+        (start, end, vec3(s, 0., z))
+    });
+    mesh.patch_indexed(312, section_band.len() - 1, true, FABRIC, |i, j| {
+        let [height, crest, value] = section_band[j];
+        let (start, end, out) = ribs[i];
+        let v = (j as f32 / 11.).min(1.);
+        let fold = (i as f32 * TAU / 3. + v * 0.78).cos();
+        let wrap = ((j as f32 - 11.) / 4.).max(0.);
+        let mut p = start.lerp(end, (height + wrap).min(1.));
+        p.y = start.y + (end.y - start.y) * height;
+        p += out * (crest + clearance * height - 10. * wrap + fold * height * 0.24);
+        let dye = value * (1. + fold * 0.067);
+        (p, shirt * dye)
+    });
     let opening: [f32; 96] = std::array::from_fn(|i| shell(1482., TAU * i as f32 / 96.).y);
     mesh.patch_indexed(96, 54, true, SKIN, |i, j| {
         let y = 1400. + j as f32 * (182. / 54.);
