@@ -400,13 +400,34 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
         );
         (p, 0.97 + fold * 0.023 - 0.21 * pulse((y - 844.) / 10.))
     };
+    // Each vertical sleeve curve shares the same elbow and armhole
+    // samples. Evaluate the controls once per curve.
+    let guides: [_; CIRCUMFERENCE] = std::array::from_fn(|i| {
+        let (s, z) = (i as f32 / CIRCUMFERENCE as f32 * TAU).sin_cos();
+        let outward = s * side;
+        let (elbow, _) = lower(1180., s, z);
+        let attach = shell(
+            SEAM_CENTER + outward * SEAM_HEIGHT,
+            side * (OPENING * z).acos(),
+        );
+        let length = attach.y - elbow.y;
+        let upper = elbow + vec3(-side * 0.10 * length, 0.55 * length, 3. * z);
+        let slope = 0.5 + 0.5 * outward;
+        let crown = attach
+            + vec3(
+                side * (14. + (91. + shoulder * 1.15) * slope + muscle),
+                -13. + 7. * slope,
+                -12. * z,
+            );
+        (s, z, slope, elbow, upper, crown, attach)
+    });
     mesh.patch_indexed(
         CIRCUMFERENCE,
         UNDERARM_ROWS + CAP_ROWS,
         true,
         FABRIC,
         |i, j| {
-            let (s, z) = (i as f32 / CIRCUMFERENCE as f32 * TAU).sin_cos();
+            let (s, z, slope, elbow, upper, crown, attach) = guides[i];
             if let Some(&[y, w, front, back, shade]) = cuff.get(j) {
                 let rib = (i as f32 * std::f32::consts::PI).cos();
                 let p = vec3(
@@ -421,22 +442,7 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
                 let (p, dye) = lower(848. + 332. * t, s, z);
                 return (p, shirt * dye);
             }
-            let outward = s * side;
             let cap = (j - UNDERARM_ROWS) as f32 / CAP_ROWS as f32;
-            let (elbow, _) = lower(1180., s, z);
-            let attach = shell(
-                SEAM_CENTER + outward * SEAM_HEIGHT,
-                side * (OPENING * z).acos(),
-            );
-            let length = attach.y - elbow.y;
-            let upper = elbow + vec3(-side * 0.10 * length, 0.55 * length, 3. * z);
-            let slope = 0.5 + 0.5 * outward;
-            let crown = attach
-                + vec3(
-                    side * (14. + (91. + shoulder * 1.15) * slope + muscle),
-                    -13. + 7. * slope,
-                    -12. * z,
-                );
             let t = 1. - cap;
             let mut p = elbow * t.powi(3)
                 + 3. * t * t * cap * upper
