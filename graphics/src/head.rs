@@ -706,7 +706,9 @@ pub(super) fn nape(c: &Character) -> impl Fn(Vec3) -> (Vec3, f32) {
         const BLEND: f32 = 23.;
         let overlap = (0.5 - gap / (2. * BLEND)).clamp(0., 1.);
         let weight = ((26. - p.z) / 31.).min(1.);
-        let weight = weight * weight * (3. - 2. * weight);
+        // Leave room for narrowing the lower jaw independently.
+        let height = ((y - 25.) / 28.).clamp(0., 1.);
+        let weight = weight * weight * (3. - 2. * weight) * height * height * (3. - 2. * height);
         let lift = ((BLEND * overlap - 0.16) * overlap - (gap + BLEND).min(0.)) * weight;
         (p + radial * (lift / distance), overlap * weight)
     }
