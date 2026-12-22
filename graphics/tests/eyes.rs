@@ -221,3 +221,23 @@ fn the_lower_lid_carries_a_wet_edge_that_faces_up_to_the_light() {
         }
     }
 }
+
+#[test]
+fn inner_corners_have_a_rounded_tear_duct_between_the_lids() {
+    let mesh = posed(&Character::default(), Preview::Rest);
+    for side in [-1., 1.] {
+        let duct = mesh.vertices.iter().filter(|v| {
+            let [x, y, _] = v.position;
+            v.material == 3.
+                && (0.0176..0.0193).contains(&(x * side))
+                && (1.6186..1.6202).contains(&y)
+                && v.color[0] > v.color[1] * 1.3
+        });
+        let down = duct.clone().filter(|v| v.normal[1] < -0.28).count();
+        let up = duct.filter(|v| v.normal[1] > 0.28).count();
+        assert!(
+            up >= 8 && down >= 8,
+            "flat medial corner ({up} up, {down} down)"
+        );
+    }
+}

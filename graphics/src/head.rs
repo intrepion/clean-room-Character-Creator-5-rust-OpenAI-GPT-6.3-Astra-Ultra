@@ -307,17 +307,19 @@ impl Face {
         let sclera_base = rgb(189., 184., 179.) * (0.916 - 0.085 * value(c, "skin"));
         let aperture = |t: f32| {
             let x = side * (cx + width * t);
-            let middle = cy + tilt * t;
+            let middle = cy + tilt * t - 0.32 * fall((t + 0.91) / 0.13);
             let arc = (1. - t * t).max(0.).powf(0.74);
-            let notch = fall((t + 0.866) / 0.102);
+            let notch = fall((t + 0.823) / 0.095);
+            let inner = 1. + 0.24 * fall((t + 0.939) / 0.095);
             let (bottom, top) = if closed {
                 let seam = middle - (2.7 + 0.72 * t) * arc * radius;
                 (seam, seam + 0.02 * arc)
             } else {
                 (
-                    middle - (3.71 + 1.28 * t - 0.52 * t * t) * arc * radius,
+                    middle - (3.71 + 1.28 * t - 0.52 * t * t) * arc * inner * radius,
                     middle
-                        + (4.03 - 0.81 * t - 1.28 * t * t - self.age * 0.46 - 1.32 * notch)
+                        + (4.03 - 0.81 * t - 1.28 * t * t - self.age * 0.46 - 1.48 * notch)
+                            * inner
                             * arc
                             * radius,
                 )
@@ -354,13 +356,20 @@ impl Face {
             let (x, bottom, top, _, low, high) = columns[i];
             let v = j as f32 / 40.;
             let y = bottom + (top - bottom) * v;
-            let p = globe(x, y, low + v * (high - low));
+            let mut p = globe(x, y, low + v * (high - low));
             let t = (x.abs() - cx) / width;
             let dx = (x - side * (cx - 0.62)) / scale;
             let dy = (y - axis) / scale;
             let d = dx.hypot(dy);
-            let duct = ((-t - 0.71 - 0.08 * v) * 10.).clamp(0., 1.);
-            let pink = rgb(197., 113., 98.) * (1. + 0.12 * fall((v - 0.32) / 0.18));
+            // A mound and a crescent fold fill the nasal corner. Fade
+            // both into the lid margin and retract them during a blink.
+            let crescent = t + 0.747 + 0.28 * (v - 0.44).powi(2);
+            let duct = ((0.067 - crescent) * 9.2).clamp(0., 1.);
+            let lobe = bump((t + 0.875) / 0.085, (v - 0.43) / 0.26);
+            let fold = fall(crescent / 0.031);
+            let rise = ((top - bottom) * 0.64).min(1.) * 4. * v * (1. - v);
+            p.z += rise * (0.334 * lobe + 0.15 * fold);
+            let pink = rgb(198., 117., 109.) * (0.86 + 0.23 * lobe + 0.14 * fold);
             let sclera = sclera_base.lerp(rgb(161., 109., 97.), t.powi(4));
             let mut color = sclera.lerp(pink, duct);
             // Pigment radiates through an amber collarette into a soft,
