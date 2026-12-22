@@ -1215,6 +1215,37 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
         p.z *= 0.971;
         (p, hair * (0.74 + 0.14 * (123. * u).sin()))
     });
+    if bob {
+        // The dense, short undercoat starts just below the ears. Its
+        // independent tips fill in behind the separated outer locks.
+        const COUNT: u32 = 235;
+        for i in 0..COUNT {
+            let r = |k| variation(i + if side > 0. { 431 } else { 157 }, k);
+            let fraction = (i as f32 + 0.08 * r(0)) / COUNT as f32;
+            // The same guide spacing spans twice the distance over
+            // the back as at the cheek. Distribute roots accordingly.
+            let s = 0.14 + fraction * (last + 2.8 - 2.75 * fraction);
+            let shade = hair * (0.79 + 0.16 * r(2) + 0.05 * (s * 4.).cos());
+            let reach = 0.998 + 0.019 * r(1) + 0.014 * (s * 7. + side).cos();
+            let mut center = Vec3::ZERO;
+            let mut across = Vec3::ZERO;
+            mesh.patch_indexed(2, 7, false, HAIR, |i, j| {
+                let t = j as f32 / 7.;
+                if i == 0 {
+                    let u = s + t * (0.007 * r(3) + 0.032 * (t * 8. + s * 2.).cos());
+                    let v = 0.59 + t * (reach - 0.59);
+                    center = path(u, v);
+                    across = (path(u + 0.01, v) - center).normalize_or_zero() * -side;
+                    let gather = 0.932 + 0.045 * t + 0.004 * r(4);
+                    center.x *= gather;
+                    center.z *= gather;
+                }
+                let x = i as f32 - 1.;
+                let spread = 0.96 * (1. - 0.966 * t.powi(7));
+                (center + across * (x * spread), shade * (1. - 0.16 * x))
+            });
+        }
+    }
     let loose_end = locks * 8 / 3;
     for i in 0..loose_end + 84 {
         let fine = i >= locks;

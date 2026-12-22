@@ -408,3 +408,41 @@ fn bob_at_the_nape_keeps_its_underlayer_behind_the_fine_ends() {
         .unwrap();
     assert!(largest < 0.002, "found a panel {largest} m wide");
 }
+
+// Project the nape at the jawline onto the back view. Count coverage
+// along the contour rather than vertices to detect gaps between locks.
+#[test]
+fn nape_keeps_a_full_silhouette_under_the_top_layer() {
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    let m = model(&c);
+    for height in [1.50, 1.51, 1.52] {
+        let mut cover = [false; 120];
+        for q in m.indices.as_chunks::<3>().0 {
+            let v = m.vertices[q[0] as usize];
+            if v.material != 2. || v.position[2] > -0.054 {
+                continue;
+            }
+            let tri = q.map(|i| Vec3::from(m.vertices[i as usize].position));
+            let mut min = f32::INFINITY;
+            let mut max = f32::NEG_INFINITY;
+            for i in 0..3 {
+                let a = tri[i];
+                let b = tri[(i + 1) % 3];
+                if (a.y < height) != (b.y < height) {
+                    let x = a.lerp(b, (height - a.y) / (b.y - a.y)).x;
+                    min = min.min(x);
+                    max = max.max(x);
+                }
+            }
+            if max > min {
+                for (i, pixel) in cover.iter_mut().enumerate() {
+                    let x = (i as f32 - 59.5) * 0.001;
+                    *pixel |= (min..=max).contains(&x);
+                }
+            }
+        }
+        let holes = cover.iter().filter(|v| !**v).count();
+        assert!(holes < 14, "{holes} mm of gaps at {height}");
+    }
+}
