@@ -510,3 +510,29 @@ fn studio_light_casts_a_soft_chin_shadow_over_the_neck() {
     println!("neck light over 3px {}, 16px {}", short / 28., change / 28.);
     assert!(change > 28. * 22. && short / change < 0.33);
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn portrait_fill_preserves_the_form_of_the_cheeks() {
+    let view = View {
+        zoom: 2.,
+        center: 0.918,
+        ..View::default()
+    };
+    for skin in [-40, 45] {
+        let mut c = Character::default();
+        c.set("skin", skin).unwrap();
+        let pixels = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+        let cheek = |start: usize| {
+            (254..281)
+                .flat_map(|y| (start..start + 35).map(move |x| (y * 512 + x) * 4 + 1))
+                .map(|i| pixels[i] as f32)
+                .sum::<f32>()
+                / (27. * 35.)
+        };
+        let key = cheek(122);
+        let fill = cheek(355);
+        println!("{skin}: key {key}, fill {fill}");
+        assert!(key > fill * 1.45 && fill > key * 0.51);
+    }
+}

@@ -279,35 +279,41 @@ fn line(x: f32) -> f32 {
     }
     let side=studio.eye_light.w>0.5;
     let soft=studio.eye_light.w>1.5;
-    let ambient=select(select(vec3f(0.131,0.15,0.186),vec3f(0.10,0.105,0.136),side),
+    let ambient=select(select(vec3f(0.087,0.109,0.16),vec3f(0.10,0.105,0.136),side),
                         vec3f(0.345,0.36,0.394),soft);
     let ndl=dot(n,key);
-    let wrap=select(vec3f(0.10),vec3f(0.465,0.305,0.24),skin || lip);
+    let wrap=select(vec3f(0.10),vec3f(0.366,0.219,0.168),skin || lip);
     let direct=max(vec3f(0.),(ndl+wrap)/(1.+wrap));
     let fill=max(0.,dot(n,normalize(vec3f(0.91,0.18,0.44))));
     let rim=max(0.,dot(n,normalize(vec3f(0.85,0.44,-0.55))));
     let h=normalize(key+v);
     let ndh=clamp(dot(n,h),0.,1.);
     let edge=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    let bounce=vec3f(0.113,0.063,0.036)*max(0.,-n.y);
-    let skylight=ambient*(1.+n.y*0.32)+vec3f(0.117,0.168,0.217)*fill+bounce;
-    let shadow=mix(select(vec3f(0.065),vec3f(0.30,0.192,0.152),skin),vec3f(1.),vis);
-    let diffuse=skylight+vec3f(1.235,1.211,1.192)*direct*shadow;
+    let bounce=vec3f(0.091,0.057,0.034)*max(0.,-n.y);
+    let skylight=ambient*(1.+n.y*0.32)+vec3f(0.084,0.11,0.158)*fill+bounce;
+    let shadow=mix(select(vec3f(0.065),vec3f(0.27,0.133,0.115),skin),vec3f(1.),vis);
+    let diffuse=skylight+vec3f(1.386,1.398,1.43)*direct*shadow;
     var result=color*diffuse+(color*0.81+vec3f(0.16,0.19,0.24)*edge)*rim*rim;
     if skin || lip {
+        // The brow occludes the fill from above and the alar groove
+        // catches less bounce than the broad planes of the cheeks.
+        let orbit=face-vec2f(studio.features.x,110.+0.45*studio.features.z*sign(p.x));
+        let socket=region(orbit-vec2f(0.,4.),vec2f(17.,5.));
+        let alar=region(face-vec2f(15.,70.),vec2f(5.,4.3));
+        result*=1.-(0.16*socket+0.12*alar)*front;
         // Broad reflection from the stratum corneum, with a tighter
         // oily lobe over the nose and forehead. Keep recessed skin matte.
         let shine=select(oil,0.94,lip);
         let rough=studio.options.z;
         let power=clamp(123.+shine*114.-rough*104.,43.,340.);
-        let coat=pow(ndh,power)*(0.046-0.032*rough)*(0.53+1.4*shine);
+        let coat=pow(ndh,power)*(0.055-0.035*rough)*(0.53+1.4*shine);
         let broad=pow(ndh,20.-rough*9.)*(0.031+0.017*shine);
         let fresnel=vec3f(0.10,0.122,0.156)*edge*max(0.,ndl);
         let occlusion=smoothstep(0.05,0.34,input.color.r);
         result+=((coat+broad)*sheen+fresnel)*vis*occlusion;
         // Grazing studio fill and a warm transition into shaded skin.
         let shoulder=max(0.,dot(n,normalize(vec3f(0.81,0.51,0.29))));
-        result+=vec3f(0.025,0.033,0.042)*pow(shoulder,9.)*sheen*occlusion;
+        result+=vec3f(0.014,0.02,0.031)*pow(shoulder,9.)*sheen*occlusion;
         result+=color*vec3f(0.076,0.033,0.016)*exp(-8.*ndl*ndl);
     } else if eye {
         // The cornea mirrors a curved rectangle of white diffusion cloth.
