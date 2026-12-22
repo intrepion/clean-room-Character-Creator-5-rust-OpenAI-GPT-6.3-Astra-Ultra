@@ -522,3 +522,37 @@ fn the_ear_canal_sits_between_two_projecting_cartilage_pads() {
         "tragus {tragus}, notch {notch}, antitragus {antitragus}"
     );
 }
+
+#[test]
+fn nostril_sill_projects_in_front_of_the_recess_from_below() {
+    for width in [-80, 0, 80] {
+        let mut c = Character::default();
+        c.set("nose", width).unwrap();
+        let mesh = graphics::model(&c);
+        // The ridge over an opening and the smaller sill underneath
+        // should both be in front of the dark part of the recess.
+        for side in [-1., 1.] {
+            let depth = |level: f32| {
+                let x = side * (9.9 + 0.02475 * f32::from(width));
+                mesh.vertices
+                    .iter()
+                    .filter(|v| {
+                        v.material == 0.
+                            && v.position[2] > 0.08
+                            && (1000. * v.position[0] - x).abs() < 0.8
+                            && (1000. * v.position[1] - level).abs() < 0.6
+                    })
+                    .map(|v| v.position[2] * 1000.)
+                    .reduce(f32::min)
+                    .unwrap()
+            };
+            let sill = depth(1576.);
+            let recess = depth(1578.4);
+            let ridge = depth(1581.);
+            assert!(
+                sill - recess > 1. && ridge - recess > 5.,
+                "sill {sill}, recess {recess}, ridge {ridge} at width {width}"
+            );
+        }
+    }
+}

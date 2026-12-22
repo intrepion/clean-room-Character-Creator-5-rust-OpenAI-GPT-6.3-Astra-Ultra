@@ -174,8 +174,12 @@ impl Face {
         );
         let septum = bump(sn / 3.65, (nasal - 68.85) / 4.1);
         let lateral = (sn - 9.88) / 4.38;
-        let opening = nasal - 68.35 - 1.04 * lateral + 0.62 * lateral * lateral;
-        let nostril = bump(lateral * 1.04, opening / 2.03);
+        let opening = nasal - 68.35 - 1.14 * lateral + 0.72 * lateral * lateral;
+        // A rounded opening drops into the nasal vestibule. Its lower
+        // edge returns forward into the sill before the philtrum.
+        let aperture = (lateral * 1.08).powi(2) + (opening / 1.86).powi(2);
+        let nostril = kernel(aperture * (0.54 + aperture * 0.51));
+        let sill = bump(lateral * 1.03, (opening + 2.34) / 1.36);
         let rim = bump(lateral * 0.85, (opening - 2.13) / 1.33);
         let fold = 19.5 + 0.43 * (68. - y) - 0.005 * (63. - y).powi(2) + 0.55 * (self.mouth - 25.);
         let smile = bump((a - fold) / 2.4, (y - 54.) / 16.);
@@ -203,7 +207,8 @@ impl Face {
             - ala * 1.15
             + septum * 6.95
             + rim * 1.24
-            - nostril * 4.38;
+            + sill * 0.93
+            - nostril * 5.36;
         // Forehead compression, orbital creases, and the smile fold deepen
         // together, with very different directions across these landmarks.
         let mature = (0.14 + self.age * 0.86).max(0.);
@@ -283,7 +288,8 @@ impl Face {
             - 0.044 * smile
             - 0.164 * corner
             - 0.06 * hollow
-            - 0.82 * nostril
+            - 0.78 * nostril
+            + 0.047 * sill
             + 0.046 * rim
             - 0.087 * ala
             - 0.16 * bump(sn / 17., (nasal - 67.) / 4.3)
