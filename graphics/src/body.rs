@@ -289,52 +289,77 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
         shirt * 0.79,
     );
     let palm = axis(811.);
-    loft(
-        mesh,
-        &[
-            [714., 9., 84., 44.],
-            [724., 18., 100., 26.],
-            [747., 23., 105., 23.],
-            [779., 25., 101., 22.],
-            [805., 21., 86., 27.],
-            [834., 21., 79., 20.],
-        ],
-        |y| palm + side * (800. - y) * 0.055,
-        SKIN,
-        tone,
-    );
-    // Separate, relaxed fingers curl toward the thigh.
-    for (i, length) in [57., 74., 82., 74.].into_iter().enumerate() {
-        let l = 731. - length;
-        let z = 33. + i as f32 * 19.;
-        let r = if i == 0 { 7.9 } else { 9.1 };
-        loft(
-            mesh,
-            &[
-                [l, 1., z + 1., z - 1.],
-                [l + 6., r * 0.83, z + r, z - r],
-                [l + 19., r * 0.91, z + r, z - r],
-                [l + 30., r, z + r, z - r],
-                [723., r, z + r, z - r],
-                [742., r * 0.8, z + r, z - r],
-            ],
-            |y| palm + side * (6. - (1. - (y - l) / length).powi(2) * 16.),
-            SKIN,
-            tone * 0.96,
-        );
+    let palm_profile = [
+        [713., 7., 84., 39.],
+        [722., 14., 96., 28.],
+        [735., 18., 102., 21.],
+        [757., 20., 104., 21.],
+        [784., 21., 97., 23.],
+        [805., 20., 86., 26.],
+        [825., 20., 81., 20.],
+    ];
+    mesh.patch(40, 30, true, SKIN, |u, v| {
+        let (s, z) = (TAU * u).sin_cos();
+        let y = 713. + 112. * v;
+        let [w, front, back] = section(&palm_profile, y);
+        let depth = 0.5 * (front + back + (front - back) * z);
+        let tendons = (0.335 * depth + (y - 729.) * z * 0.045 + 2.).cos() * pulse((y - 749.) / 38.);
+        let knuckles = pulse((y - 731.) / 10.) * s.powi(2);
+        let bulge = (side * s).max(0.) * (tendons + 1.5 * knuckles);
+        let breadth = w * (1. + 0.28 * z * z) + bulge;
+        let shade = 0.97 - 0.21 * pulse((y - 803.) / 11.) - 0.14 * pulse((y - 715.) / 9.);
+        let tint = vec3(1., 1. - 0.09 * knuckles, 1. - 0.05 * knuckles);
+        (
+            vec3(palm + side * (800. - y) * 0.04 + s * breadth, y, depth),
+            tone * tint * shade,
+        )
+    });
+
+    // The outer fingers curl progressively into the palm. Broader proximal
+    // joints and smaller nail beds follow each individual arc.
+    for (i, (length, curl, radius)) in [
+        (52., 34., 7.9),
+        (70., 32., 8.7),
+        (79., 26., 9.4),
+        (73., 17., 9.2),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let end = 728. - length;
+        let z = 33. + 19. * i as f32;
+        mesh.patch(24, 32, true, SKIN, |u, v| {
+            let (s, c) = (TAU * u).sin_cos();
+            let y = end + v * (750. - end);
+            let t = ((728. - y) / length).clamp(0., 1.);
+            let joint = pulse((t - 0.41) / 0.09) + 0.75 * pulse((t - 0.75) / 0.07);
+            let shaft = radius * (1.02 - 0.16 * t + 0.084 * joint);
+            let tip = ((y - end) / 7.).min(1.);
+            let rounding = (tip * (2. - tip)).sqrt();
+            let nail = pulse(((y - end - 8.8) / 6.2).powi(4)) * (s * side).max(0.).powi(4);
+            let r = shaft * rounding - 0.65 * nail;
+            let x = palm + side * (6. - curl * t * t - 0.04 * (y - 729.).max(0.));
+            let p = vec3(x + s * r, y, z + c * r + (1.5 - i as f32) * t * 2.);
+            let warm = vec3(1., 0.93, 0.92);
+            let shade = 0.98 - 0.08 * joint - 0.15 * c * c - 0.14 * pulse((y - 725.) / 10.);
+            let color = tone * warm * shade;
+            (p, color.lerp(color + rgb(32., 29., 26.), nail))
+        });
     }
     loft(
         mesh,
         &[
-            [715., 2., 122., 115.],
-            [724., 9., 126., 106.],
-            [749., 11., 121., 96.],
-            [767., 14., 113., 83.],
-            [790., 5., 94., 81.],
+            [710., 1., 118., 116.],
+            [716., 8., 125., 108.],
+            [728., 9., 126., 106.],
+            [741., 10., 124., 101.],
+            [752., 11., 117., 95.],
+            [771., 14., 109., 79.],
+            [790., 7., 89., 69.],
         ],
-        |y| palm + side * (y - 797.) * 0.23,
+        |y| palm + side * ((y - 797.) * 0.23 - 6. * pulse((y - 704.) / 20.)),
         SKIN,
-        tone,
+        tone * vec3(0.98, 0.93, 0.91),
     );
 }
 

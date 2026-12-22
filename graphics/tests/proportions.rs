@@ -169,3 +169,25 @@ fn a_narrow_waist_tapers_smoothly_into_wide_hips() {
         taper * 1000.
     );
 }
+
+#[test]
+fn a_relaxed_hand_curls_the_shorter_fingers_further_inward() {
+    let mesh = model(&Character::default());
+    let tip = |z: f32| {
+        mesh.vertices
+            .iter()
+            .filter(|v| {
+                let [x, y, depth] = v.position;
+                v.material == 0. && x > 0.2 && y < 0.71 && (depth - z).abs() < 0.009
+            })
+            .min_by(|a, b| a.position[1].total_cmp(&b.position[1]))
+            .unwrap()
+            .position
+    };
+    let small = tip(0.033);
+    let index = tip(0.09);
+    assert!(
+        index[0] - small[0] > 0.010,
+        "the fingers still hang in a flat plane"
+    );
+}
