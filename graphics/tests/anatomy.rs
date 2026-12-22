@@ -405,3 +405,27 @@ fn the_resting_mouth_turns_up_gently_after_the_central_tubercle() {
         }
     }
 }
+
+#[test]
+fn two_lobes_fill_out_the_lower_lip_on_either_side_of_the_midline() {
+    let mesh = graphics::model(&Character::default());
+    // The centre of the lip follows the upper lobe. A pair of broader
+    // pads roll around it, giving the lower border a flatter underside.
+    let edge = |x: f32| {
+        mesh.vertices
+            .iter()
+            .filter(|v| v.material == 4. && (v.position[0] - x).abs() < 0.0005)
+            .map(|v| 1000. * v.position[1])
+            .reduce(f32::min)
+            .unwrap()
+    };
+    let centre = edge(0.);
+    for x in [-0.006, 0.006] {
+        let pad = edge(x);
+        assert!(
+            pad < centre - 0.15,
+            "lower border at centre {centre}, pad {pad}"
+        );
+        assert!(edge(x * 2.5) > pad + 1.);
+    }
+}

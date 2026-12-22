@@ -639,6 +639,7 @@ impl Face {
                 let tubercle = fall((t - 0.018) / 0.176);
                 let peak = fall((a - 0.255) / 0.195);
                 let purse = fall((a - 0.75) / 0.145);
+                let pad = fall((a - 0.269) / 0.24);
                 let seam = 46.5 - 0.81 * tubercle + 0.37 * peak - 0.52 * purse
                     + 0.095 * (t * 12.).sin()
                     - (0.82 + self.corner_drop()) * t * t
@@ -649,7 +650,7 @@ impl Face {
                 let (d, dy) = if upper {
                     (v, 5.88 + 1.5 * peak - 0.38 * tubercle - 0.46 * purse)
                 } else {
-                    (1. - v, -8.52 - 0.46 * peak + 3.9 * t * t)
+                    (1. - v, -7.75 - 1.83 * pad + 0.95 * tubercle + 2.8 * t * t)
                 };
                 let arc = (1. - t * t).powf(0.83) * (1. - 0.22 * t * t);
                 let y = seam + dy * d * arc * self.lips;
@@ -657,7 +658,7 @@ impl Face {
                 let fold = if upper {
                     (2.43 + 1.22 * tubercle + 0.52 * peak) * d * (1. - d).powi(2) * 5.55
                 } else {
-                    (2.82 + 0.72 * peak) * d * (1. - d).powi(2) * 6.57
+                    (2.37 + 1.10 * pad) * d * (1. - d) * (1. - 0.68 * d) * 5.38
                 };
                 let striae = (t * 96. + 2.7 * (t * 31.).cos() + t * d * 4.).cos();
                 let relief =
