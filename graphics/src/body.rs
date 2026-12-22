@@ -94,7 +94,8 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
             + pleat * 2.4 * (0.133 * y - 0.11 * x).cos()
             + if jacket { 8. } else { 0. };
         let slope = ((y - 1322.) / 160.).max(0.).powi(2);
-        let height = y - (drop + scoop * z) * slope;
+        let lift = 7. * pulse((y - 1435.) / 28.) * s.powi(4);
+        let height = y - (drop + scoop * z) * slope + lift;
         let chest_relief = pulse((x - 74.) / 56.) * pulse((height - 1291.) / 62.);
         let clavicle = pulse((height - 1401. - 0.16 * x) / 14.) * pulse((x - 82.) / 58.);
         let back_relief = pulse((x - 85.) / 51.) * pulse((height - 1330.) / 73.);
@@ -261,7 +262,7 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
             let crown = attach
                 + vec3(
                     side * (14. + (91. + shoulder * 1.15) * slope + muscle),
-                    -13. + 24. * slope,
+                    -13. + 7. * slope,
                     -12. * z,
                 );
             let t = 1. - cap;
