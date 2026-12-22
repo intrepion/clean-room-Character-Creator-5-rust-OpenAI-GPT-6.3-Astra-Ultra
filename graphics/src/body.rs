@@ -294,17 +294,28 @@ fn topstitch(mesh: &mut Mesh, shell: &impl Fn(f32, f32) -> Vec3, side: f32, thre
         (4., -0.4, 0.75),
     ];
     let path: [_; 69] = std::array::from_fn(|j| {
-        let t = j as f32 / 68.;
-        let y = 1336. + 146. * t;
-        let a = side * (0.846 - 0.64 * t + 0.425 * t * t);
+        let y = 1287. + 195. * j as f32 / 68.;
+        let t = (y - 1336.) / 146.;
+        // Follow the cut edge down the armhole. Roll the thread
+        // into the seam at the armpit.
+        let curve = if t < 0. {
+            let height = (y - SEAM_CENTER) / SEAM_HEIGHT;
+            (OPENING * (1. - height * height).sqrt()).acos()
+        } else {
+            0.846 - 0.64 * t + 0.425 * t * t
+        };
+        let a = side * (curve - 0.037);
         let (s, c) = a.sin_cos();
-        let p = shell(y, a);
-        let tangent = (shell(y, a + 0.006) - shell(y, a - 0.006)).normalize();
-        let out = vec3(s, t * 0.51, c).normalize();
-        (p, tangent, out)
+        (shell(y, a), vec3(s, t.max(0.) * 0.51, c))
+    });
+    let frames: [_; 69] = std::array::from_fn(|j| {
+        let along = path[(j + 1).min(path.len() - 1)].0 - path[j.saturating_sub(1)].0;
+        let (p, out) = path[j];
+        let cross = along.cross(out).normalize();
+        (p, cross, cross.cross(along).normalize())
     });
     mesh.patch_indexed(binding.len() - 1, path.len() - 1, false, FABRIC, |i, j| {
-        let (p, tangent, out) = path[j];
+        let (p, tangent, out) = frames[j];
         let (offset, lift, dye) = binding[i];
         let edge = (j.min(path.len() - 1 - j) as f32 * 0.4).min(1.);
         let stitch = if j % 2 == 0 && offset.abs() > 2. {

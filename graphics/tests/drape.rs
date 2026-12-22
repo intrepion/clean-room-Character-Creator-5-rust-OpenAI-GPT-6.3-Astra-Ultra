@@ -257,3 +257,26 @@ fn drape_around_the_raglan_seam_differs_between_the_shoulders() {
         "differences across chest {shape:?}"
     );
 }
+
+#[test]
+fn the_raised_raglan_stitching_continues_down_the_armhole() {
+    let rest = posed(&Character::default(), Preview::Rest);
+    for side in [-1., 1.] {
+        let seam_samples = rest
+            .vertices
+            .iter()
+            .filter(|v| {
+                let [x, y, z] = v.position;
+                v.material == 1.
+                    && (0.102..0.162).contains(&(x * side))
+                    && (1.307..1.328).contains(&y)
+                    && z > 0.041
+                    && v.color[1] < 0.25
+            })
+            .count();
+        assert!(
+            seam_samples >= 9,
+            "{side}: only {seam_samples} dark stitches near the sleeve join"
+        );
+    }
+}
