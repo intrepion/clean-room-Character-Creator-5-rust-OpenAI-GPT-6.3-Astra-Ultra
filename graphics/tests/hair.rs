@@ -446,3 +446,43 @@ fn nape_keeps_a_full_silhouette_under_the_top_layer() {
         assert!(holes < 14, "{holes} mm of gaps at {height}");
     }
 }
+
+#[test]
+fn swept_ends_tuck_against_the_curve_behind_the_ears() {
+    let mut c = Character::default();
+    for width in [-100, 0, 100] {
+        c.set("head", width).unwrap();
+        let m = model(&c);
+        // Measure the gap to the bare head near the lower occiput
+        // rather than the top of the ear or the neck.
+        let back = |v: &graphics::Vertex| {
+            let [_, y, z] = v.position;
+            (1.58..1.63).contains(&y) && z < -0.04
+        };
+        let skin = m
+            .vertices
+            .iter()
+            .filter(|v| back(v) && v.material < 0.5)
+            .map(|v| Vec3::from(v.position))
+            .collect::<Vec<_>>();
+        let mut outside = 0;
+        for v in m.vertices.iter().filter(|v| {
+            back(v)
+                && v.material == 2.
+                && (1.59..1.62).contains(&v.position[1])
+                && v.position[2] < -0.045
+        }) {
+            let p = Vec3::from(v.position);
+            if skin
+                .iter()
+                .all(|q| q.distance_squared(p) > 0.013_f32.powi(2))
+            {
+                outside += 1
+            }
+        }
+        assert!(
+            outside < 12,
+            "{outside} overhanging tips at head width {width}"
+        );
+    }
+}

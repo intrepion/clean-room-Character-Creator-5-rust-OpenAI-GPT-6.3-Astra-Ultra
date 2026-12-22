@@ -1490,8 +1490,32 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         });
     }
     if swept {
+        let start = mesh.vertices.len();
         comb(mesh, face, hair, SWEEP, -1., false);
         comb(mesh, face, hair, TUCK, 1., false);
+        // Round the cut into the occiput. The same taper applies to
+        // the fine strands and their foundation at every head width.
+        let section_radii: [Vec3; 41] = std::array::from_fn(|i| {
+            let height = 60. + i as f32 * 4.;
+            let [w, f, b] = section(SKULL, height);
+            vec3(face.radius(height, w), (f - b) * 0.5, (f + b) * 0.5)
+        });
+        for vertex in &mut mesh.vertices[start..] {
+            let [x, y, z] = vertex.position;
+            if y < 1703. && z < 38. {
+                let f = ((y - 1570.) * 0.25).max(0.);
+                let i = f as usize;
+                let [w, depth, mid] = section_radii[i]
+                    .lerp(section_radii[i + 1], f - i as f32)
+                    .to_array();
+                let r = ((x / w).powi(2) + ((z - mid) / depth).powi(2)).sqrt();
+                let excess = r - 1.036;
+                let blend = ((1703. - y) / 78.).min(1.);
+                let ease = blend * blend * (3. - 2. * blend) * ((38. - z) / 42.).min(1.);
+                let taper = 1. - ease * 0.45 * (excess + (excess * excess + 0.001).sqrt()) / r;
+                vertex.position = [x * taper, y, mid + (z - mid) * taper];
+            }
+        }
     }
     if style == 3 {
         let first = mesh.vertices.len();
