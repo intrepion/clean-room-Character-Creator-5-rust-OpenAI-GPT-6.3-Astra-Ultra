@@ -29,3 +29,29 @@ fn rigged_delivery_keeps_a_skin_and_expression_shapes() {
         assert_eq!(part["targets"].as_array().unwrap().len(), 2);
     }
 }
+
+#[test]
+fn unused_joint_slots_are_cleared_even_at_the_edge_of_the_neck_blend() {
+    let bytes = graphics::rigged_glb(&engine::Character::default());
+    let size = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+    let scene: serde_json::Value = serde_json::from_slice(&bytes[20..20 + size]).unwrap();
+    let stream = |key: &str| {
+        let id = scene["meshes"][0]["primitives"][0]["attributes"][key]
+            .as_u64()
+            .unwrap() as usize;
+        let view = scene["accessors"][id]["bufferView"].as_u64().unwrap() as usize;
+        let slice = &scene["bufferViews"][view];
+        let start = size + 28 + slice["byteOffset"].as_u64().unwrap() as usize;
+        &bytes[start..start + slice["byteLength"].as_u64().unwrap() as usize]
+    };
+    let joints = stream("JOINTS_0");
+    let (weights, tail) = stream("WEIGHTS_0").as_chunks::<4>();
+    assert!(tail.is_empty());
+    assert_eq!(weights.len(), joints.len());
+    for (i, (&joint, &bytes)) in joints.iter().zip(weights).enumerate() {
+        let weight = f32::from_le_bytes(bytes);
+        if weight == 0. {
+            assert_eq!(joint, 0, "unused joint slot {i}");
+        }
+    }
+}
