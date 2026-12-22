@@ -549,7 +549,7 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32)
         [1475., 53. + neck, 38. + neck * 0.5, -69.],
         [1510., 46. + neck, 32. + neck * 0.5, -62.],
         [1535., 47. + neck, 40. + neck * 0.6, -60.],
-        [1582., 51., 50., -49.],
+        [1596., 43., 48., -44.],
     ];
     // From the joining seam, over the ribbed edge and back under the
     // neck. The inside of the binding follows the throat at its actual
@@ -595,8 +595,9 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32)
         (p, shirt * dye)
     });
     let opening: [f32; 96] = std::array::from_fn(|i| shell(1482., TAU * i as f32 / 96.).y);
+    let nape = head::nape(c);
     mesh.patch_indexed(96, 54, true, SKIN, |i, j| {
-        let y = 1400. + j as f32 * (182. / 54.);
+        let y = 1400. + j as f32 * (196. / 54.);
         let u = i as f32 / 96.;
         let [w, f, b] = section(&shape, y);
         let (s, z) = (TAU * u).sin_cos();
@@ -611,14 +612,12 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32)
         let extension = 3.5 * ridge + 2.9 * throat - 4.7 * hollow;
         let shade = 0.94 - 0.33 * roll - 0.23 * pulse((y - base - 0.7 * rise) / 9.) - 0.12 * hollow
             + 0.05 * ridge;
-        (
-            vec3(
-                (w + extension) * s,
-                y,
-                0.5 * (f + b + (f - b) * z) + extension * z,
-            ),
-            tone * shade,
-        )
+        let (p, blend) = nape(vec3(
+            (w + extension) * s,
+            y,
+            0.5 * (f + b + (f - b) * z) + extension * z,
+        ));
+        (p, tone * (shade + blend * (1. - shade)))
     });
 }
 // Offset the ridge from the sharper trough so grazing light catches

@@ -676,6 +676,32 @@ impl Face {
     }
 }
 
+// Roll the back of the neck out to the same ellipse as the skull.
+// The soft maximum only acts near their intersection. It falls slightly
+// inside the skull at the top so coincident triangles cannot shimmer.
+pub(super) fn nape(c: &Character) -> impl Fn(Vec3) -> (Vec3, f32) {
+    let face = Face::new(c);
+    move |p| {
+        if p.y < 1520. || p.z > 26. {
+            return (p, 0.);
+        }
+        let y = p.y - 1510.;
+        let [w, f, b] = section(SKULL, y);
+        let radial = vec3(p.x, 0., p.z - 0.5 * (f + b));
+        let radius = (p.x / face.radius(y, w)).hypot(2. * radial.z / (f - b));
+        let distance = radial.length();
+        let gap = distance * (1. - 1. / radius);
+        // Smooth the maximum of zero and minus the signed radial
+        // gap. Outside the blend it follows either original contour.
+        const BLEND: f32 = 23.;
+        let overlap = (0.5 - gap / (2. * BLEND)).clamp(0., 1.);
+        let weight = ((26. - p.z) / 31.).min(1.);
+        let weight = weight * weight * (3. - 2. * weight);
+        let lift = ((BLEND * overlap - 0.16) * overlap - (gap + BLEND).min(0.)) * weight;
+        (p + radial * (lift / distance), overlap * weight)
+    }
+}
+
 fn root_height(t: f32, swept: bool) -> f32 {
     // Round the frontal corners into a small widow's peak. The temple
     // dips in front of the ear, rises over its rim, then follows the nape.

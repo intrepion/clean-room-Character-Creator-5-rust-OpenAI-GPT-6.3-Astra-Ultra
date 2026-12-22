@@ -429,3 +429,43 @@ fn two_lobes_fill_out_the_lower_lip_on_either_side_of_the_midline() {
         assert!(edge(x * 2.5) > pad + 1.);
     }
 }
+
+#[test]
+fn nape_flows_into_the_back_of_the_skull_without_a_horizontal_ridge() {
+    for size in [-100, 0, 100] {
+        let mut c = Character::default();
+        c.set("hair", 2).unwrap();
+        c.set("neck", size).unwrap();
+        c.set("head", -size).unwrap();
+        let mesh = graphics::model(&c);
+        // Trace the rear silhouette in the central plane through both
+        // surfaces. A hard seam reverses the slope in just one step.
+        let mut depths = [0f32; 17];
+        for tri in mesh.indices.as_chunks::<3>().0 {
+            for j in 0..3 {
+                let v = mesh.vertices[tri[j] as usize];
+                let w = mesh.vertices[tri[(j + 1) % 3] as usize];
+                let [x, y, z] = v.position;
+                let [x1, y1, z1] = w.position;
+                if v.material != 0. || x.abs() > 0.0001 || x1.abs() > 0.0001 || y1 <= y {
+                    continue;
+                }
+                for (i, depth) in depths.iter_mut().enumerate() {
+                    let t = (1.530 + 0.004 * i as f32 - y) / (y1 - y);
+                    if (0.0..=1.).contains(&t) {
+                        *depth = depth.min(1000. * (z + (z1 - z) * t));
+                    }
+                }
+            }
+        }
+        let kink = depths
+            .windows(3)
+            .map(|v| (v[2] - 2. * v[1] + v[0]).abs() / 4.)
+            .fold(0., f32::max);
+        assert!(depths[0] < -55. && depths[16] < -75.);
+        assert!(
+            kink < 0.46,
+            "abrupt change {kink} at neck size {size}, {depths:?}"
+        );
+    }
+}
