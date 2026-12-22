@@ -92,6 +92,40 @@ fn region(delta: vec2f, extent: vec2f) -> f32 {
     return exp(-dot(r,r));
 }
 
+// Return the depth and cross-slope of a fine fold in the skin.
+// Three non-parallel ridges can share the same exposure and age mask.
+fn furrows(offset: vec3f, gain: vec3f, scale: f32) -> vec2f {
+    let d=offset*scale;
+    let cut=exp(-d*d)*gain;
+    return vec2f(dot(cut,vec3f(1.)),dot(cut,d));
+}
+
+fn expression_lines(face: vec2f, x: f32, age: f32, field: f32, flush: f32) -> vec2f {
+    let y=face.y;
+    let a=face.x;
+    let jitter=field*0.62+flush*0.39;
+    var lines=vec2f(0.);
+    if y>130. && y<172. {
+        let arch=y-0.0024*a*a+0.34*sin(x*0.26)+jitter+0.22*sin(0.51*x+0.19*y);
+        let reach=region(vec2f(a,0.),vec2f(35.,1.));
+        let offsets=vec3f(arch-141.+0.39*sin(x*0.10),arch-148.+cos(x*0.12),arch-155.+0.82*sin(0.18*x));
+        lines+=furrows(offsets,vec3f(1.,0.81,0.68),2.96)*reach*age;
+    }
+    if y>86. && y<121. {
+        let u=a-studio.features.x;
+        let v=y-110.8-sign(x)*studio.features.z*0.45+jitter;
+        let q=u-14.;
+        let fan=region(vec2f(q-6.,0.),vec2f(6.,1.))*smoothstep(0.,4.,q);
+        lines+=furrows(vec3f(v-0.22*q,v+1.1+0.42*q,v+1.27+0.87*q),
+                        vec3f(1.,0.94,0.68),3.1)*fan*age;
+        let arc=v+8.1-0.020*u*u;
+        let pad=region(vec2f(u-1.8,0.),vec2f(11.,1.));
+        lines+=furrows(vec3f(arc-0.09*u,arc+1.66+0.08*u,arc+3.7+0.009*u*u),
+                       vec3f(0.61,0.39,0.74),3.6)*pad*(age+0.27);
+    }
+    return lines * clamp(0.78+1.83*flush+0.68*field,0.2,1.36);
+}
+
 // Knit loops on a jersey bend around alternating courses of yarn.
 // A fine diagonal twill replaces them on the jacket and trousers.
 fn weave(uv: vec2f, knit: bool) -> f32 {
@@ -171,6 +205,12 @@ fn line(x: f32) -> f32 {
         oil=clamp(front*(nose*1.3+cheek*0.34+brow*0.61),0.,1.);
         sheen=clamp(0.84+0.91*pores+0.85*fine-0.58*melanin+0.38*field,0.1,2.);
         n=normalize(n+vec3f(fine,pores,flush*0.35)*0.103);
+        if !lip {
+            let marks=expression_lines(face,mm.x,0.10+0.90*mature,field,flush)*detail*front;
+            color*=1.-0.226*marks.x;
+            n=normalize(n-vec3f(0.,0.43*marks.y,0.));
+            sheen*=1.-0.58*marks.x;
+        }
         if lip {
             // Irregular furrows run across the vermilion, fanning
             // laterally towards the corners. Break up the glossy rim.

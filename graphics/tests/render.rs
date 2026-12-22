@@ -352,3 +352,30 @@ fn a_dark_bob_has_a_second_band_of_reflection_from_the_fill_light() {
     println!("opposing sheen {count}");
     assert!((480..3600).contains(&count));
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn age_adds_narrow_lines_among_the_broader_forehead_folds() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    let mut scores = vec![];
+    for age in [-60, 95] {
+        c.set("age", age).unwrap();
+        let view = View {
+            zoom: 3.6,
+            center: 0.953,
+            ..View::default()
+        };
+        let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+        let green = |x: usize, y: usize| frame[(y * 512 + x) * 4 + 1] as i32;
+        // Average along a short run to exclude individual freckles and pores.
+        let run = |x: usize, y: usize| (x..x + 6).map(|i| green(i, y)).sum::<i32>() / 6;
+        let depth = (168..289)
+            .flat_map(|y| (112..400).map(move |x| (x, y)))
+            .filter(|&(x, y)| run(x, y) + 7 < run(x, y - 3).min(run(x, y + 3)))
+            .count();
+        scores.push(depth);
+    }
+    println!("Forehead creases {scores:?}");
+    assert!(scores[1] > scores[0] + 200 && scores[1] < 2500);
+}
