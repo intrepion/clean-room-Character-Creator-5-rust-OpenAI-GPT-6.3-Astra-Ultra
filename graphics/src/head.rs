@@ -42,11 +42,20 @@ pub(super) fn skin_tone(c: &Character) -> Vec3 {
     ) + vec3(0.032, -0.008, -0.059) * warm
 }
 
+// The nearest f32 to exp(-104) is already zero. Most features are
+// local, so avoid the exponential entirely for distant samples.
+fn kernel(distance_squared: f32) -> f32 {
+    if distance_squared >= 104. {
+        0.
+    } else {
+        (-distance_squared).exp()
+    }
+}
 fn fall(x: f32) -> f32 {
-    (-x * x).exp()
+    kernel(x * x)
 }
 fn bump(x: f32, y: f32) -> f32 {
-    (-x * x - y * y).exp()
+    kernel(x * x + y * y)
 }
 
 struct Face {
