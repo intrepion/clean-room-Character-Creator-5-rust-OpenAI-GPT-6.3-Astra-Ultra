@@ -56,3 +56,27 @@ fn the_knee_tracks_leg_length_in_the_exported_rig() {
         );
     }
 }
+
+#[test]
+fn the_rest_stance_turns_the_toes_slightly_outward_on_both_sides() {
+    let m = model(&Character::default());
+    for side in [-1., 1.] {
+        let center = |at: f32| {
+            let points = m
+                .vertices
+                .iter()
+                .filter(|v| {
+                    let [x, y, z] = v.position;
+                    side * x > 0. && y < 0.023 && (z - at).abs() < 0.013
+                })
+                .map(|v| side * v.position[0])
+                .collect::<Vec<_>>();
+            points.iter().sum::<f32>() / points.len() as f32
+        };
+        let offset = center(0.155) - center(-0.05);
+        assert!(
+            (0.015..0.045).contains(&offset),
+            "heel to toe offset {offset}"
+        );
+    }
+}

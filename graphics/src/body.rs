@@ -128,20 +128,7 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
     mesh.legs.start = mesh.vertices.len();
     for side in [-1., 1.] {
         trousers(&mut mesh, side, hips, waist, leg);
-        let offset = |_: f32| side * 94.;
-        loft(
-            &mut mesh,
-            &[
-                [0., 45., 181., -62.],
-                [12., 48., 185., -66.],
-                [41., 48., 166., -66.],
-                [64., 43., 95., -63.],
-                [97., 38., 37., -50.],
-            ],
-            offset,
-            FABRIC,
-            rgb(36., 34., 34.),
-        );
+        shoe(&mut mesh, side);
     }
     mesh.legs.end = mesh.vertices.len();
     mesh.arms.start = mesh.vertices.len();
@@ -374,5 +361,38 @@ fn trousers(mesh: &mut Mesh, side: f32, hips: f32, waist: f32, leg: f32) {
             0.5 * (front + back) + depth * (0.5 * (front - back) + fold),
         );
         (p, fabric * dye)
+    });
+}
+
+fn shoe(mesh: &mut Mesh, side: f32) {
+    // A raised welt and round forefoot on a flatter, narrower heel.
+    let rows = [
+        [0., 46., 178., -73.],
+        [4., 49., 184., -76.],
+        [16., 49., 185., -76.],
+        [19., 47., 183., -74.],
+        [24., 46., 180., -73.],
+        [42., 46., 174., -71.],
+        [53., 44., 153., -69.],
+        [72., 42., 78., -65.],
+        [99., 38., 33., -57.],
+        [111., 31., 25., -48.],
+    ];
+    mesh.patch(48, 42, true, FABRIC, |u, v| {
+        let y = 111. * v;
+        let [w, f, b] = section(&rows, y);
+        let (s, c) = (u * TAU).sin_cos();
+        let z = 0.5 * (f + b + (f - b) * c);
+        let x = s * w * (1. + 0.19 * c + 0.40 * c * c - 0.19 * pulse((z - 32.) / 43.));
+        let toe = (z.max(0.) / 185.).powi(6);
+        let p = vec3(
+            x + side * (94. + 0.132 * z),
+            y + 8. * toe,
+            z - 0.132 * side * x,
+        );
+        let upper = rgb(66., 56., 50.)
+            * (1. - 0.31 * pulse((z - 133.) / 5.) - 0.38 * pulse((y - 88.) / 16.));
+        let sole = rgb(36., 33., 34.) + rgb(73., 61., 45.) * pulse((y - 16.) / 1.8);
+        (p, sole.lerp(upper, ((y - 18.) * 0.32).clamp(0., 1.)))
     });
 }
