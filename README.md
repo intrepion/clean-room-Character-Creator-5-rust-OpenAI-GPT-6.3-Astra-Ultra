@@ -1,8 +1,8 @@
 # Sitterlight
 
-An offline studio for shaping original 3D human characters. Adjust the silhouette, sculpt the face, inspect the result in clay, compare variations and export a textured GLB. The initial parametric figures are stylized. [Current limitations](docs/design.md) include the hair, garment seams and simplified anatomy.
+An offline studio for shaping original 3D human characters. Adjust the silhouette, sculpt the face, inspect the result in clay, compare variations and export a textured GLB. Explore the [matched portrait and full-body studies](docs/portraits.md) and [current limitations](docs/design.md).
 
-![A human character edited in the Sitterlight studio](docs/evidence/Robin-front.png)
+![A human character edited in the Sitterlight studio](docs/evidence/realism/Robin-studio.jpg)
 
 ## Start creating
 

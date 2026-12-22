@@ -83,3 +83,7 @@ The earlier performance comparison concerns the optimization at the revisions st
 In the [Linux X11 run for b1ddb53](https://github.com/intrepion/clean-room-Character-Creator-5-rust-OpenAI-GPT-6.3-Astra-Ultra/actions/runs/50885722857/job/157068698961), a debug session changed the original character after the scripted input missed New variation. Compare still showed the previous appearance and the screenshot check passed. The packaged release in the same job recorded the intended second character.
 
 The window check now captures the naming dialog and requires the six saved commands in order. These are a jaw edit, Undo, Redo, creation of Aspen, a new jaw edit and a skin edit. The expected final fingerprint is `3fa9554a3a6ad146359baba12a706cf8b72b5b4823ceaa3b596c31fa532a326f`. The replay must reproduce it. When a check fails, inspect the first different command alongside the screenshots before assuming a renderer or replay fault.
+
+## Matched studies and rapid edits
+
+The [Milestone 2 comparison](portraits.md) covers portraits, full-body poses, offline reopening and rigged exports. On 2026-12-22, 50 graphics tests including five rendered-frame tests, 14 desktop controls tests and 17 Chromium tests passed locally. The desktop harness now waits for the expected viewport changes during undo, resumption, framing and comparison. A separate regression test presses the Skin tab and its second slider before any redraw. It verifies the jaw remains unchanged.

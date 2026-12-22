@@ -93,7 +93,7 @@ Inspect `desktop/raw/target/evidence/` for PNGs, the saved variation, replay fin
 
 ## Implementation and provenance
 
-The editor uses one winit window, one shared wgpu device and one presentation surface. After the content renderer, a single instanced draw in a second pass loads the existing color target. The overlay needs no scene copies or readbacks. The glyph atlas uses one 2048 × 2048 R8 texture (4 MiB), with new masks uploaded as needed. Fontdue provides glyph metrics and masks only. Rust code owns geometry, paths, labels, hit tests, keyboard focus, model commands and dialog behavior. The original copper profile emblem and category icons are coordinate paths in `desktop/raw/src/layout.rs`, distributed under the project MIT license.
+The editor uses one winit window, one shared wgpu device and one presentation surface. After the content renderer, a single instanced draw in the final pass loads the existing color target. The overlay needs no scene copies or readbacks. The glyph atlas uses one 2048 × 2048 R8 texture (4 MiB), with new masks uploaded as needed. Fontdue provides glyph metrics and masks only. Rust code owns geometry, paths, labels, hit tests, keyboard focus, model commands and dialog behavior. The original copper profile emblem and category icons are coordinate paths in `desktop/raw/src/layout.rs`, distributed under the project MIT license.
 
 Direct versions were checked against the [Cargo registry index](https://index.crates.io/config.json) on 2026-12-21. The desktop lockfile records transitive versions and checksums. Preserve these dependencies' license and attribution files with packaged builds.
 
