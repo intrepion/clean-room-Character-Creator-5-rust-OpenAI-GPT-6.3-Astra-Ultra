@@ -7,12 +7,12 @@ use std::f32::consts::TAU;
 const SKULL: &[[f32; 4]] = &[
     [0., 4., 66., 56.],
     [3., 18., 77., 28.],
-    [9., 30., 85., 5.],
-    [18., 40., 89., -14.],
-    [27., 49., 87., -23.],
-    [38., 55., 90., -31.],
-    [49., 59., 91., -42.],
-    [63., 64., 90., -55.],
+    [9., 31., 85., 5.],
+    [18., 42., 89., -14.],
+    [27., 50., 87., -23.],
+    [38., 56., 90., -31.],
+    [49., 60.5, 91., -42.],
+    [63., 64.5, 90., -55.],
     [80., 68., 88., -74.],
     [96., 71., 87., -90.],
     [111., 71., 85., -100.],
@@ -133,7 +133,14 @@ impl Face {
         let malar = bump((a - 24.) / 18., (y - 75. - 0.41 * (a - 24.)) / 19.);
         let masseter = bump((a - 49.) / 11., (y - 42.) / 19.);
         let hollow = bump((a - 46.) / 14., (y - 57. - 0.37 * (a - 44.)) / 23.);
-        let cheek_pad = fall((y - 88.) / 63.) * a * a * 0.0046;
+        let cheek_pad = fall((y - 88.) / 67.) * a * a * 0.00455;
+        // The orbital rim curves away from the inner canthus. Beneath it
+        // the cheek bulges out into a shallow, oblique tear trough.
+        let trough = bump((a - 21.) / 10.5, (lids + 11. + 0.39 * (a - 21.)) / 2.68);
+        let fat = bump((a - 31.) / 14., (lids + 15.5 + 0.185 * (a - 30.)) / 6.7);
+        let jaw_pad = bump((a - 36.) / 17., (y - 49. - 0.68 * (a - 40.)) / 19.);
+        let glabella = bump(a / 11., (lids - 17.) / 12.);
+        let canthus = bump((a - 14.) / 6.3, (lids + 0.31 * (a - 15.)) / 9.2);
         let side = fall((y - 124.) / 36.) * a * a * 0.0015;
         let sn = (x - self.nasal_axis(y)).abs() / (self.nose * self.width);
         let nasal = y + self.length;
@@ -222,12 +229,17 @@ impl Face {
         let z = cheek_pad - crease * 0.82
             + settling * mature
             + side
-            + (6.4 + self.cheeks * 4.6) * cheek
-            + malar * (4.2 - 1.8 * mature + x.signum() * self.asymmetric * 0.37)
-            + masseter * (2. + self.jaw * 0.32)
+            + (5.25 + self.cheeks * 3.8) * cheek
+            + malar * (4.55 - 1.5 * mature + x.signum() * self.asymmetric * 0.37)
+            + masseter * (2.7 + self.jaw * 0.29)
+            + jaw_pad * (1.44 + self.jaw * 0.14 - self.age)
+            + fat * (1.35 + 0.32 * self.age)
+            - trough * (0.56 + 0.43 * mature)
+            + glabella * (2.62 + self.depth * 0.36)
+            - canthus * 1.77
             - (3. + self.age * 2.) * hollow
-            - 9.2 * orbit
-            + (4.0 + self.depth) * brow
+            - 9.85 * orbit
+            + (5.25 + self.depth) * brow
             + nose
             + muzzle * 5.6
             + crest * 2.65
@@ -237,7 +249,7 @@ impl Face {
             + modiolus * 1.08
             + philtrum * 1.17
             - 3.55 * bump(sn / 7.8, (nasal - 63.) / 4.15)
-            + chin * (self.chin + 2.5)
+            + chin * (self.chin + 3.61)
             - smile * (0.57 + 0.42 * self.age)
             - under_eye * (0.6 + 0.55 * self.age);
         let pigment = (x * 12.6 + y * 37.6).sin() * (x * 0.2 - y * 0.81).cos();
@@ -250,7 +262,9 @@ impl Face {
             + pigment * 0.012
             - 0.036 * mature * fall((y - 150.) / 30.)
             - 0.12 * bump((a - 13.) / 5., (nasal - 71.) / 3.)
-            - 0.26 * orbit
+            - 0.245 * orbit
+            - 0.062 * canthus
+            - 0.046 * trough
             - 0.065 * brow
             - 0.105 * under_eye
             - 0.044 * smile
@@ -269,7 +283,10 @@ impl Face {
                 + vec3(-0.041, -0.032, 0.026) * under_eye
                 + vec3(0.019, 0.024, -0.036) * fall((y - 146.) / 27.)
                 + vec3(-0.032, 0.018, 0.036) * fall((y - 32.) / 25.));
-        let weight = (cos * 3.).clamp(0., 1.);
+        // Ease the cheek relief to zero where the head turns towards
+        // the ears. A linear clamp left a ridge on the temple.
+        let slope = (cos * 1.68).clamp(0., 1.);
+        let weight = slope * (2. - slope);
         (
             z * weight,
             self.skin.lerp(self.skin * shade + blush, weight),

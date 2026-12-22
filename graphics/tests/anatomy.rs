@@ -224,3 +224,29 @@ fn lip_edges_turn_back_into_skin_before_the_corners() {
         );
     }
 }
+
+#[test]
+fn cheekbone_turns_smoothly_toward_the_ear() {
+    let m = graphics::model(&Character::default());
+    // Trace the transition at the outside edge of the cheek. An abrupt
+    // change in the normal looks like a vertical crease across the temple.
+    let mut worst = 0f32;
+    for tri in m.indices.chunks_exact(3) {
+        for j in 0..3 {
+            let v = m.vertices[tri[j] as usize];
+            let w = m.vertices[tri[(j + 1) % 3] as usize];
+            let [x, y, z] = v.position;
+            if x.abs() > 0.059
+                && y > 1.578
+                && y < 1.605
+                && (0.030..0.054).contains(&z)
+                && v.material == 0.
+            {
+                let a = glam::Vec3::from(v.normal);
+                let b = glam::Vec3::from(w.normal);
+                worst = worst.max(a.angle_between(b).to_degrees());
+            }
+        }
+    }
+    assert!(worst > 0. && worst < 6., "sharpest turn {worst} degrees");
+}
