@@ -280,3 +280,20 @@ fn the_raised_raglan_stitching_continues_down_the_armhole() {
         );
     }
 }
+
+#[test]
+fn the_forearms_gather_in_short_folds_above_the_cuff() {
+    let m = posed(&Character::default(), Preview::Rest);
+    for side in [-1., 1.] {
+        let edges = m
+            .vertices
+            .iter()
+            .filter(|v| {
+                let [x, y, z] = v.position;
+                (0.259..0.285).contains(&(x * side)) && (0.932..0.988).contains(&y) && z > 0.045
+            })
+            .map(|v| v.normal[1]);
+        let range = edges.clone().reduce(f32::max).unwrap() - edges.reduce(f32::min).unwrap();
+        assert!((0.21..0.87).contains(&range), "forearm variation {range}");
+    }
+}

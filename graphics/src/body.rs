@@ -492,8 +492,14 @@ fn arms(
         let outward = s * side;
         let wrist = y - 888. + 12. * z - 9. * outward + 4. * side;
         let flex = y - 1078. + 16. * outward - 11. * z + 6. * side;
-        let fold = (4.4 * crease((wrist + 15.) / 12.) + 2.8 * crease((wrist - 22. + 8. * s) / 17.))
-            * (1. - pulse((y - 848.) / 12.))
+        // Slack spirals back from the wrist as a pair of short diagonal
+        // folds on opposite faces of the forearm.
+        let turn = y - 954. - 28. * outward + 11. * s * z + 9. * side;
+        let twist = (1.65 + 1.45 * z) * crease(turn / 16.)
+            + (1.85 - 1.30 * z) * crease((turn - 17. + 56. * outward + 14. * z) / 20.);
+        let fold = twist
+            + (4.4 * crease((wrist + 15.) / 12.) + 2.8 * crease((wrist - 22. + 8. * s) / 17.))
+                * (1. - pulse((y - 848.) / 12.))
             + (3.5 + 2.7 * z) * crease(flex / 14.)
             + (4.4 - 2.2 * outward) * crease((flex + 46. - 17. * z) / 17.)
             + (4.7 + z) * crease((flex - 33. - 9. * outward) / 13.);
