@@ -385,10 +385,14 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
     let lower = |y: f32, s: f32, z: f32| {
         let [width, front, back] = section(&profile, y);
         let center_x = axis(y);
-        let elbow = pulse((y - 1078.) / 56.);
-        let cuff = pulse((y - 868.) / 37.);
-        let fold = elbow * (2.9 + 2.4 * z) * (0.15 * y + 4. * s).sin()
-            + cuff * 3.2 * (0.20 * y + 3.8 * z).cos();
+        let outward = s * side;
+        let wrist = y - 888. + 12. * z - 9. * outward + 4. * side;
+        let flex = y - 1078. + 16. * outward - 11. * z + 6. * side;
+        let fold = (4.4 * crease((wrist + 15.) / 12.) + 2.8 * crease((wrist - 22. + 8. * s) / 17.))
+            * (1. - pulse((y - 848.) / 12.))
+            + (3.5 + 2.7 * z) * crease(flex / 14.)
+            + (4.4 - 2.2 * outward) * crease((flex + 46. - 17. * z) / 17.)
+            + (4.7 + z) * crease((flex - 33. - 9. * outward) / 13.);
         let p = vec3(
             center_x + s * (width + fold),
             y,
@@ -438,12 +442,12 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
                 + 3. * t * t * cap * upper
                 + 3. * t * cap * cap * crown
                 + attach * cap.powi(3);
-            let ripple = 11.6
+            let press = cap - 0.535 + 0.088 * z + 0.057 * side;
+            let ripple = 4.
                 * t
                 * cap
-                * pulse((cap - 0.56) / 0.22)
-                * (18. * cap + 3. * z).sin()
-                * (1. - slope);
+                * (1. - slope)
+                * (6.6 * crease(press / 0.091) + 4.2 * crease((press - 0.19 + 0.09 * s) / 0.078));
             p += vec3(s, 0., z) * ripple;
             let dye = 0.97 - 0.135 * pulse((cap - 1.) / 0.038) - 0.25 * (1. - slope).powi(5) * cap
                 + 0.027 * ripple;

@@ -206,3 +206,25 @@ fn the_cuff_and_sleeve_join_in_one_layer_at_the_wrist() {
         assert_eq!(crossing, 2, "cuff has overlapping shells on side {side}");
     }
 }
+
+#[test]
+fn compression_folds_follow_each_elbow_independently() {
+    let m = model(&Character::default());
+    let front = |side: f32, y: f32| {
+        m.vertices
+            .iter()
+            .filter(|v| {
+                let [x, h, _] = v.position;
+                (side * x - 0.246).abs() < 0.012 && (h - y).abs() < 0.005
+            })
+            .map(|v| v.position[2])
+            .reduce(f32::max)
+            .unwrap()
+    };
+    let offsets = [1.042, 1.064, 1.077, 1.090, 1.107].map(|y| (front(-1., y) - front(1., y)).abs());
+    let peak = offsets.into_iter().reduce(f32::max).unwrap();
+    assert!(
+        (0.003..0.014).contains(&peak),
+        "compression depth {offsets:?}"
+    );
+}
