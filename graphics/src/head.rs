@@ -7,10 +7,10 @@ use std::f32::consts::TAU;
 const SKULL: &[[f32; 4]] = &[
     [0., 4., 66., 56.],
     [3., 18., 77., 28.],
-    [9., 29., 85., 5.],
-    [18., 38.7, 89., -14.],
-    [27., 46., 87., -23.],
-    [38., 53.5, 90., -31.],
+    [9., 29., 82.9, 5.],
+    [18., 38.7, 86.6, -14.],
+    [27., 46., 88.5, -23.],
+    [38., 53.1, 90., -31.],
     [49., 57.8, 91., -42.],
     [63., 64.2, 90., -55.],
     [80., 68., 88., -74.],
@@ -185,7 +185,9 @@ impl Face {
         );
         let crest = bump(a / 16.5, (y - 52.) / 6.5);
         let roll = bump(a / 15., (y - 40.) / 5.8);
-        let groove = bump(a / 16., (y - 33. + 0.006 * a * a) / 4.3);
+        // Keep the fold below the lower lip in the centre of the chin,
+        // so it cannot leave a horizontal band across the whole jaw.
+        let groove = bump(a / 17., (y - 31. + 0.012 * a * a) / 4.5);
         let muzzle = bump(a / 26., (y - 48.) / 18.);
         let philtrum = bump((a - 4.8 + 0.28 * (y - 58.)) / 2.22, (y - 59.) / 6.8);
         let modiolus = bump(
@@ -193,7 +195,7 @@ impl Face {
             (y - 42. + (a - self.mouth) * 0.34) / 3.1,
         );
         let under_eye = bump(eye, (lids + 9. + (a - 32.) * 0.07) / 4.);
-        let chin = bump(x / 22., (y - 17.) / 12.);
+        let chin = bump(x / 20.5, (y - 17. - 0.009 * x * x) / 12.5);
         let nose = tip * (13.7 + self.bridge * 2.8)
             + dome * 1.45
             + ridge * (16. + self.bridge * 4.95)
@@ -255,12 +257,12 @@ impl Face {
             + muzzle * 5.6
             + crest * 2.65
             + roll * 2.1
-            - groove * 1.45
+            - groove * 2.4
             - corner * 1.16
             + modiolus * 1.08
             + philtrum * 1.17
             - 3.55 * bump(sn / 7.8, (nasal - 63.) / 4.15)
-            + chin * (self.chin + 3.61)
+            + chin * (self.chin + 6.2)
             - smile * (0.57 + 0.42 * self.age)
             - under_eye * (0.6 + 0.55 * self.age);
         let pigment = (x * 12.6 + y * 37.6).sin() * (x * 0.2 - y * 0.81).cos();

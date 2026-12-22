@@ -346,3 +346,29 @@ fn cheek_pad_does_not_hide_the_cornea_in_profile() {
         );
     }
 }
+
+#[test]
+fn the_chin_groove_fades_before_reaching_the_side_of_the_jaw() {
+    let mesh = graphics::model(&Character::default());
+    // Across the cheek the surface should turn gradually into the jaw.
+    // A horizontal crease there looks like a second line below the mouth.
+    let slope = |level: f32| {
+        mesh.vertices
+            .iter()
+            .filter(|v| {
+                v.material == 0.
+                    && (v.position[0] - 0.030).abs() < 0.001
+                    && (v.position[1] - level).abs() < 0.001
+                    && v.position[2] > 0.058
+            })
+            .map(|v| v.normal[1])
+            .reduce(f32::max)
+            .unwrap()
+    };
+    let lower = slope(1.533);
+    let higher = slope(1.542);
+    assert!(
+        lower - higher < 0.10,
+        "abrupt jaw slope {lower} to {higher}"
+    );
+}
