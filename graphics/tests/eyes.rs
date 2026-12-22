@@ -267,3 +267,43 @@ fn studio_pupils_leave_the_coloured_inner_iris_visible() {
         );
     }
 }
+
+#[test]
+fn lashes_are_rooted_in_the_lids_in_both_poses() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    for pose in [Preview::Rest, Preview::Blink] {
+        let mesh = posed(&c, pose);
+        let skin: Vec<_> = mesh
+            .vertices
+            .iter()
+            .filter(|v| {
+                v.material.abs() < 0.5
+                    && (1.609..1.627).contains(&v.position[1])
+                    && v.position[2] > 0.025
+            })
+            .map(|v| glam::Vec3::from(v.position))
+            .collect();
+        let mut count = 0;
+        let mut detached = 0;
+        for strand in hair_surfaces(&mesh) {
+            let root = strand
+                .iter()
+                .map(|&i| glam::Vec3::from(mesh.vertices[i].position))
+                .min_by(|a, b| a.z.total_cmp(&b.z))
+                .unwrap();
+            if !(1.61..1.626).contains(&root.y) {
+                continue;
+            }
+            count += 1;
+            if !skin
+                .iter()
+                .any(|s| s.distance_squared(root) < 0.00025_f32.powi(2))
+            {
+                detached += 1;
+            }
+        }
+        assert!(count >= 200);
+        assert_eq!(detached, 0, "{detached} lashes detached in {pose:?}");
+    }
+}

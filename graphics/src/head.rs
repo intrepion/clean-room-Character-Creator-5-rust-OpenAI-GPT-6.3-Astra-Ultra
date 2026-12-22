@@ -400,6 +400,7 @@ impl Face {
             (p, color.lerp(Vec3::ONE, reflection * 0.54))
         });
         let mut rim = [Vec3::ZERO; N + 1];
+        let mut roots = [rim; 2];
         for upper in [true, false] {
             // Roll a narrow wet margin out from each globe contact, then
             // turn back into the upper fold or the pad below the eye.
@@ -442,8 +443,14 @@ impl Face {
                 } else if !upper && row == 1 {
                     rim[i] = p;
                 }
+                if row == if upper { 1 } else { 2 } {
+                    roots[usize::from(upper)][i] = p;
+                }
                 let wet = self.skin * vec3(0.96, 0.79, 0.8) + vec3(0.036, 0.041, 0.04);
-                (p, color.lerp(wet, taper * fall(u / 0.107)))
+                let waterline = if upper { 0.054 } else { 0.116 };
+                let color = color.lerp(wet, taper * fall(u / waterline));
+                let fringe = if upper { 0.53 } else { 0.17 };
+                (p, color * (1. - fringe * taper * fall((u - 0.055) / 0.085)))
             });
         }
         // A narrow, concave bead runs from the rounded lower lid back
@@ -469,41 +476,37 @@ impl Face {
             let seed = (i as f32 * phase + 4.2 * side).sin() * 711.1;
             2. * seed.rem_euclid(1.) - 1.
         };
-        mesh.patch_indexed(N, 3, false, HAIR, |i, j| {
-            let (x, _, top, arc, _, high) = columns[i];
-            let t = (x.abs() - cx) / width;
-            let v = j as f32 / 3.;
-            let density = ((t + 0.93) * 3.2).clamp(0., 1.) * arc.sqrt();
-            let mut p = globe(x, top, high);
-            p.y += (v - 0.28) * density * (1.03 + t * 0.37);
-            p.z += (1.73 + 0.09 * v) * density;
-            (p, lashes * (0.78 + v * 0.66))
-        });
         for upper in [true, false] {
-            let count = if upper { 78 } else { 38 };
+            let count = if upper { 88 } else { 43 };
+            let line = roots[usize::from(upper)];
             for i in 0..count {
-                let u = (i as f32 + 0.5 + 0.32 * scatter(i, 3.73)) / count as f32;
+                let u = (i as f32 + 0.5 + 0.43 * scatter(i, 3.73)) / count as f32;
                 let t = 1.65 * u - 0.71;
-                let (x, bottom, top, arc) = aperture(t);
-                let y = if upper { top } else { bottom };
-                let mut root = globe(x, y, self.surface(x, y).0.z);
-                root.y += if upper { 0.19 } else { -0.45 } * arc;
-                root.z += if upper { 1.36 } else { 0.26 } * arc.sqrt();
-                let growth = (0.81 + 0.24 * scatter(i, 23.1)) * (0.52 + 0.48 * arc);
-                let fan = 0.36 + 0.59 * t + 0.15 * scatter(i, 18.42);
-                let length = growth * if upper { 5.6 } else { 3.4 };
+                // Grow along the actual skin edge. A constant offset from
+                // the globe lets lashes slip off the lid during a blink.
+                let column = (side * t + 1.) * (N as f32 * 0.5);
+                let k = column as usize;
+                let root = line[k].lerp(line[k + 1], column.fract());
+                let growth =
+                    (0.82 + 0.25 * scatter(i, 23.1)) * (0.32 + 0.68 * fall((t - 0.24) / 0.74));
+                let fan = 0.29 + 0.66 * t + 0.21 * scatter(i, 18.42) + 0.09 * (t * 52.).sin();
+                let length = growth * if upper { 6.25 } else { 3.1 + t };
                 let curl = if upper {
                     if closed { -0.86 } else { -0.13 }
                 } else {
                     -0.49
                 };
                 mesh.patch(1, 4, false, HAIR, |u, v| {
-                    let across = (u - 0.5) * (1. - 0.8 * v) * if upper { 0.24 } else { -0.18 };
+                    let across = (u - 0.5) * (1. - 0.8 * v) * if upper { 0.18 } else { -0.131 };
                     let rise =
-                        curl + 0.115 * scatter(i, 7.34) + v * if upper { 0.64 } else { -0.21 };
+                        curl + 0.19 * scatter(i, 7.34) + v * if upper { 0.62 } else { -0.18 };
                     let delta = vec3(fan * side, rise, 1. - 0.33 * v) * length * v;
                     let color = lashes * (1. + 0.24 * scatter(i, 31.23));
-                    let fade = if upper { 0.56 * v * v } else { 0.21 + 0.43 * v };
+                    let fade = if upper {
+                        0.48 * v * v
+                    } else {
+                        0.22 + 0.52 * v - 0.13 * t
+                    };
                     let color = color.lerp(self.skin, fade);
                     (root + delta + Vec3::X * across, color)
                 });
