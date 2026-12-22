@@ -516,13 +516,16 @@ impl Face {
         // near the nose, then bend out and sweep down towards the temples.
         let brow = |t: f32, h: f32| {
             let x = side * (cx + self.width * (44. * t - 21.));
-            let arch = 4.1 * fall((t - 0.595) / 0.38) - 3.1 * t.powi(4);
+            let apex = 0.625 + 0.022 * side;
+            let arch =
+                (3.8 - 0.56 * self.age + 0.23 * side) * fall((t - apex) / 0.37) - 3.35 * t.powi(4);
+
             let brow_height = (13.8 + self.brow + self.asymmetric * side).max(8.8);
-            let thickness = 4.54 * (1. - 0.86 * t.powi(3)) * (1. - 0.31 * fall(t * 11.));
+            let thickness = 4.67 * (1. - 0.89 * t * t) * (1. - 0.37 * fall(t * 8.));
             let y = cy + brow_height + arch + h * thickness;
             let (mut p, col) = self.surface(x, y);
             let rate = (1. - h.powi(2)).max(0.);
-            let density = rate * rate * (1. - fall(t * 9.)) * (1. - t.powi(9));
+            let density = rate * rate * (1. - fall(t * 8.3)) * (1. - t.powi(8));
             p.z += 0.055 + 0.34 * density;
             (p, col, density)
         };
@@ -530,29 +533,33 @@ impl Face {
         mesh.patch(66, 10, false, SKIN, |u, v| {
             let t = if side > 0. { u } else { 1. - u };
             let (p, color, density) = brow(t, 2. * v - 1.);
-            let texture = (t * 212. - v * 12. + (v * 7.).sin()).sin();
-            (p, color.lerp(pigment, (0.87 + 0.115 * texture) * density))
+            let texture =
+                (t * 141. - v * 12. + (v * 7.).sin()).sin() + 0.5 * (t * 55. + v * 4. + side).cos();
+            (p, color.lerp(pigment, (0.805 + 0.12 * texture) * density))
         });
         for i in 0..207 {
-            let k = (i as f32 + 0.5 + 0.38 * scatter(i, 3.9)) / 207.;
-            let t = 0.019 + 0.82 * k;
-            let start = 0.79 * scatter(i, 19.87) - 0.24 * fall(t * 5.);
-            let length = (0.124 + 0.036 * scatter(i, 41.36)) * (1. - 0.72 * fall(t * 5.));
-            let end = 0.63 * fall(t * 5.) + 0.48 * start + 0.42 * scatter(i, 21.67);
+            let k = (i as f32 + 0.5 + 0.41 * scatter(i, 3.9)) / 207.;
+            let t = 0.007 + 0.856 * (1.26 * k - 0.26 * k * k);
+            let bridge = fall(t * 5.9);
+            let start = 0.84 * scatter(i, 19.87) - 0.14 * bridge;
+            let length = (0.109 + 0.046 * scatter(i, 41.36)) * (1. - 0.51 * bridge);
+            let end = 0.57 * bridge + 0.38 * start + 0.46 * scatter(i, 21.67);
+            let bow = 0.46 + 0.43 * scatter(i, 8.32);
             let path: [_; 4] = std::array::from_fn(|j| {
                 let v = j as f32 / 3.;
-                let h = start + (end - start) * v + 0.57 * v * (1. - v);
+                let h = start + (end - start) * v + bow * v * (1. - v);
                 let mut p = brow(t + length * v, h).0;
-                p.z += 0.08 + 1.14 * v * (1. - v) + 0.07 * scatter(i, 43.4) * v;
+                p.z += 0.02 + 0.92 * v * (1. - v) + 0.08 * scatter(i, 43.4) * v;
                 p
             });
             mesh.patch_indexed(1, 3, false, HAIR, |i_edge, j| {
                 let v = j as f32 / 3.;
                 let d = path[(j + 1).min(3)] - path[j.saturating_sub(1)];
                 let across = vec3(d.y, -d.x, 0.).normalize();
-                let width = (i_edge as f32 - 0.5) * 0.22 * (1. - 0.82 * v);
+                let gauge = (0.194 + 0.039 * scatter(i, 6.71)) * (1. - 0.38 * bridge);
+                let width = (i_edge as f32 - 0.5) * gauge * (0.77 + v * (1.17 - 1.81 * v));
                 let color = pigment * (1.13 + 0.48 * scatter(i, 6.91));
-                let color = color.lerp(self.skin, 0.055 + 0.25 * v * v);
+                let color = color.lerp(self.skin, 0.038 + 0.35 * bridge + 0.20 * v * v);
                 (path[j] + across * width, color)
             });
         }

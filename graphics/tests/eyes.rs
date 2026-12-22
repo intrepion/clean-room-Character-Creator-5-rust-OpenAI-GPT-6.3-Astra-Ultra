@@ -307,3 +307,26 @@ fn lashes_are_rooted_in_the_lids_in_both_poses() {
         assert_eq!(detached, 0, "{detached} lashes detached in {pose:?}");
     }
 }
+
+#[test]
+fn brows_feather_into_the_skin_at_the_nasal_bridge() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    let mesh = posed(&c, Preview::Rest);
+    for side in [-1., 1.] {
+        let mean = |range: std::ops::Range<f32>| {
+            let hairs = mesh.vertices.iter().filter(|v| {
+                v.material == 2. && v.position[1] > 1.628 && range.contains(&(side * v.position[0]))
+            });
+            let n = hairs.clone().count();
+            assert!(n > 50);
+            hairs.map(|v| v.color[0]).sum::<f32>() / n as f32
+        };
+        let start = mean(0.009..0.014);
+        let arch = mean(0.025..0.042);
+        assert!(
+            start > arch + 0.065,
+            "hard brow edge ({start}) beside arch ({arch})"
+        );
+    }
+}
