@@ -410,3 +410,74 @@ fn the_nose_has_small_recessed_pores_in_grazing_light() {
     println!("Nasal dimples {pits}");
     assert!((95..1400).contains(&pits));
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn yarn_rotates_with_the_forearm_in_open_arms() {
+    use glam::{Vec2, Vec3};
+    use graphics::{Preview, posed};
+    let mut c = Character::default();
+    c.set("garment", 1).unwrap();
+    c.set("outfit", 3).unwrap();
+    let rest = posed(&c, Preview::Rest);
+    let raised = posed(&c, Preview::OpenArms);
+    // Track two knots on the visible forearm to recover its translation
+    // and rotation, without assuming particular joint coordinates.
+    let knot = |y| {
+        let target = Vec3::new(0.274, y, 0.075);
+        let i = rest
+            .vertices
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| {
+                let dist = |v: &graphics::Vertex| Vec3::from(v.position).distance_squared(target);
+                dist(a).total_cmp(&dist(b))
+            })
+            .unwrap()
+            .0;
+        [&rest, &raised].map(|m| Vec3::from(m.vertices[i].position).truncate())
+    };
+    let centers = knot(0.952);
+    let guides = knot(0.888);
+    assert!(centers[0].distance(centers[1]) > 0.25);
+    let mut samples = vec![];
+    for (i, preview) in [Preview::Rest, Preview::OpenArms].into_iter().enumerate() {
+        let view = View {
+            ortho: true,
+            zoom: 4.8,
+            pan: centers[i].x,
+            center: centers[i].y / 1.74,
+            preview,
+            light: 2,
+            ..View::default()
+        };
+        let pixels = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+        let axis = (centers[i] - guides[i]).normalize();
+        let sample = |x: f32, y: f32| {
+            let p = Vec2::splat(255.5) + (axis * y + axis.perp() * x) * Vec2::new(1., -1.);
+            let pixel = |x: usize, y: usize| pixels[(512 * y + x) * 4 + 1] as f32;
+            let [x, y] = p.to_array().map(|n| n as usize);
+            let row = |y| pixel(x, y) + (pixel(x + 1, y) - pixel(x, y)) * p.x.fract();
+            row(y) + (row(y + 1) - row(y)) * p.y.fract()
+        };
+        // Local contrast isolates the knit from the change in exposure.
+        let mut signal = Vec::new();
+        for x in -54..54 {
+            for y in -62..62 {
+                let (x, y) = (x as f32, y as f32);
+                signal.push(2. * sample(x, y) - sample(x - 3., y) - sample(x + 3., y));
+            }
+        }
+        samples.push(signal);
+    }
+    let dot = |i: usize, j: usize| {
+        samples[i]
+            .iter()
+            .zip(&samples[j])
+            .map(|(a, b)| a * b)
+            .sum::<f32>()
+    };
+    let similarity = dot(0, 1) / (dot(0, 0) * dot(1, 1)).sqrt();
+    println!("Knitted sleeve correlation {similarity}");
+    assert!(similarity > 0.57);
+}

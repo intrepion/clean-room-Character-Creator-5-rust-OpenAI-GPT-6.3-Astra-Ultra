@@ -162,6 +162,11 @@ fn line(x: f32) -> f32 {
     let p = input.position;
     let strand=input.guide.w*10.92233;
     let strand_width=fwidth(strand);
+    // The weave is cut in the rest pose and follows each garment
+    // triangle. Its projection weights rotate with the material too.
+    let cut=input.guide.xyz*(32767./16.);
+    let grain_axis=cross(dpdx(cut),dpdy(cut));
+    let weights=grain_axis*grain_axis/max(dot(grain_axis,grain_axis),1.e-12);
     let footprint=length(fwidth(p));
     if input.kind < -0.5 {
         let uv = (input.clip.xy-studio.frame.xy)/studio.frame.zw;
@@ -183,7 +188,8 @@ fn line(x: f32) -> f32 {
     let vis=visibility(p,n);
     var color=pow(select(input.color,vec3f(0.77,0.73,0.68),clay),vec3f(2.2));
     let detail=1.-smoothstep(0.00042,0.0019,footprint);
-    let fine=grain(floor(p*3100.))*detail;
+    let cloth=!clay && abs(surface-1.)<0.1 && cut.y>102.;
+    let fine=grain(floor(select(p*3100.,cut*3.1,cloth)))*detail;
     let mm=p*studio.anatomy.x;
     let face=vec2f(abs(mm.x)*studio.anatomy.y,mm.y-1510.);
     let front=smoothstep(22.,59.,mm.z);
@@ -249,13 +255,12 @@ fn line(x: f32) -> f32 {
             sheen*=0.86+depth*(0.74-cut*1.4);
         }
     }
-    let cloth=!clay && abs(surface-1.)<0.1 && mm.y>102.;
     if cloth {
-        let knitted=mm.y>968. && studio.features.w<1.5;
-        let fibre=noise(mm*vec3f(0.33,0.88,0.51));
-        let dye=noise(mm*vec3f(0.039,0.161,0.078));
-        let uv=mm+fibre*0.086;
-        let thread=dot(n*n,vec3f(weave(uv.zy,knitted),weave(uv.xz,knitted),weave(uv.xy,knitted)));
+        let knitted=cut.y>968. && studio.features.w<1.5;
+        let fibre=noise(cut*vec3f(0.33,0.88,0.51));
+        let dye=noise(cut*vec3f(0.039,0.161,0.078));
+        let uv=cut+fibre*0.086;
+        let thread=dot(weights,vec3f(weave(uv.zy,knitted),weave(uv.xz,knitted),weave(uv.xy,knitted)));
         // Filter the yarn away as it approaches a pixel in the distance.
         let resolved=1.-smoothstep(0.42,1.04,footprint*1000.);
         let nap=(thread*0.21+fine*0.16)*resolved;

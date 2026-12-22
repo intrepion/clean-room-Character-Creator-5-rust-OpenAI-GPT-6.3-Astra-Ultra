@@ -23,7 +23,8 @@ pub struct Vertex {
     pub color: [f32; 3],
     pub material: f32,
     // Snorm16x4. A swept surface carries the fibre direction and
-    // an interpolated coordinate across the lock.
+    // an interpolated coordinate across the lock. Cloth carries the
+    // original cutting pattern in sixteenths of a millimetre.
     detail: [i16; 4],
 }
 
@@ -98,7 +99,11 @@ impl Mesh {
                     normal: [0.; 3],
                     color: color.clamp(Vec3::ZERO, Vec3::ONE).to_array(),
                     material,
-                    detail: [0; 4],
+                    detail: if material == FABRIC {
+                        (p * 16.).extend(0.).to_array().map(|v| v.round() as i16)
+                    } else {
+                        [0; 4]
+                    },
                 });
             }
         }
