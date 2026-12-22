@@ -300,7 +300,7 @@ impl Face {
         let cx = self.spacing * self.width;
         let width = 14.12 * self.width * radius;
         let tilt = 0.78 + 2.4 * value(c, "lid_tilt");
-        let axis = cy + 0.81;
+        let axis = cy + 0.43;
         let peak = self.surface(side * cx, axis).0.z + 6.45 * radius;
         let iris = palette(c, "iris");
         let scale = 1.035 * radius.sqrt();
@@ -375,21 +375,29 @@ impl Face {
             // Pigment radiates through an amber collarette into a soft,
             // dark limbal ring. Feather both edges on the exported mesh.
             if d < 6.24 {
-                let angle = dy.atan2(dx);
-                let strand = (angle * 43. + (angle * 19. + d).cos()).sin();
-                let fleck = (angle * 73. + d * 0.7).cos();
-                let halo = fall((d - 3.12 - 0.19 * strand) / 0.48);
-                let fibers = 0.145 * strand + 0.098 * fleck + 0.06 * (angle * 13.).sin();
-                let pigment = iris.lerp(rgb(161., 106., 55.), 0.31 * halo)
-                    * (0.94 + fibers + 0.13 * halo - 0.065 * dy);
-                let rim = pigment.lerp(rgb(32., 29., 26.), ((d - 4.57) * 1.06).clamp(0., 1.));
-                let pupil = rim.lerp(rgb(16., 12., 12.), ((2.68 - d) * 2.7).clamp(0., 1.));
-                color = pupil.lerp(color, ((d - 5.53) / 0.71).clamp(0., 1.));
+                // Radial fibres cross a ragged amber inner ring. Shift
+                // the pattern between eyes without shifting their axes.
+                let angle = dy.atan2(dx) + 0.77 * side;
+                let sector = (angle * 7. - (angle * 4. + d * 0.68).sin()).cos();
+                let spokes = (angle * 23. + (angle * 11. - d * 0.49).sin()).sin();
+                let strand = (angle * 47. + (angle * 19. + d).cos() + sector).sin();
+                let ring = d - 2.94 - 0.14 * sector - 0.15 * spokes - 0.11 * strand;
+                let halo = fall(ring / 0.58);
+                let crypt = fall((ring - 0.34) / 0.25) * spokes.max(0.);
+                let fleck = (angle * 73. + d * 0.77).cos();
+                let fibers = 0.15 * strand + 0.14 * spokes + 0.114 * fleck + 0.09 * sector;
+                let warmth = 0.39 * halo + 0.048 * (sector + 1.);
+                let pigment = iris.lerp(rgb(165., 115., 64.), warmth)
+                    * (0.91 + fibers + 0.12 * halo - 0.29 * crypt - 0.046 * dy);
+                let edge = ((d - 4.67 + 0.13 * spokes) * 1.12).clamp(0., 1.);
+                let rim = pigment.lerp(iris * 0.37 + rgb(11., 10., 9.), edge);
+                let pupil = rim.lerp(rgb(14., 12., 11.), ((2.22 - d) * 3.3).clamp(0., 1.));
+                color = pupil.lerp(color, ((d - 5.34) / 0.90).clamp(0., 1.));
             }
             color *= 0.885 - 0.54 * v.powi(3) - 0.16 * (1. - v).powi(4) - 0.104 * t.powi(4);
-            let reflection = bump((dx + 1.73) / 0.67, (dy - 1.39) / 0.5)
-                + bump((dx + 2.72) / 0.31, (dy - 1.05) / 0.28);
-            (p, color.lerp(Vec3::ONE, reflection * 0.86))
+            let reflection = bump((dx + 1.88) / 0.58, (dy - 1.28) / 0.43)
+                + bump((dx + 2.72) / 0.29, (dy - 1.05) / 0.28);
+            (p, color.lerp(Vec3::ONE, reflection * 0.54))
         });
         let mut rim = [Vec3::ZERO; N + 1];
         for upper in [true, false] {

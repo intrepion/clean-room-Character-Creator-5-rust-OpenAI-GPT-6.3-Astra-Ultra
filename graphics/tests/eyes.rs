@@ -241,3 +241,29 @@ fn inner_corners_have_a_rounded_tear_duct_between_the_lids() {
         );
     }
 }
+
+#[test]
+fn studio_pupils_leave_the_coloured_inner_iris_visible() {
+    let mut c = Character::default();
+    c.set("iris", 2).unwrap();
+    let mesh = posed(&c, Preview::Rest);
+    for side in [-1., 1.] {
+        // Sample the temporal half away from the catchlights. A resting
+        // eye should reveal pigment slightly beyond 2 mm from its axis.
+        let pigment = mesh
+            .vertices
+            .iter()
+            .filter(|v| {
+                let [x, y, _] = v.position;
+                v.material == 3.
+                    && (0.0321..0.0325).contains(&(x * side))
+                    && (1.6200..1.6210).contains(&y)
+                    && v.color[1] > 0.20
+            })
+            .count();
+        assert!(
+            pigment >= 4,
+            "pupil covers the inner iris on side {side} ({pigment} coloured samples)"
+        );
+    }
+}
