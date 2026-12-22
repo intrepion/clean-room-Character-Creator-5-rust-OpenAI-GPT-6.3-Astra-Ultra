@@ -155,3 +155,46 @@ fn age_settles_the_mouth_corners_and_thins_the_lips_in_rest() {
     let (older, thinner) = lips(100);
     assert!(older < rest - 1. && thinner < 0.9 * volume);
 }
+
+#[test]
+fn nostril_shadow_belongs_to_the_continuous_nose_surface() {
+    let mesh = graphics::model(&Character::default());
+    for side in [-1., 1.] {
+        let mut connected = vec![false; mesh.vertices.len()];
+        let mut dark = Vec::new();
+        for (i, v) in mesh.vertices.iter().enumerate() {
+            let [x, y, z] = v.position.map(|p| p * 1000.);
+            if z > 87. && (5.0..16.).contains(&(x * side)) {
+                connected[i] = (1589.0..1593.).contains(&y);
+                if (1576.0..1582.).contains(&y) && v.color[0] < 0.26 {
+                    dark.push(i);
+                }
+            }
+        }
+        // A separate floating patch can turn into a black flake in profile.
+        let mut edges = vec![Vec::<usize>::new(); connected.len()];
+        for tri in mesh.indices.chunks_exact(3) {
+            for j in 0..3 {
+                edges[tri[j] as usize].push(tri[(j + 1) % 3] as usize);
+            }
+        }
+        let mut stack: Vec<_> = connected
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| b.then_some(i))
+            .collect();
+        while let Some(i) = stack.pop() {
+            for &j in &edges[i] {
+                if !connected[j] {
+                    connected[j] = true;
+                    stack.push(j);
+                }
+            }
+        }
+        assert!(dark.len() >= 4, "no visible recess on side {side}");
+        assert!(
+            dark.iter().all(|&i| connected[i]),
+            "detached nostril on side {side}"
+        );
+    }
+}

@@ -137,22 +137,28 @@ impl Face {
         let side = fall((y - 124.) / 36.) * a * a * 0.0015;
         let sn = (x - self.nasal_axis(y)).abs() / (self.nose * self.width);
         let nasal = y + self.length;
-        let tip = bump(sn / 8.65, (nasal - 76.5) / 9.55);
+        // Paired lobules of the tip flow down into a central columella.
+        // Round the alar cartilage over the oblique opening on each side.
+        let tip = bump(sn / 9.25, (nasal - 76.7) / 10.2);
+        let dome = bump((sn * sn - 9.) / 28., (nasal - 75.35) / 5.4);
         let ala = bump(
-            (sn - 17.4 + 0.07 * (nasal - 73.).powi(2)) / 1.6,
+            (sn - 17.9 + 0.052 * (nasal - 72.).powi(2)) / 1.77,
             (nasal - 73.) / 6.7,
         );
         // The bridge flares towards the tip and blends into the glabella.
         let ridge = bump(
-            sn / (8.6 + 0.8 * self.bridge + 1.5 * fall((nasal - 87.) / 14.)),
+            sn / (8.2 + 0.8 * self.bridge + 2.35 * fall((nasal - 91.) / 16.)),
             (y - 93. + 0.55 * self.length) / (25. + 0.45 * self.length),
         );
         let wing = bump(
-            (sn - 12.8 + 0.28 * (nasal - 73.)) / 4.6,
-            (nasal - 72.5) / 6.1,
+            (sn - 13.1 + 0.17 * (nasal - 73.)) / 5.1,
+            (nasal - 72.4) / 6.85,
         );
-        let septum = bump(sn / 3.8, (nasal - 68.7) / 4.95);
-        let nostril = bump((sn - 9.8) / 4.4, (nasal - 68.9 - 0.32 * (sn - 9.8)) / 2.25);
+        let septum = bump(sn / 3.65, (nasal - 68.85) / 4.1);
+        let lateral = (sn - 9.88) / 4.38;
+        let opening = nasal - 68.35 - 1.04 * lateral + 0.62 * lateral * lateral;
+        let nostril = bump(lateral * 1.04, opening / 2.03);
+        let rim = bump(lateral * 0.85, (opening - 2.13) / 1.33);
         let fold = 19.5 + 0.43 * (68. - y) - 0.005 * (63. - y).powi(2) + 0.55 * (self.mouth - 25.);
         let smile = bump((a - fold) / 2.4, (y - 54.) / 16.);
         let corner = bump(
@@ -166,11 +172,14 @@ impl Face {
         let philtrum = bump((a - 4. + 0.16 * (y - 58.)) / 2.5, (y - 59.) / 7.);
         let under_eye = bump(eye, (lids + 9. + (a - 32.) * 0.07) / 4.);
         let chin = bump(x / 22., (y - 17.) / 12.);
-        let nose =
-            tip * (14.3 + self.bridge * 2.8) + ridge * (15.3 + self.bridge * 4.95) + wing * 12.3
-                - ala * 1.8
-                + septum * 5.1
-                - nostril * 3.05;
+        let nose = tip * (13.7 + self.bridge * 2.8)
+            + dome * 1.45
+            + ridge * (16. + self.bridge * 4.95)
+            + wing * 11.25
+            - ala * 1.15
+            + septum * 6.95
+            + rim * 1.24
+            - nostril * 4.38;
         // Forehead compression, orbital creases, and the smile fold deepen
         // together, with very different directions across these landmarks.
         let mature = (0.14 + self.age * 0.86).max(0.);
@@ -222,7 +231,7 @@ impl Face {
             - groove * 1.45
             - corner * 1.4
             + philtrum * 1.35
-            - 2.95 * bump(sn / 7.8, (nasal - 63.) / 4.15)
+            - 3.55 * bump(sn / 7.8, (nasal - 63.) / 4.15)
             + chin * (self.chin + 2.5)
             - smile * (0.57 + 0.42 * self.age)
             - under_eye * (0.6 + 0.55 * self.age);
@@ -242,7 +251,8 @@ impl Face {
             - 0.044 * smile
             - 0.19 * corner
             - 0.06 * hollow
-            - 0.33 * nostril
+            - 0.82 * nostril
+            + 0.046 * rim
             - 0.087 * ala
             - 0.16 * bump(sn / 17., (nasal - 67.) / 4.3)
             - 0.14 * groove;
@@ -580,18 +590,6 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
     });
     for side in [-1., 1.] {
         face.eyes(mesh, side, c, preview == Preview::Blink);
-        // Elliptical nares on the underside of the wings. Follow both the
-        // tip length and the nasal breadth, even for the most compact face.
-        mesh.patch(24, 8, false, SKIN, |u, v| {
-            let k = (2. * u - 1.) * side;
-            let x = side * (9.55 + 4.18 * k) * face.nose * face.width;
-            let y = 68.85 - face.length + k * 1.35 - k * k * 0.58
-                + (2. * v - 1.) * 1.88 * (1. - k * k).sqrt();
-            let (mut p, skin) = face.surface(x + face.nasal_axis(y), y);
-            p.z += 0.22;
-            let depth = (1. - k.powi(4)) * (1. - (2. * v - 1.).powi(4));
-            (p, skin * (1. - 0.70 * depth))
-        });
         // An outward-facing pinna, tilted back from the tragus and tucked
         // into the temporal region. The local horizontal axis points back.
         mesh.patch(68, 60, true, SKIN, |u, v| {
