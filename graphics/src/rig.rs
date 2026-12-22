@@ -187,7 +187,19 @@ impl Armature {
             let v = &mut mesh.vertices[i];
             let transform =
                 |index: u8| matrices[index as usize].transform_point3(Vec3::from(v.position));
-            v.position = transform(a).lerp(transform(b), second).to_array();
+            let mut position = transform(a).lerp(transform(b), second);
+            if matches!(a, 5 | 11) && second > 0. {
+                // Across the sleeve the blended depth axis shortens in a
+                // bend. Restore most of the lost cross section at the
+                // projecting ulna and let the inside crease compress.
+                let from = matrices[a as usize].z_axis.truncate();
+                let to = matrices[b as usize].z_axis.truncate();
+                let radial = from.lerp(to, second);
+                let depth = v.position[2] - self.joints[b as usize].origin.z;
+                let lost = radial.normalize_or_zero() - radial;
+                position += lost * depth.min(0.);
+            }
+            v.position = position.to_array();
         }
     }
 }

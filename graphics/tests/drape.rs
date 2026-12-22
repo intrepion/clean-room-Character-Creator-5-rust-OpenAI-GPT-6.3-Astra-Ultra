@@ -212,3 +212,24 @@ fn reaching_keeps_the_inside_elbow_free_of_reversed_sleeve_rows() {
         "shortest edge {shortest} m"
     );
 }
+
+#[test]
+fn the_bent_sleeve_has_space_for_the_elbow() {
+    let c = Character::default();
+    let flat = posed(&c, Preview::Rest);
+    let bent = posed(&c, Preview::Greeting);
+    // Measure across a single loop in the fold. The bend crosses the
+    // body obliquely, so use the local forearm bisector as the normal.
+    let radial = glam::vec3(0.585, 0.443, 0.68);
+    let wall = flat
+        .vertices
+        .iter()
+        .zip(&bent.vertices)
+        .filter_map(|(a, b)| {
+            let [x, y, _] = a.position;
+            (a.material == 1. && x < -0.19 && (y - 1.070).abs() < 0.0035)
+                .then_some(glam::Vec3::from_array(b.position).dot(radial))
+        });
+    let breadth = wall.clone().reduce(f32::max).unwrap() - wall.reduce(f32::min).unwrap();
+    assert!((0.084..0.115).contains(&breadth), "bent width {breadth} m");
+}
