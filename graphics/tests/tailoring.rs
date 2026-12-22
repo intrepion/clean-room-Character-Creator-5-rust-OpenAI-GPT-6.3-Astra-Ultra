@@ -228,3 +228,38 @@ fn compression_folds_follow_each_elbow_independently() {
         "compression depth {offsets:?}"
     );
 }
+
+#[test]
+fn trouser_pocket_stitching_runs_from_the_side_towards_the_waist() {
+    for length in [-70, 0, 70] {
+        let mut c = Character::default();
+        c.set("legs", length).unwrap();
+        let mesh = model(&c);
+        for side in [-1., 1.] {
+            let seam = |at: f32| {
+                mesh.vertices
+                    .iter()
+                    .filter(|v| {
+                        let [x, y, z] = v.position;
+                        let dy = y - (at + length as f32 * 0.00058);
+                        // Warm thread against darker blue cloth.
+                        v.material == 1.
+                            && (x * side) > 0.07
+                            && (x * side) < 0.175
+                            && dy.abs() < 0.013
+                            && z > 0.015
+                            && v.color[0] > v.color[2]
+                    })
+                    .map(|v| side * v.position[0])
+                    .reduce(f32::max)
+            };
+            let high = seam(0.957).expect("pocket ends under waistband");
+            let low = seam(0.890).expect("pocket meets the side panel");
+            assert!(
+                (0.011..0.051).contains(&(low - high)),
+                "stitching shifted {}",
+                low - high
+            );
+        }
+    }
+}

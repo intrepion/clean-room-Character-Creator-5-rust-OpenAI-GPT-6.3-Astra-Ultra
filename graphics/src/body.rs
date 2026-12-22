@@ -657,10 +657,31 @@ fn trousers(mesh: &mut Mesh, side: f32, hips: f32, waist: f32, leg: f32) {
             -106.,
         ],
     ];
-    mesh.patch(44, 104, false, FABRIC, |u, v| {
-        let y = 78. + v * (rise + 143.);
-        let [width, front, back] = section(&rows, y);
-        let a = 0.5 + side * (u - 0.5);
+    // Allocate extra samples along the angled pocket and the fly.
+    // Keep both sides in the same row positions at the centre seam.
+    let slices: [_; 105] = std::array::from_fn(|j| {
+        let y = 78. + j as f32 / 104. * (rise + 143.);
+        let elevation = y - rise;
+        let pocket = (0.342 - 0.00104 * (elevation - 90.)).clamp(0.224, 0.373);
+        let welt = pulse(((elevation - 136.) / 61.).powi(4));
+        let focus = ((elevation + 60.) / 130.).clamp(0., 1.);
+        let angles: [f32; 53] = std::array::from_fn(|i| {
+            let a = match i {
+                0..=6 => [0., 0.004, 0.013, 0.029, 0.037, 0.042, 0.048][i],
+                7..=15 => 0.048 + (pocket - 0.072) * (i - 6) as f32 / 9.,
+                16..=22 => pocket + [-0.014, -0.009, -0.005, 0., 0.004, 0.01, 0.018][i - 16],
+                23..=28 => pocket + 0.018 + (0.46 - pocket) * (i - 22) as f32 / 6.,
+                29..=33 => [0.488, 0.494, 0.5, 0.506, 0.513][i - 29],
+                _ => 0.513 + 0.487 * (i - 33) as f32 / 19.,
+            };
+            let uniform = i as f32 / 52.;
+            uniform + (a - uniform) * focus
+        });
+        (y, section(&rows, y), pocket, welt, angles)
+    });
+    mesh.patch_indexed(52, 104, false, FABRIC, |i, j| {
+        let (y, [width, front, back], pocket, welt, ref angles) = slices[j];
+        let a = angles[if side > 0. { i } else { 52 - i }];
         let (s, c) = (a * TAU).sin_cos();
         let (outer, bridge) = (a * std::f32::consts::PI).sin_cos();
         let fold = 3.9 * pulse((y - 121.) / 42.) * (0.157 * y + 2.8 * c).sin()
@@ -675,21 +696,26 @@ fn trousers(mesh: &mut Mesh, side: f32, hips: f32, waist: f32, leg: f32) {
         let join = (split * (2. - split)).sqrt();
         let lateral = (1. - c) * (1. - join) + 2. * outer.max(0.) * join;
         let depth = s * (1. - join) + bridge * join;
-        let pocket = pulse((a - 0.305 + (y - rise - 120.) * 0.00115) / 0.018)
-            * pulse(((y - rise - 132.) / 45.).powi(4));
+        let opening = pulse((a - pocket) / 0.006) * welt;
+        let lip = pulse((a - pocket - 0.01) / 0.004) * welt;
+        let fly =
+            pulse((a - 0.037) / 0.004) * pulse(((y - rise - 123.) / 69.).powi(4)) * side.max(0.);
+        let seam = 1.7 * lip - 1.8 * opening - 1.1 * fly;
         let dye = 1.
-            - 0.30 * pocket
+            - 0.44 * opening
+            - 0.28 * fly
             - 0.21 * pulse((y - 85.) / 3.)
             - 0.11 * pulse((a - 0.5) / 0.025)
             - 0.18 * pulse(lateral * 9.)
             - 0.12 * pulse((y - rise - 183.) / 26.)
             + 0.021 * fold;
         let p = vec3(
-            side * (gap + radius * lateral),
+            side * (gap + radius * lateral + seam * outer),
             y,
-            0.5 * (front + back) + depth * (0.5 * (front - back) + fold),
+            0.5 * (front + back) + depth * (0.5 * (front - back) + fold + seam),
         );
-        (p, fabric * dye)
+        let stitch = lip * (0.49 + 0.085 * (j as f32 * std::f32::consts::PI).cos());
+        (p, (fabric * dye).lerp(rgb(123., 101., 74.), stitch))
     });
 }
 
