@@ -129,3 +129,30 @@ fn the_jacket_front_draws_in_toward_the_placket_between_the_pockets() {
         );
     }
 }
+
+#[test]
+fn reaching_creates_opposed_tension_folds_on_the_loaded_chest_panel() {
+    let c = Character::default();
+    let rest = posed(&c, Preview::Rest);
+    let reach = posed(&c, Preview::Greeting);
+    for face in [-1., 1.] {
+        let depth = rest
+            .vertices
+            .iter()
+            .zip(&reach.vertices)
+            .filter_map(|(a, b)| {
+                let [x, y, z] = a.position;
+                (a.material == 1.
+                    && (-0.105..-0.05).contains(&x)
+                    && (1.136..1.285).contains(&y)
+                    && face * z > 0.054)
+                    .then_some(face * (b.position[2] - z))
+            });
+        let peak = depth.clone().reduce(f32::max).unwrap();
+        let trough = depth.reduce(f32::min).unwrap();
+        assert!(
+            peak > 0.003 && trough < -0.003 && peak - trough < 0.026,
+            "normal travel, {trough} to {peak} m"
+        );
+    }
+}

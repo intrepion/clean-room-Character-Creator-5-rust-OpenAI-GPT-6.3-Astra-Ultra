@@ -117,7 +117,21 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         let shoulder = pulse((y - 1370.) / 81.)
             * (2.8 * crease((tip - 16. + 0.56 * (y - 1372.) + 5. * s) / 14.)
                 + 2.5 * crease((tip - 33. - 0.23 * (y - 1382.) + 7. * s) / 14.));
+        let tension = pull(s);
         let mut relief = draw + gather + shoulder;
+        if tension > 0. {
+            // Replace slack underarm folds by a fan of stress lines that
+            // converge at the loaded armhole and die out at the placket.
+            let d = x - 121.;
+            let fan = y - 1270. - 0.78 * d - 0.0038 * d * d + 18. * z + 0.29 * d * s;
+            let tail = pulse((d + 55.) / 45.);
+            let taut = (6.9 - 1.4 * s) * crease((fan - 12. * s * tail) / (17. - 3. * s))
+                + (5.4 + 2.4 * s) * crease((fan + 43. - 0.35 * d + 11. * s * tail) / 16.)
+                + 4.8 * crease((fan - 45. + 0.20 * d + 22. * s) / 19.)
+                + 3.9 * crease((fan + 94. - 0.13 * d + 16. * z) / 22.) * tail;
+            let spread = pulse((d + 40.) / 59.) * (1. - pulse(x / 19.));
+            relief += tension * (taut * spread - 0.87 * draw - 0.57 * gather * s * s);
+        }
         if jacket && z > 0. {
             // The relatively stiff zip tape pins the front. Excess fabric
             // collects beside it and changes direction at the pockets.
@@ -139,7 +153,7 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         // Load the two panels and the attached sleeve through the same
         // seam. The greatest travel is below the armpit. Let the effect
         // taper towards the collar and spread into the back and ribs.
-        let stretch = pull(s) * s * s;
+        let stretch = tension * s * s;
         let draw_up = stretch * pulse((y - 1260.) / 177.);
         let rise = stretch * hem_travel * pulse(belt / 290.) + 31. * draw_up;
         let height = y - (drop + scoop * z) * slope + lift + rise;
