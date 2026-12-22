@@ -117,7 +117,22 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         let shoulder = pulse((y - 1370.) / 81.)
             * (2.8 * crease((tip - 16. + 0.56 * (y - 1372.) + 5. * s) / 14.)
                 + 2.5 * crease((tip - 33. - 0.23 * (y - 1382.) + 7. * s) / 14.));
-        let relief = draw + gather + shoulder;
+        let mut relief = draw + gather + shoulder;
+        if jacket && z > 0. {
+            // The relatively stiff zip tape pins the front. Excess fabric
+            // collects beside it and changes direction at the pockets.
+            let seam = x - 43. + 0.13 * (belt - 127.) - 12. * s;
+            let fold = belt - 126. + 0.62 * (x - 39.) + 38. * s;
+            let ridge = 4.1 * crease(fold / 14.)
+                + 3.5 * crease((fold - 38. - 0.87 * seam) / 17.)
+                + 2.7 * crease((fold + 48. - 0.25 * seam) / 13.);
+            let pocket = belt - 171. - 0.43 * tip + 9. * s;
+            let pinch = 3.8 * crease(pocket / 14.) - 3.2 * crease((pocket - 33. + 0.6 * tip) / 10.);
+            let rumple = ridge * pulse(seam / 39.)
+                + pinch * pulse((tip - 7.) / 31.)
+                + 2.4 * crease((seam + 6.) / 17.) * pulse((belt - 201.) / 134.);
+            relief = (relief + z * rumple) * (1. - 0.73 * z * pulse(x / 24.));
+        }
         let ease = relief + if jacket { 8. } else { 0. };
         let slope = ((y - 1322.) / 160.).max(0.).powi(2);
         let lift = 7. * pulse((y - 1435.) / 28.) * s.powi(4);

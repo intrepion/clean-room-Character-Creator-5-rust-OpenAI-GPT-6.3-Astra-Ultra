@@ -97,3 +97,35 @@ fn the_deltoid_keeps_its_volume_as_the_sleeve_rotates_outwards() {
         }
     }
 }
+
+#[test]
+fn the_jacket_front_draws_in_toward_the_placket_between_the_pockets() {
+    let mut c = Character::default();
+    let knit = posed(&c, Preview::Rest);
+    c.set("garment", 2).unwrap();
+    let jacket = posed(&c, Preview::Rest);
+    // The stiffer tape redirects the front folds. Compare their inclination
+    // over the soft panel, clear of the tape and the rolled pocket welts.
+    for side in [-1., 1.] {
+        let peak = knit
+            .vertices
+            .iter()
+            .zip(&jacket.vertices)
+            .filter(|(a, b)| {
+                let [x, y, z] = a.position;
+                a.material == 1.
+                    && b.material == 1.
+                    && (0.024..0.056).contains(&(x * side))
+                    && (1.032..1.201).contains(&y)
+                    && z > 0.060
+                    && (a.position[1] - b.position[1]).abs() < 0.002
+            })
+            .map(|(a, b)| (a.normal[1] - b.normal[1]).abs())
+            .reduce(f32::max)
+            .unwrap();
+        assert!(
+            (0.17..0.7).contains(&peak),
+            "side {side} jacket folds vary by {peak}"
+        );
+    }
+}
