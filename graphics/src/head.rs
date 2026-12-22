@@ -235,12 +235,13 @@ impl Face {
         // medial to the lower trough, with a notch at the tear duct.
         let radius = self.eyes;
         let cx = self.spacing * self.width;
-        let width = 14.7 * self.width * radius;
-        let tilt = 0.93 + 2.4 * value(c, "lid_tilt");
-        let axis = cy + 0.56;
+        let width = 14.12 * self.width * radius;
+        let tilt = 0.78 + 2.4 * value(c, "lid_tilt");
+        let axis = cy + 0.81;
         let peak = self.surface(side * cx, axis).0.z + 6.45 * radius;
         let iris = palette(c, "iris");
-        let scale = radius.sqrt();
+        let scale = 1.035 * radius.sqrt();
+        let sclera_base = rgb(189., 184., 179.) * (0.916 - 0.085 * value(c, "skin"));
         let aperture = |t: f32| {
             let x = side * (cx + width * t);
             let middle = cy + tilt * t;
@@ -251,9 +252,9 @@ impl Face {
                 (seam, seam + 0.02 * arc)
             } else {
                 (
-                    middle - (4.15 + 1.18 * t) * arc * radius,
+                    middle - (3.71 + 1.28 * t - 0.52 * t * t) * arc * radius,
                     middle
-                        + (4.93 - 1.28 * t - 1.3 * t * t - self.age * 0.54 - 1.75 * notch)
+                        + (4.03 - 0.81 * t - 1.28 * t * t - self.age * 0.46 - 1.32 * notch)
                             * arc
                             * radius,
                 )
@@ -263,7 +264,7 @@ impl Face {
         // In the middle, both corneas point forward irrespective of the
         // orbital slope. The shallower sclera rolls back under the corners.
         let globe = |x: f32, y: f32, socket: f32| {
-            let dx = (x - side * cx) / scale;
+            let dx = (x - side * (cx - 0.62)) / scale;
             let dy = (y - axis) / scale;
             let d2 = dx * dx + dy * dy;
             let dome = peak - scale * (0.034 * d2 + 1.02 * (1. - (-d2 / 26.).exp()));
@@ -272,7 +273,11 @@ impl Face {
             // Blend into the nasal side of the socket without a crease.
             let clearance = z - socket - 0.18;
             let smooth = (2.8 - clearance.abs()).max(0.).powi(2) * (1. - blend) / 11.2;
-            vec3(x, y + 1510., z.max(socket + 0.18) + smooth)
+            vec3(
+                x,
+                y + 1510.,
+                z.max(socket + 0.18) + smooth - 0.05 * blend.powi(3),
+            )
         };
         const N: usize = 96;
         let columns: [_; N + 1] = std::array::from_fn(|i| {
@@ -288,12 +293,12 @@ impl Face {
             let y = bottom + (top - bottom) * v;
             let p = globe(x, y, low + v * (high - low));
             let t = (x.abs() - cx) / width;
-            let dx = (x - side * cx) / scale;
+            let dx = (x - side * (cx - 0.62)) / scale;
             let dy = (y - axis) / scale;
             let d = dx.hypot(dy);
-            let duct = ((-t - 0.73 - 0.12 * v) * 10.).clamp(0., 1.);
+            let duct = ((-t - 0.71 - 0.08 * v) * 10.).clamp(0., 1.);
             let pink = rgb(197., 113., 98.) * (1. + 0.12 * fall((v - 0.32) / 0.18));
-            let sclera = rgb(210., 205., 196.).lerp(rgb(199., 150., 133.), t.powi(4));
+            let sclera = sclera_base.lerp(rgb(161., 109., 97.), t.powi(4));
             let mut color = sclera.lerp(pink, duct);
             // Pigment radiates through an amber collarette into a soft,
             // dark limbal ring. Feather both edges on the exported mesh.
@@ -309,10 +314,10 @@ impl Face {
                 let pupil = rim.lerp(rgb(16., 12., 12.), ((2.68 - d) * 2.7).clamp(0., 1.));
                 color = pupil.lerp(color, ((d - 5.53) / 0.71).clamp(0., 1.));
             }
-            color *= 0.916 - 0.62 * v.powi(3) - 0.16 * (1. - v).powi(4) - 0.104 * t.powi(4);
-            let reflection = bump((dx + 1.83) / 0.72, (dy - 2.04) / 0.53)
-                + bump((dx + 2.8) / 0.29, (dy - 1.5) / 0.3);
-            (p, color.lerp(Vec3::ONE, reflection * 0.88))
+            color *= 0.885 - 0.54 * v.powi(3) - 0.16 * (1. - v).powi(4) - 0.104 * t.powi(4);
+            let reflection = bump((dx + 1.73) / 0.67, (dy - 1.39) / 0.5)
+                + bump((dx + 2.72) / 0.31, (dy - 1.05) / 0.28);
+            (p, color.lerp(Vec3::ONE, reflection * 0.86))
         });
         for upper in [true, false] {
             // Roll a narrow wet margin out from each globe contact, then
@@ -328,25 +333,29 @@ impl Face {
                 let t = (x.abs() - cx) / width;
                 let u = row as f32 / 14.;
                 let dy = if upper {
-                    if closed { 15. } else { 8.7 - t }
+                    if closed { 15. } else { 9.1 - 0.52 * t }
                 } else {
-                    -11.2
+                    -9.4
                 };
-                let y = edge + dy * u.powf(1.36) * (0.36 + 0.64 * arc);
+                let x = x + side * 3.12 * t.powi(3) * (1. - (1. - u).powi(2));
+                let y = edge + dy * u.powf(1.29) * (0.43 + 0.57 * arc);
                 let (mut p, mut color) = self.surface(x, y);
                 let bulge = if upper {
-                    1.72 * fall((u - 0.28) / 0.325) - 0.26 * fall((u - 0.65) / 0.10)
+                    1.62 * fall((u - 0.28) / 0.31) - 0.16 * fall((u - 0.64) / 0.11)
                 } else {
-                    0.74 * fall((u - 0.26) / 0.205)
+                    0.82 * fall((u - 0.26) / 0.16)
                 };
-                let taper = (1. - t.powi(8)).max(0.);
-                p.z += (contact.z - socket) * (1. - u * u).powi(4) + bulge * taper + 0.18
-                    - 0.42 * u.powi(4);
+                let taper = (1. - t.powi(4)).max(0.);
+                p.z += (contact.z - socket) * (1. - u * u).powi(4) + bulge * taper + 0.11 * taper
+                    - 0.38 * u.powi(4);
                 color *= if upper {
-                    1. - taper * (0.36 * fall((u - 0.65) / 0.11) + 0.65 * fall(u / 0.18))
+                    1. - taper * (0.39 * fall((u - 0.64) / 0.1) + 0.65 * fall(u / 0.18))
                 } else {
-                    1. - taper * (0.12 * fall((u - 0.48) / 0.16) + 0.17 * fall(u / 0.18))
+                    1. - taper * (0.12 * fall((u - 0.45) / 0.12) + 0.17 * fall(u / 0.18))
                 };
+                // Reduce the cheek's high-frequency pigment across the
+                // thinner, warmer skin next to the lid margin.
+                color = color.lerp(self.skin * vec3(0.75, 0.68, 0.68), 0.26 * taper * (1. - u));
                 if row == 0 {
                     p = contact;
                 }
@@ -355,23 +364,97 @@ impl Face {
             });
         }
         let hair = palette(c, "hair_color");
-        mesh.patch(54, 8, false, HAIR, |u, v| {
-            let t = if side > 0. { u } else { 1. - u };
-            let x = side * (cx - 19. + 40. * t);
-            let y = cy + 14. + self.brow + self.asymmetric * side + 3.6 * (3.7 * t - 0.25).sin()
-                - 3.4 * t * t
-                + (v - 0.5) * 6.4 * (1. - t.powi(2)).max(0.).sqrt() * (t * 12.).min(1.);
-            let (mut p, col) = self.surface(x, y);
-            p.z += 0.34 + 0.5 * (1. - (2. * v - 1.).powi(2));
-            let strands = 0.17 * (u * 183. + v * 6.).sin() + 0.09 * (u * 111. + v * 4.).cos();
-            (
-                p,
-                col.lerp(
-                    hair,
-                    (0.74 + strands - 0.55 * (2. * v - 1.).powi(4)).clamp(0., 1.),
-                ),
-            )
+        let lashes = hair.lerp(rgb(29., 19., 18.), 0.7);
+        // Break up the fringe on each side without changing the number or
+        // order of vertices between expression targets.
+        let scatter = |i: usize, phase: f32| {
+            let seed = (i as f32 * phase + 4.2 * side).sin() * 711.1;
+            2. * seed.rem_euclid(1.) - 1.
+        };
+        mesh.patch_indexed(N, 3, false, HAIR, |i, j| {
+            let (x, _, top, arc, _, high) = columns[i];
+            let t = (x.abs() - cx) / width;
+            let v = j as f32 / 3.;
+            let density = ((t + 0.93) * 3.2).clamp(0., 1.) * arc.sqrt();
+            let mut p = globe(x, top, high);
+            p.y += (v - 0.28) * density * (1.03 + t * 0.37);
+            p.z += (1.73 + 0.09 * v) * density;
+            (p, lashes * (0.78 + v * 0.66))
         });
+        for upper in [true, false] {
+            let count = if upper { 78 } else { 38 };
+            for i in 0..count {
+                let u = (i as f32 + 0.5 + 0.32 * scatter(i, 3.73)) / count as f32;
+                let t = 1.65 * u - 0.71;
+                let (x, bottom, top, arc) = aperture(t);
+                let y = if upper { top } else { bottom };
+                let mut root = globe(x, y, self.surface(x, y).0.z);
+                root.y += if upper { 0.19 } else { -0.45 } * arc;
+                root.z += if upper { 1.36 } else { 0.26 } * arc.sqrt();
+                let growth = (0.81 + 0.24 * scatter(i, 23.1)) * (0.52 + 0.48 * arc);
+                let fan = 0.36 + 0.59 * t + 0.15 * scatter(i, 18.42);
+                let length = growth * if upper { 5.6 } else { 3.4 };
+                let curl = if upper {
+                    if closed { -0.86 } else { -0.13 }
+                } else {
+                    -0.49
+                };
+                mesh.patch(1, 4, false, HAIR, |u, v| {
+                    let across = (u - 0.5) * (1. - 0.8 * v) * if upper { 0.24 } else { -0.18 };
+                    let rise =
+                        curl + 0.115 * scatter(i, 7.34) + v * if upper { 0.64 } else { -0.21 };
+                    let delta = vec3(fan * side, rise, 1. - 0.33 * v) * length * v;
+                    let color = lashes * (1. + 0.24 * scatter(i, 31.23));
+                    let fade = if upper { 0.56 * v * v } else { 0.21 + 0.43 * v };
+                    let color = color.lerp(self.skin, fade);
+                    (root + delta + Vec3::X * across, color)
+                });
+            }
+        }
+        // A soft underlayer occupies the brow ridge. Hairs stand upright
+        // near the nose, then bend out and sweep down towards the temples.
+        let brow = |t: f32, h: f32| {
+            let x = side * (cx + self.width * (44. * t - 21.));
+            let arch = 4.1 * fall((t - 0.595) / 0.38) - 3.1 * t.powi(4);
+            let brow_height = (13.8 + self.brow + self.asymmetric * side).max(8.8);
+            let thickness = 4.54 * (1. - 0.86 * t.powi(3)) * (1. - 0.31 * fall(t * 11.));
+            let y = cy + brow_height + arch + h * thickness;
+            let (mut p, col) = self.surface(x, y);
+            let rate = (1. - h.powi(2)).max(0.);
+            let density = rate * rate * (1. - fall(t * 9.)) * (1. - t.powi(9));
+            p.z += 0.055 + 0.34 * density;
+            (p, col, density)
+        };
+        let pigment = hair * 0.72;
+        mesh.patch(66, 10, false, SKIN, |u, v| {
+            let t = if side > 0. { u } else { 1. - u };
+            let (p, color, density) = brow(t, 2. * v - 1.);
+            let texture = (t * 212. - v * 12. + (v * 7.).sin()).sin();
+            (p, color.lerp(pigment, (0.87 + 0.115 * texture) * density))
+        });
+        for i in 0..207 {
+            let k = (i as f32 + 0.5 + 0.38 * scatter(i, 3.9)) / 207.;
+            let t = 0.019 + 0.82 * k;
+            let start = 0.79 * scatter(i, 19.87) - 0.24 * fall(t * 5.);
+            let length = (0.124 + 0.036 * scatter(i, 41.36)) * (1. - 0.72 * fall(t * 5.));
+            let end = 0.63 * fall(t * 5.) + 0.48 * start + 0.42 * scatter(i, 21.67);
+            let path: [_; 4] = std::array::from_fn(|j| {
+                let v = j as f32 / 3.;
+                let h = start + (end - start) * v + 0.57 * v * (1. - v);
+                let mut p = brow(t + length * v, h).0;
+                p.z += 0.08 + 1.14 * v * (1. - v) + 0.07 * scatter(i, 43.4) * v;
+                p
+            });
+            mesh.patch_indexed(1, 3, false, HAIR, |i_edge, j| {
+                let v = j as f32 / 3.;
+                let d = path[(j + 1).min(3)] - path[j.saturating_sub(1)];
+                let across = vec3(d.y, -d.x, 0.).normalize();
+                let width = (i_edge as f32 - 0.5) * 0.22 * (1. - 0.82 * v);
+                let color = pigment * (1.13 + 0.48 * scatter(i, 6.91));
+                let color = color.lerp(self.skin, 0.055 + 0.25 * v * v);
+                (path[j] + across * width, color)
+            });
+        }
     }
     fn lips(&self, mesh: &mut Mesh) {
         let base = self.skin * vec3(0.89, 0.67, 0.76) + vec3(0.045, 0.006, 0.02);

@@ -94,3 +94,102 @@ fn eyelids_meet_the_globe_during_blinks_and_after_edits() {
         }
     }
 }
+
+// Gather connected hair surfaces by following the visible triangle edges.
+// With the scalp shaved these are the two brows and both sets of lashes.
+fn hair_surfaces(mesh: &graphics::Mesh) -> Vec<Vec<usize>> {
+    let mut edges = std::collections::HashMap::<usize, Vec<usize>>::new();
+    for tri in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = tri.map(|i| i as usize);
+        if mesh.vertices[a].material == 2. {
+            for (u, v) in [(a, b), (b, c), (c, a)] {
+                edges.entry(u).or_default().push(v);
+                edges.entry(v).or_default().push(u);
+            }
+        }
+    }
+    let mut surfaces = Vec::new();
+    while let Some(&start) = edges.keys().next() {
+        let mut queue = vec![start];
+        let mut surface = Vec::new();
+        while let Some(index) = queue.pop() {
+            if let Some(neighbors) = edges.remove(&index) {
+                surface.push(index);
+                queue.extend(neighbors);
+            }
+        }
+        surfaces.push(surface);
+    }
+    surfaces
+}
+
+#[test]
+fn individual_lashes_move_with_their_lids() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    let open = posed(&c, Preview::Rest);
+    let shut = posed(&c, Preview::Blink);
+    assert_eq!(open.indices, shut.indices);
+    let hairs = hair_surfaces(&open);
+    for side in [-1., 1.] {
+        let mut upper = 0;
+        let mut lower = 0;
+        for hair in &hairs {
+            let [x, y, _] = open.vertices[hair[0]].position;
+            if x * side <= 0. {
+                continue;
+            }
+            let dy = shut.vertices[hair[0]].position[1] - y;
+            if y > 1.620 && dy < -0.003 {
+                upper += 1;
+            }
+            if y < 1.620 && dy > 0.00035 {
+                lower += 1;
+            }
+        }
+        assert!(upper >= 40 && lower >= 15, "lash count {upper}/{lower}");
+    }
+}
+
+#[test]
+fn the_individual_brow_hairs_follow_height_and_color_edits() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    let base = posed(&c, Preview::Rest);
+    c.set("brow", 100).unwrap();
+    c.set("hair_color", 2).unwrap();
+    let blonde = posed(&c, Preview::Rest);
+    assert_eq!(base.indices, blonde.indices);
+    let hairs = hair_surfaces(&base);
+    for side in [-1., 1.] {
+        let count = hairs
+            .iter()
+            .filter(|hair| {
+                hair.iter().any(|&i| {
+                    let v = base.vertices[i];
+                    let dyed = blonde.vertices[i];
+                    v.position[0] * side > 0.
+                        && dyed.position[1] - v.position[1] > 0.004
+                        && dyed.color[0] - v.color[0] > 0.1
+                })
+            })
+            .count();
+        assert!(count >= 80, "{count} separate eyebrow hairs");
+    }
+}
+
+#[test]
+fn orbital_shadow_tints_the_sclera_on_deep_complexions() {
+    let sample = |skin| {
+        let mut c = Character::default();
+        c.set("skin", skin).unwrap();
+        posed(&c, Preview::Rest)
+            .vertices
+            .into_iter()
+            .filter(|v| v.material == 3. && (0.038..0.041).contains(&v.position[0]))
+            .map(|v| v.color[2])
+            .reduce(f32::max)
+            .unwrap()
+    };
+    assert!(sample(95) + 0.06 < sample(-95));
+}
