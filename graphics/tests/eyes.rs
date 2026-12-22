@@ -193,3 +193,31 @@ fn orbital_shadow_tints_the_sclera_on_deep_complexions() {
     };
     assert!(sample(95) + 0.06 < sample(-95));
 }
+
+#[test]
+fn the_lower_lid_carries_a_wet_edge_that_faces_up_to_the_light() {
+    let mesh = posed(&Character::default(), Preview::Rest);
+    for side in [-1., 1.] {
+        // The lower meniscus turns away from the globe and wraps across
+        // both sides of the pupil, independent of any studio highlight.
+        for x0 in [0.024, 0.030, 0.036] {
+            let wet = mesh
+                .vertices
+                .iter()
+                .filter(|v| {
+                    let [x, y, _] = v.position;
+                    v.material == 3.
+                        && (x * side - x0).abs() < 0.002
+                        && (1.614..1.618).contains(&y)
+                        && v.normal[1] > 0.6
+                        && v.normal[2] > 0.15
+                })
+                .count();
+            assert!(
+                wet >= 8,
+                "missing tear meniscus near x={} mm",
+                x0 * side * 1000.
+            );
+        }
+    }
+}

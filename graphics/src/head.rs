@@ -382,6 +382,7 @@ impl Face {
                 + bump((dx + 2.72) / 0.31, (dy - 1.05) / 0.28);
             (p, color.lerp(Vec3::ONE, reflection * 0.86))
         });
+        let mut rim = [Vec3::ZERO; N + 1];
         for upper in [true, false] {
             // Roll a narrow wet margin out from each globe contact, then
             // turn back into the upper fold or the pad below the eye.
@@ -406,7 +407,7 @@ impl Face {
                 let bulge = if upper {
                     1.62 * fall((u - 0.28) / 0.31) - 0.16 * fall((u - 0.64) / 0.11)
                 } else {
-                    0.82 * fall((u - 0.26) / 0.16)
+                    0.90 * fall((u - 0.23) / 0.19) + 0.37 * fall((u - 0.086) / 0.08)
                 };
                 let taper = (1. - t.powi(4)).max(0.);
                 p.z += (contact.z - socket) * (1. - u * u).powi(4) + bulge * taper + 0.11 * taper
@@ -421,11 +422,28 @@ impl Face {
                 color = color.lerp(self.skin * vec3(0.75, 0.68, 0.68), 0.26 * taper * (1. - u));
                 if row == 0 {
                     p = contact;
+                } else if !upper && row == 1 {
+                    rim[i] = p;
                 }
                 let wet = self.skin * vec3(0.96, 0.79, 0.8) + vec3(0.036, 0.041, 0.04);
                 (p, color.lerp(wet, taper * fall(u / 0.107)))
             });
         }
+        // A narrow, concave bead runs from the rounded lower lid back
+        // into the globe. It flattens under the lashes during a blink.
+        mesh.patch_indexed(N, 3, false, EYE, |i, j| {
+            let (x, bottom, top, arc, low, high) = columns[i];
+            let t = (x.abs() - cx) / width;
+            let span = (0.30 * arc).min((top - bottom) * 0.24);
+            let socket = low + 0.04 * (high - low);
+            let end = globe(x, bottom + span, socket);
+            let v = j as f32 / 3.;
+            let mut p = rim[i].lerp(end, v);
+            p.z -= span * v * (1. - v);
+            let color = self.skin * vec3(0.93, 0.75, 0.81) + vec3(0.04, 0.035, 0.042);
+            let ripple = 0.08 * (36. * t + 0.44 * side).cos() * arc;
+            (p, color * (0.88 + ripple - 0.23 * v * v))
+        });
         let hair = palette(c, "hair_color");
         let lashes = hair.lerp(rgb(29., 19., 18.), 0.7);
         // Break up the fringe on each side without changing the number or
