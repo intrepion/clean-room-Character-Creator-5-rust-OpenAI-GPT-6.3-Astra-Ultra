@@ -90,6 +90,17 @@ fn region(delta: vec2f, extent: vec2f) -> f32 {
     return exp(-dot(r,r));
 }
 
+// Knit loops on a jersey bend around alternating courses of yarn.
+// A fine diagonal twill replaces them on the jacket and trousers.
+fn weave(uv: vec2f, knit: bool) -> f32 {
+    let x=uv.x*4.12;
+    let y=uv.y*5.5;
+    let wale=cos(x);
+    let stitch=sin(y+1.81*abs(sin(0.5*x)));
+    let twill=sin(1.3*x+0.69*y)+0.6*sin(y*1.2-x);
+    return select(0.53*twill,0.54*wale+0.55*stitch,knit);
+}
+
 @fragment fn fragment(input: Fragment) -> @location(0) vec4f {
     let p = input.position;
     let footprint = length(fwidth(p));
@@ -139,6 +150,19 @@ fn region(delta: vec2f, extent: vec2f) -> f32 {
         oil=clamp(front*(nose*1.3+cheek*0.34+brow*0.61),0.,1.);
         sheen=clamp(0.84+0.91*pores+0.85*fine-0.58*melanin+0.38*field,0.1,2.);
         n=normalize(n+vec3f(fine,pores,flush*0.35)*0.103);
+    }
+    let cloth=!clay && abs(surface-1.)<0.1 && mm.y>102.;
+    if cloth {
+        let knitted=mm.y>968. && studio.features.w<1.5;
+        let fibre=noise(mm*vec3f(0.33,0.88,0.51));
+        let dye=noise(mm*vec3f(0.039,0.161,0.078));
+        let uv=mm+fibre*0.086;
+        let thread=dot(n*n,vec3f(weave(uv.zy,knitted),weave(uv.xz,knitted),weave(uv.xy,knitted)));
+        // Filter the yarn away as it approaches a pixel in the distance.
+        let resolved=1.-smoothstep(0.42,1.04,footprint*1000.);
+        let nap=(thread*0.21+fine*0.16)*resolved;
+        color*=1.+nap+dye*0.092+fibre*0.19*detail;
+        sheen=1.+nap*1.8;
     }
     let side=studio.eye_light.w>0.5;
     let soft=studio.eye_light.w>1.5;
@@ -190,6 +214,9 @@ fn region(delta: vec2f, extent: vec2f) -> f32 {
     } else if hair {
         let band=pow(max(0.,1.-abs(dot(n,h)-0.87)),12.);
         result+=(0.045*pow(ndh,21.)+0.009*band)*(0.6+fine*0.6)*vis;
+    } else if cloth {
+        // Fibres catch broad highlights at glancing angles.
+        result+=sheen*(pow(ndh,14.)*0.007*vis+0.087*edge*(0.18+0.82*vis));
     } else {
         result+=pow(ndh,54.)*0.014*vis;
     }

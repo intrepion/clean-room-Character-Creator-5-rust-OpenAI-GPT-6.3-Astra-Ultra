@@ -231,3 +231,26 @@ fn corneal_highlight_stays_off_inner_eye_corners() {
         .count();
     assert!(inner < 3, "{inner} mirrored sky pixels on tear ducts");
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn fabric_resolves_into_yarn_at_inspection_distance() {
+    let mut c = Character::default();
+    c.set("garment", 1).unwrap();
+    c.set("outfit", 3).unwrap();
+    let view = View {
+        zoom: 2.21,
+        center: 0.734,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+    // Short-range variation on a clean patch of the chest, measured
+    // separately from broad shadows or the collar and sleeve seams.
+    let green = |x: usize, y: usize| frame[(y * 512 + x) * 4 + 1] as i32;
+    let texture = (200..310)
+        .flat_map(|y| (144..368).map(move |x| (x, y)))
+        .map(|(x, y)| (green(x - 1, y) + green(x + 1, y) - 2 * green(x, y)).unsigned_abs())
+        .sum::<u32>() as f32
+        / (224. * 110.);
+    assert!((5.0..35.0).contains(&texture), "weave contrast {texture}");
+}
