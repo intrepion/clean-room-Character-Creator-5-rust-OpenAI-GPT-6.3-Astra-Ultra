@@ -341,23 +341,27 @@ impl Editor {
         true
     }
 
-    pub fn press(&mut self, f: &Frame, p: [f32; 2]) {
+    // A tab switch, scroll or modal dismissal can precede the next
+    // redraw. Rebuild the hit map on press from the current editor.
+    pub fn press(&mut self, previous: &Frame, p: [f32; 2]) -> Option<Action> {
+        let [w, h] = previous.size;
+        let f = self.frame(w, h);
         if !self.editing() {
             self.focus = None;
         }
-        if let Some(action) = f.hit(p) {
-            if let Action::Slider(id) = action {
-                self.comparing = false;
-                self.drag = Some(Drag {
-                    control: control(id),
-                    track: f.target(action).unwrap(),
-                    preview: self.project.character().clone(),
-                });
-                self.motion(p);
-            } else {
-                self.invoke(action);
-            }
+        let action = f.hit(p)?;
+        if let Action::Slider(id) = action {
+            self.comparing = false;
+            self.drag = Some(Drag {
+                control: control(id),
+                track: f.target(action).unwrap(),
+                preview: self.project.character().clone(),
+            });
+            self.motion(p);
+        } else {
+            self.invoke(action);
         }
+        Some(action)
     }
 
     pub fn begin_handle(&mut self, viewport: Rect, [x, y]: [f32; 2]) -> bool {

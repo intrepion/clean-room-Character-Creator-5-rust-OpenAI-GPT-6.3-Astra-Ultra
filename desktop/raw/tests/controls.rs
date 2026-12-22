@@ -235,3 +235,16 @@ fn temporary_expression_and_rigged_delivery_preserve_authored_identity() {
     assert!(data.windows(8).any(|s| s == b"JOINTS_0"));
     assert_eq!(ui.project().fingerprint(), saved);
 }
+
+#[test]
+fn changing_panels_retargets_the_next_click_before_another_render() {
+    let mut studio = Editor::default();
+    let portrait = studio.frame(1280., 800.);
+    studio.press(&portrait, [40., 250.]);
+    studio.release();
+    // The previous frame has the jaw slider at this same position.
+    studio.press(&portrait, [1225., 285.]);
+    studio.release();
+    assert_eq!(studio.shown().get("jaw"), 0);
+    assert_eq!(studio.shown().get("skin"), 76);
+}
