@@ -180,3 +180,29 @@ fn topstitching_leaves_a_narrow_shadow_below_each_collarbone() {
         }
     }
 }
+
+#[test]
+fn the_cuff_and_sleeve_join_in_one_layer_at_the_wrist() {
+    let mesh = model(&Character::default());
+    for side in [-1., 1.] {
+        let x = 0.2983 * side;
+        let y = 0.8329;
+        let crossing = mesh
+            .indices
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .filter(|tri| {
+                let [a, b, c] = [0, 1, 2].map(|k| mesh.vertices[tri[k] as usize]);
+                let edge = |a: graphics::Vertex, b: graphics::Vertex| {
+                    let [ax, ay, _] = a.position;
+                    let [bx, by, _] = b.position;
+                    (x - ax) * (by - ay) - (y - ay) * (bx - ax)
+                };
+                let [p, q, r] = [edge(a, b), edge(b, c), edge(c, a)];
+                a.material == 1. && p * q > 0. && q * r > 0.
+            })
+            .count();
+        assert_eq!(crossing, 2, "cuff has overlapping shells on side {side}");
+    }
+}

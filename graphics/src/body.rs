@@ -332,7 +332,7 @@ fn welt(mesh: &mut Mesh, shell: &impl Fn(f32, f32) -> Vec3, hem: f32, side: f32,
 // The sleeve starts at the cuff and follows a ring of cubic arcs up to
 // the exact armhole samples of the front and back panels.
 const CIRCUMFERENCE: usize = 48;
-const UNDERARM_ROWS: usize = 56;
+const UNDERARM_ROWS: usize = 64;
 const CAP_ROWS: usize = 24;
 const SEAM_CENTER: f32 = 1356.;
 const SEAM_HEIGHT: f32 = 77.;
@@ -357,9 +357,25 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
     let shoulder = value(c, "shoulders") * 30.;
     let axis =
         |y: f32| side * (186. + shoulder + 0.22 * (1350. - y) - 9. * pulse((y - 1180.) / 158.));
+    // Turn the opening back under the wrist, then knit the cuff
+    // directly into the first fold of the sleeve. Each section gives
+    // elevation, radius, front, back and shade.
+    let cuff = [
+        [807., 12., 67., 36., 0.41],
+        [803., 21., 80., 24., 0.49],
+        [802., 30., 85., 20., 0.62],
+        [802.5, 32., 86., 19., 0.91],
+        [805., 33., 87., 18., 0.82],
+        [807., 33., 87., 18., 0.67],
+        [809., 33.5, 87., 18., 0.89],
+        [824., 33., 86., 16., 0.84],
+        [842., 34., 83., 10., 0.87],
+        [844., 34., 83., 10., 0.59],
+        [846., 34., 83., 10., 0.98],
+        [848., 33., 82., 11., 0.65],
+    ];
     let profile = [
-        [810., 30., 84., 21.],
-        [840., 31., 85., 12.],
+        [848., 33., 82., 11.],
         [862., 37., 84., 2.],
         [975., 45. + muscle * 0.4, 56., -39.],
         [1025., 44., 42., -55.],
@@ -387,8 +403,18 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
         FABRIC,
         |i, j| {
             let (s, z) = (i as f32 / CIRCUMFERENCE as f32 * TAU).sin_cos();
+            if let Some(&[y, w, front, back, shade]) = cuff.get(j) {
+                let rib = (i as f32 * std::f32::consts::PI).cos();
+                let p = vec3(
+                    axis(y) + s * (w + 0.28 * rib),
+                    y,
+                    0.5 * (front + back + (front - back) * z) + 0.28 * rib * z,
+                );
+                return (p, shirt * (shade + 0.055 * rib));
+            }
             if j <= UNDERARM_ROWS {
-                let (p, dye) = lower(810. + 370. * j as f32 / UNDERARM_ROWS as f32, s, z);
+                let t = (j - cuff.len() + 1) as f32 / (UNDERARM_ROWS - cuff.len() + 1) as f32;
+                let (p, dye) = lower(848. + 332. * t, s, z);
                 return (p, shirt * dye);
             }
             let outward = s * side;
@@ -423,18 +449,6 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
                 + 0.027 * ripple;
             (p, shirt * dye)
         },
-    );
-    loft(
-        mesh,
-        &[
-            [802., 32., 88., 23.],
-            [807., 33., 88., 21.],
-            [844., 34., 83., 10.],
-            [849., 32., 79., 9.],
-        ],
-        axis,
-        FABRIC,
-        shirt * 0.79,
     );
     let palm = axis(811.);
     let palm_profile = [
