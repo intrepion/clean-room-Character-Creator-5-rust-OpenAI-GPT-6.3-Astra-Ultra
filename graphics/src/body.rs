@@ -36,6 +36,30 @@ pub fn model(c: &Character) -> Mesh {
     posed(c, Preview::Rest)
 }
 pub fn posed(c: &Character, preview: Preview) -> Mesh {
+    let motion = matches!(preview, Preview::OpenArms | Preview::Greeting).then(|| {
+        let rig = rig::Armature::new(c);
+        let transforms = rig.transforms(preview);
+        (rig, transforms)
+    });
+    let mut mesh = tailor(c, preview, motion.as_ref().map(|(_, t)| t.as_slice()));
+    if motion.is_some() {
+        let rest = tailor(c, Preview::Rest, None);
+        for (v, pattern) in mesh.vertices.iter_mut().zip(&rest.vertices) {
+            v.detail = pattern.detail;
+        }
+    }
+    mesh.head = mesh.vertices.len();
+    head::build(&mut mesh, c, preview);
+    mesh.finish(value(c, "height"));
+    if let Some((rig, transforms)) = motion {
+        rig.deform(&mut mesh, &transforms);
+        mesh.recalculate_normals();
+    }
+    mesh
+}
+
+// Build the visible drape from the same pattern for every pose.
+fn tailor(c: &Character, preview: Preview, motion: Option<&[glam::Mat4]>) -> Mesh {
     let mut mesh = Mesh::default();
     let shirt = palette(c, "outfit");
     let waist = value(c, "waist") * 34.;
@@ -251,29 +275,15 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
     }
     mesh.legs.end = mesh.vertices.len();
     mesh.arms.start = mesh.vertices.len();
-    let motion = matches!(preview, Preview::OpenArms | Preview::Greeting).then(|| {
-        let rig = rig::Armature::new(c);
-        let transforms = rig.transforms(preview);
-        (rig, transforms)
-    });
     for (side, joint) in [(1., 5), (-1., 11)] {
         // Sleeve curves use anatomical millimetres. The joint transforms
         // use the character's scaled world coordinates.
-        let mut rotation = motion
-            .as_ref()
-            .map_or(glam::Mat4::IDENTITY, |(_, transforms)| transforms[joint]);
+        let mut rotation = motion.map_or(glam::Mat4::IDENTITY, |transforms| transforms[joint]);
         rotation.w_axis = (rotation.w_axis.truncate() * (1740. / value(c, "height"))).extend(1.);
         arms(&mut mesh, c, shirt, side, &shell, rotation);
     }
     mesh.arms.end = mesh.vertices.len();
     collar(&mut mesh, c, shirt, &shell);
-    mesh.head = mesh.vertices.len();
-    head::build(&mut mesh, c, preview);
-    mesh.finish(value(c, "height"));
-    if let Some((rig, transforms)) = motion {
-        rig.deform(&mut mesh, &transforms);
-        mesh.recalculate_normals();
-    }
     mesh
 }
 

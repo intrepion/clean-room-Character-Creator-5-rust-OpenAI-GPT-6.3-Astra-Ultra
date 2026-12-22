@@ -28,6 +28,17 @@ pub struct Vertex {
     detail: [i16; 4],
 }
 
+impl Vertex {
+    /// Undeformed cloth sample in authored millimetres, for tracking a
+    /// material point while inspecting a pose.
+    pub fn fabric_coordinate(&self) -> Option<[f32; 3]> {
+        (self.material == FABRIC).then(|| {
+            let [x, y, z, _] = self.detail;
+            [x, y, z].map(|n| n as f32 / 16.)
+        })
+    }
+}
+
 #[derive(Default)]
 pub struct Mesh {
     pub vertices: Vec<Vertex>,
