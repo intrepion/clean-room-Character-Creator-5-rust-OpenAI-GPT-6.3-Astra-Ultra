@@ -630,3 +630,23 @@ fn the_resting_lids_narrow_beyond_the_temporal_edge_of_the_iris() {
         );
     }
 }
+
+#[test]
+fn the_temple_end_of_each_brow_feathers_into_the_skin() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    let mesh = graphics::model(&c);
+    for side in [-1., 1.] {
+        let pigment = |range: std::ops::Range<f32>| {
+            let hairs = mesh.vertices.iter().filter(|v| {
+                v.material == 2. && v.position[1] > 1.629 && range.contains(&(v.position[0] * side))
+            });
+            let count = hairs.clone().count();
+            assert!(count > 40);
+            hairs.map(|v| v.color[0]).sum::<f32>() / count as f32
+        };
+        let mid = pigment(0.020..0.035);
+        let end = pigment(0.046..0.054);
+        assert!(end > mid + 0.10, "arch {mid}, temple end {end}");
+    }
+}

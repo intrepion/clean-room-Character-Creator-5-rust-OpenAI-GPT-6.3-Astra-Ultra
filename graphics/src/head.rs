@@ -592,11 +592,11 @@ impl Face {
             let y = cy + brow_height + arch + h * thickness;
             let (mut p, col) = self.surface(x, y);
             let rate = (1. - h.powi(2)).max(0.);
-            let density = rate * rate * (1. - fall(t * 8.3)) * (1. - t.powi(8));
+            let density = rate * rate * (1. - fall(t * 8.3)) * (1. - t.powi(5));
             p.z += 0.055 + 0.34 * density;
             let texture =
                 (t * 141. - v * 12. + (v * 7.).sin()).sin() + 0.5 * (t * 55. + v * 4. + side).cos();
-            (p, col.lerp(pigment, (0.805 + 0.12 * texture) * density))
+            (p, col.lerp(pigment, (0.641 + 0.13 * texture) * density))
         });
         // Locate follicles on the same triangles as the visible skin.
         // Reuse their positions for the rest of the hair path instead
@@ -641,10 +641,16 @@ impl Face {
                 let v = j as f32 / 3.;
                 let d = path[(j + 1).min(3)] - path[j.saturating_sub(1)];
                 let across = vec3(d.y, -d.x, 0.).normalize();
-                let gauge = (0.194 + 0.039 * scatter(i, 6.71)) * (1. - 0.38 * bridge);
+                // The tail thins along the temple. Vary light and gauge
+                // separately to avoid a solid line at the end of the arch.
+                let tail = (t + length * v).powi(5);
+                let gauge = (0.172 + 0.05 * scatter(i, 6.71)) * (1. - 0.39 * bridge - 0.46 * tail);
                 let width = (i_edge as f32 - 0.5) * gauge * (0.77 + v * (1.17 - 1.81 * v));
                 let color = pigment * (1.13 + 0.48 * scatter(i, 6.91));
-                let color = color.lerp(self.skin, 0.038 + 0.35 * bridge + 0.20 * v * v);
+                let color = color.lerp(
+                    self.skin,
+                    0.064 + 0.35 * bridge + 0.20 * v * v + 0.48 * tail,
+                );
                 (path[j] + across * width, color)
             });
         }
