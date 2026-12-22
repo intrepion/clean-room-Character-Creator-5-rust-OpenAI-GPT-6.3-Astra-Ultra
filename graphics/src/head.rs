@@ -643,8 +643,10 @@ impl Face {
                 let striae = (t * 96. + 2.7 * (t * 31.).cos() + t * d * 4.).cos();
                 let relief =
                     0.72 * (1. - d * d).powi(2) + fold * 0.865 + 0.31 * striae * d * (1. - d);
-                let fade = (a * a).powi(3);
-                p.z += 0.061 + relief * arc * self.lips - 0.98 * fade;
+                // Keep the contact line in front of the cheek until
+                // both cushions have tapered away at the corners.
+                let fade = t.powi(4);
+                p.z += 0.068 + relief * arc * (1. - fade) * self.lips - 0.12 * fade;
                 let wet = 1. - 0.59 * fall(d / 0.129) - 0.118 * a;
                 let color = base * (if upper { 0.903 } else { 1.022 }) * wet;
                 let blend = d.powi(4) + (1. - d.powi(4)) * fade;

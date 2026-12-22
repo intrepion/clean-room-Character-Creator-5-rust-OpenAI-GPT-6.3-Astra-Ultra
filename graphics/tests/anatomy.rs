@@ -250,3 +250,44 @@ fn cheekbone_turns_smoothly_toward_the_ear() {
     }
     assert!(worst > 0. && worst < 6., "sharpest turn {worst} degrees");
 }
+
+#[test]
+fn cheek_does_not_show_through_the_closed_mouth() {
+    let m = graphics::model(&Character::default());
+    let mut crease = std::collections::HashSet::new();
+    let mut tested = 0;
+    for v in &m.vertices {
+        if v.material != 4.
+            || v.position[0].abs() > 0.0235
+            || crease.insert(v.position.map(f32::to_bits))
+        {
+            continue;
+        }
+        let [x, y, z] = v.position;
+        for tri in m.indices.as_chunks::<3>().0 {
+            let [a, b, c] = tri.map(|i| m.vertices[i as usize]);
+            if a.material != 0. || a.position[2] < 0.05 {
+                continue;
+            }
+            let weight =
+                |[u, v, _]: [f32; 3], [r, s, _]: [f32; 3]| (u - x) * (s - y) - (r - x) * (v - y);
+            let [u, v, w] = [
+                weight(b.position, c.position),
+                weight(c.position, a.position),
+                weight(a.position, b.position),
+            ];
+            if u * v > 0. && u * w > 0. {
+                let skin =
+                    (a.position[2] * u + b.position[2] * v + c.position[2] * w) / (u + v + w);
+                assert!(
+                    z > skin,
+                    "skin covers mouth at {x}, overlap {} mm",
+                    (skin - z) * 1000.
+                );
+                tested += 1;
+                break;
+            }
+        }
+    }
+    assert!(tested > 60);
+}
