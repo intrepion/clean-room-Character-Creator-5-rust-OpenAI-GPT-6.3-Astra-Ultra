@@ -297,3 +297,242 @@ fn brown_locks_reflect_neutral_light_along_the_crown() {
     println!("Reflected samples {sheen}");
     assert!((350..7100).contains(&sheen));
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn close_straight_locks_resolve_into_individual_fibres() {
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    c.set("hair_color", 1).unwrap();
+    let view = View {
+        zoom: 7.8,
+        center: 0.980,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+    let red = |x: usize, y: usize| frame[(y * 512 + x) * 4] as i32;
+    // The locks either side of the part run across the frame.
+    // Count small, locally distinct filaments inside the larger locks.
+    for start in [48, 390] {
+        let filaments = (36..148)
+            .flat_map(|y| (start..start + 94).map(move |x| (x, y)))
+            .filter(|&(x, y)| {
+                let a = red(x, y - 2);
+                let b = red(x, y);
+                let c = red(x, y + 2);
+                b > a.max(c) + 10 || b + 10 < a.min(c)
+            })
+            .count();
+        println!("resolved fibres {filaments}");
+        assert!(
+            filaments > 1050 && filaments < 6100,
+            "{filaments} local extrema at {start}"
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn a_dark_bob_has_a_second_band_of_reflection_from_the_fill_light() {
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    let view = View {
+        zoom: 2.4,
+        center: 0.962,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+    // Sample the shadowed temple. A continuous, neutral glint should
+    // break up into darker strands along the same lock.
+    let light = |x: usize, y: usize| frame[(y * 512 + x) * 4 + 2];
+    let count = (98..198)
+        .flat_map(|y| (356..452).map(move |x| (x, y)))
+        .filter(|&(x, y)| light(x, y) > 62 && (1..=6).any(|dy| light(x, y + dy) < 52))
+        .count();
+    println!("opposing sheen {count}");
+    assert!((480..3600).contains(&count));
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn age_adds_narrow_lines_among_the_broader_forehead_folds() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    let mut scores = vec![];
+    for age in [-60, 95] {
+        c.set("age", age).unwrap();
+        let view = View {
+            zoom: 3.6,
+            center: 0.953,
+            ..View::default()
+        };
+        let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+        let green = |x: usize, y: usize| frame[(y * 512 + x) * 4 + 1] as i32;
+        // Average along a short run to exclude individual freckles and pores.
+        let run = |x: usize, y: usize| (x..x + 6).map(|i| green(i, y)).sum::<i32>() / 6;
+        let depth = (168..289)
+            .flat_map(|y| (112..400).map(move |x| (x, y)))
+            .filter(|&(x, y)| run(x, y) + 7 < run(x, y - 3).min(run(x, y + 3)))
+            .count();
+        scores.push(depth);
+    }
+    println!("Forehead creases {scores:?}");
+    assert!(scores[1] > scores[0] + 200 && scores[1] < 2500);
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn the_nose_has_small_recessed_pores_in_grazing_light() {
+    let view = View {
+        zoom: 7.7,
+        center: 0.915,
+        light: 1,
+        ..View::default()
+    };
+    let frame =
+        pollster::block_on(graphics::snapshot(&Character::default(), &view, 512, 512)).unwrap();
+    // Isolated dimples on the illuminated nasal wall, about a quarter
+    // millimetre across. Ignore broad transitions at the alar rim.
+    let sample = |x: usize, y: usize| frame[(y * 512 + x) * 4 + 1] as i32;
+    let pits = (144..302)
+        .flat_map(|y| (313..390).map(move |x| (x, y)))
+        .filter(|&(x, y)| {
+            let c = sample(x, y);
+            let around = [
+                sample(x - 2, y),
+                sample(x + 2, y),
+                sample(x, y - 2),
+                sample(x, y + 2),
+            ];
+            around.into_iter().all(|v| v > c + 7) && around.iter().sum::<i32>() > 4 * (c + 13)
+        })
+        .count();
+    println!("Nasal dimples {pits}");
+    assert!((95..1400).contains(&pits));
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn yarn_rotates_with_the_forearm_in_open_arms() {
+    use glam::{Vec2, Vec3};
+    use graphics::{Preview, posed};
+    let mut c = Character::default();
+    c.set("garment", 1).unwrap();
+    c.set("outfit", 3).unwrap();
+    let rest = posed(&c, Preview::Rest);
+    let raised = posed(&c, Preview::OpenArms);
+    // Track two knots on the visible forearm to recover its translation
+    // and rotation, without assuming particular joint coordinates.
+    let knot = |y| {
+        let target = Vec3::new(0.274, y, 0.075);
+        let i = rest
+            .vertices
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| {
+                let dist = |v: &graphics::Vertex| Vec3::from(v.position).distance_squared(target);
+                dist(a).total_cmp(&dist(b))
+            })
+            .unwrap()
+            .0;
+        [&rest, &raised].map(|m| Vec3::from(m.vertices[i].position).truncate())
+    };
+    let centers = knot(0.952);
+    let guides = knot(0.888);
+    assert!(centers[0].distance(centers[1]) > 0.25);
+    let mut samples = vec![];
+    for (i, preview) in [Preview::Rest, Preview::OpenArms].into_iter().enumerate() {
+        let view = View {
+            ortho: true,
+            zoom: 4.8,
+            pan: centers[i].x,
+            center: centers[i].y / 1.74,
+            preview,
+            light: 2,
+            ..View::default()
+        };
+        let pixels = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+        let axis = (centers[i] - guides[i]).normalize();
+        let sample = |x: f32, y: f32| {
+            let p = Vec2::splat(255.5) + (axis * y + axis.perp() * x) * Vec2::new(1., -1.);
+            let pixel = |x: usize, y: usize| pixels[(512 * y + x) * 4 + 1] as f32;
+            let [x, y] = p.to_array().map(|n| n as usize);
+            let row = |y| pixel(x, y) + (pixel(x + 1, y) - pixel(x, y)) * p.x.fract();
+            row(y) + (row(y + 1) - row(y)) * p.y.fract()
+        };
+        // Local contrast isolates the knit from the change in exposure.
+        let mut signal = Vec::new();
+        for x in -54..54 {
+            for y in -62..62 {
+                let (x, y) = (x as f32, y as f32);
+                signal.push(2. * sample(x, y) - sample(x - 3., y) - sample(x + 3., y));
+            }
+        }
+        samples.push(signal);
+    }
+    let dot = |i: usize, j: usize| {
+        samples[i]
+            .iter()
+            .zip(&samples[j])
+            .map(|(a, b)| a * b)
+            .sum::<f32>()
+    };
+    let similarity = dot(0, 1) / (dot(0, 0) * dot(1, 1)).sqrt();
+    println!("Knitted sleeve correlation {similarity}");
+    assert!(similarity > 0.57);
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn studio_light_casts_a_soft_chin_shadow_over_the_neck() {
+    let view = View {
+        zoom: 1.2,
+        center: 0.864,
+        ..View::default()
+    };
+    let frame =
+        pollster::block_on(graphics::snapshot(&Character::default(), &view, 512, 512)).unwrap();
+    // A hard edge changes most of the exposure over three pixels.
+    // Check the transition along the neck, below the jaw and above the collar.
+    let sample = |x: usize, y: usize| frame[(y * 512 + x) * 4 + 1] as f32;
+    let mean = |x: usize, y: usize| (x..x + 4).map(|i| sample(i, y)).sum::<f32>() * 0.25;
+    let mut short = 0.;
+    let mut change = 0.;
+    for x in 248..276 {
+        let jump = |step| {
+            (260..303)
+                .map(|y| mean(x, y + step) - mean(x, y))
+                .fold(0., f32::max)
+        };
+        short += jump(3);
+        change += jump(16);
+    }
+    println!("neck light over 3px {}, 16px {}", short / 28., change / 28.);
+    assert!(change > 28. * 22. && short / change < 0.33);
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn portrait_fill_preserves_the_form_of_the_cheeks() {
+    let view = View {
+        zoom: 2.,
+        center: 0.918,
+        ..View::default()
+    };
+    for skin in [-40, 45] {
+        let mut c = Character::default();
+        c.set("skin", skin).unwrap();
+        let pixels = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+        let cheek = |start: usize| {
+            (254..281)
+                .flat_map(|y| (start..start + 35).map(move |x| (y * 512 + x) * 4 + 1))
+                .map(|i| pixels[i] as f32)
+                .sum::<f32>()
+                / (27. * 35.)
+        };
+        let key = cheek(122);
+        let fill = cheek(355);
+        println!("{skin}: key {key}, fill {fill}");
+        assert!(key > fill * 1.45 && fill > key * 0.51);
+    }
+}

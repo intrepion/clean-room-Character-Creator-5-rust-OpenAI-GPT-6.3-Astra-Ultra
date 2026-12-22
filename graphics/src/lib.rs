@@ -4,7 +4,7 @@ use glam::{Vec3, vec3};
 mod body;
 mod head;
 mod rig;
-pub use body::{model, posed};
+pub use body::{MeshCache, model, posed};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Preview {
     #[default]
@@ -22,9 +22,32 @@ pub struct Vertex {
     pub normal: [f32; 3],
     pub color: [f32; 3],
     pub material: f32,
+    // Snorm16x4. A swept surface carries the fibre direction and
+    // an interpolated coordinate across the lock. Cloth carries the
+    // original cutting pattern in sixteenths of a millimetre.
+    detail: [i16; 4],
 }
 
-#[derive(Default)]
+impl Vertex {
+    fn pattern_at(material: f32, p: Vec3) -> [i16; 4] {
+        if material == FABRIC {
+            (p * 16.).extend(0.).to_array().map(|v| v.round() as i16)
+        } else {
+            [0; 4]
+        }
+    }
+
+    /// Undeformed cloth sample in authored millimetres, for tracking a
+    /// material point while inspecting a pose.
+    pub fn fabric_coordinate(&self) -> Option<[f32; 3]> {
+        (self.material == FABRIC).then(|| {
+            let [x, y, z, _] = self.detail;
+            [x, y, z].map(|n| n as f32 / 16.)
+        })
+    }
+}
+
+#[derive(Clone, Default)]
 pub struct Mesh {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
@@ -95,10 +118,54 @@ impl Mesh {
                     normal: [0.; 3],
                     color: color.clamp(Vec3::ZERO, Vec3::ONE).to_array(),
                     material,
+                    detail: Vertex::pattern_at(material, p),
                 });
             }
         }
         self.grid(start, stride, m as u32, wrap);
+    }
+
+    fn strand(&mut self, n: usize, m: usize, mut sample: impl FnMut(f32, f32) -> (Vec3, Vec3)) {
+        self.strand_indexed(n, m, |i, j| {
+            sample(i as f32 / n as f32, j as f32 / m as f32)
+        });
+    }
+
+    // Each ribbon has an axis independent of its normal. Use the
+    // centreline tangent at a row, shared by both sides, to keep
+    // reflected light continuous across the diagonal of every quad.
+    fn strand_indexed(
+        &mut self,
+        n: usize,
+        m: usize,
+        sample: impl FnMut(usize, usize) -> (Vec3, Vec3),
+    ) {
+        let start = self.vertices.len();
+        self.patch_indexed(n, m, false, HAIR, sample);
+        let strip = &mut self.vertices[start..];
+        let width = n + 1;
+        let seed = (start as u32).wrapping_mul(0x9e3779b9) as i32 as f32 / i32::MAX as f32;
+        // Use one reference width so a tapered tip never cuts across
+        // the same fibres it carried from the roots.
+        let middle = width * (m / 2);
+        let spread = Vec3::from(strip[middle].position)
+            .distance(strip[middle + n].position.into())
+            .min(9.);
+        let step = spread * (3000. / n as f32);
+        let origin = 14700. * seed - 1500. * spread;
+        let center = |strip: &[Vertex], j: usize| {
+            let a = width * j;
+            Vec3::from(strip[a].position) + Vec3::from(strip[a + n].position)
+        };
+        for j in 0..=m {
+            let axis = (center(strip, (j + 1).min(m)) - center(strip, j.saturating_sub(1)))
+                .normalize_or_zero()
+                * 32767.;
+            let [x, y, z] = axis.to_array().map(|v| v as i16);
+            for (i, v) in strip[width * j..width * (j + 1)].iter_mut().enumerate() {
+                v.detail = [x, y, z, (origin + i as f32 * step) as i16];
+            }
+        }
     }
 
     fn grid(&mut self, start: u32, stride: u32, rows: u32, wrap: bool) {

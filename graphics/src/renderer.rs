@@ -297,6 +297,7 @@ struct Scene {
     uniforms: gpu::Buffer,
     bind: gpu::BindGroup,
     attachments: Attachments,
+    patterns: MeshCache,
     geo: Option<Geometry>,
     srgb: bool,
 }
@@ -309,7 +310,7 @@ impl Scene {
                 module:&shader,entry_point:Some("vertex"),compilation_options:Default::default(),
                 buffers:&[Some(gpu::VertexBufferLayout{
                     array_stride:size_of::<Vertex>() as u64,step_mode:gpu::VertexStepMode::Vertex,
-                    attributes:&gpu::vertex_attr_array![0=>Float32x3,1=>Float32x3,2=>Float32x3,3=>Float32],
+                    attributes:&gpu::vertex_attr_array![0=>Float32x3,1=>Float32x3,2=>Float32x3,3=>Float32,4=>Snorm16x4],
                 })]
             },
             primitive:Default::default(),
@@ -344,6 +345,7 @@ impl Scene {
             uniforms,
             bind,
             attachments: Attachments::new(device, w, h, format),
+            patterns: MeshCache::default(),
             geo: None,
             srgb: matches!(
                 format,
@@ -416,7 +418,7 @@ impl Scene {
             .is_none_or(|g| g.character != *c || g.preview != v.preview)
         {
             self.shadow.cached = None;
-            let mut mesh = posed(c, v.preview);
+            let mut mesh = self.patterns.posed(c, v.preview);
             let base = mesh.vertices.len() as u32;
             for p in [[-1., -1., 1.], [3., -1., 1.], [-1., 3., 1.]] {
                 mesh.vertices.push(Vertex {
@@ -424,6 +426,7 @@ impl Scene {
                     normal: [0., 0., 1.],
                     color: [0.; 3],
                     material: -1.,
+                    detail: [0; 4],
                 });
             }
             mesh.indices.extend([base, base + 1, base + 2]);

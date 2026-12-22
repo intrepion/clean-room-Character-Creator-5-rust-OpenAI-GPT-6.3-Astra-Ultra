@@ -36,6 +36,84 @@ pub fn model(c: &Character) -> Mesh {
     posed(c, Preview::Rest)
 }
 pub fn posed(c: &Character, preview: Preview) -> Mesh {
+    let rest = tailor(c, Preview::Rest, None);
+    fit(c, preview, rest)
+}
+
+#[derive(Clone)]
+struct Pattern {
+    mesh: Mesh,
+    neckline: Neckline,
+}
+
+#[derive(Clone)]
+struct Neckline {
+    shape: [[f32; 4]; 6],
+    opening: [f32; 96],
+    rise: f32,
+}
+
+// Only these inputs affect the unscaled clothing and hand geometry.
+// The neck itself is rebuilt because its upper edge depends on the jaw.
+const PATTERN_CONTROLS: [&str; 11] = [
+    "waist",
+    "shoulders",
+    "hips",
+    "chest",
+    "legs",
+    "neck",
+    "muscle",
+    "garment",
+    "outfit",
+    "skin",
+    "warmth",
+];
+
+/// Reuse the most recent clothing pattern across a sequence of edits.
+/// Holds no GPU state and never changes the resulting character.
+#[derive(Default)]
+pub struct MeshCache {
+    last: Option<([i16; PATTERN_CONTROLS.len()], Pattern)>,
+}
+
+impl MeshCache {
+    pub fn posed(&mut self, c: &Character, preview: Preview) -> Mesh {
+        let key = PATTERN_CONTROLS.map(|id| c.get(id));
+        if self.last.as_ref().is_none_or(|(old, _)| *old != key) {
+            self.last = Some((key, tailor(c, Preview::Rest, None)));
+        }
+        fit(c, preview, self.last.as_ref().unwrap().1.clone())
+    }
+}
+
+fn fit(c: &Character, preview: Preview, rest: Pattern) -> Mesh {
+    let motion = preview.full_length().then(|| {
+        let rig = rig::Armature::new(c);
+        let transforms = rig.transforms(preview);
+        (rig, transforms)
+    });
+    let Pattern { mut mesh, neckline } = if let Some((_, transforms)) = &motion {
+        let mut posed = tailor(c, preview, Some(transforms));
+        for (v, pattern) in posed.mesh.vertices.iter_mut().zip(&rest.mesh.vertices) {
+            v.detail = pattern.detail;
+        }
+        posed
+    } else {
+        rest
+    };
+    join_neck(&mut mesh, c, neckline);
+    mesh.head = mesh.vertices.len();
+    head::build(&mut mesh, c, preview);
+    mesh.finish(value(c, "height"));
+    if let Some((rig, transforms)) = motion {
+        rig.deform(&mut mesh, &transforms);
+        mesh.recalculate_normals();
+    }
+    mesh
+}
+
+// Build the visible drape from the same pattern for every pose.
+fn tailor(c: &Character, preview: Preview, motion: Option<&[glam::Mat4]>) -> Pattern {
     let mut mesh = Mesh::default();
     let shirt = palette(c, "outfit");
     let waist = value(c, "waist") * 34.;
@@ -80,8 +158,15 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         2 => (12., 7.),
         _ => (31., 25.),
     };
-    let cloth = |y: f32, a: f32| {
-        let [w, f, b] = section(torso, y);
+    // The arms lift the body of the garment through the side seams.
+    // Keep the centre of the placket grounded as each side rises.
+    let pull = |s: f32| match preview {
+        Preview::OpenArms => 1.,
+        Preview::Greeting if s < 0. => 0.74,
+        _ => 0.,
+    };
+    let hem_travel = if jacket { 16. } else { 22. };
+    let cloth = |y: f32, a: f32, [w, f, b]: [f32; 3]| {
         let (s, z) = a.sin_cos();
         // Cloth pulls diagonally between the underarm and waist,
         // gathers above the ribbed hem, and follows the clavicles.
@@ -100,48 +185,59 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
                 + 4.1
                     * crease((sweep + 58. - 0.25 * tip + 21. * s) / 17.)
                     * pulse((tip - 17. - 15. * s) / 50.);
-        let belt_pull = belt + 14. * s - 19. * s * s + 12. * z;
-        let gather = (2.6 * pulse((belt - 85.) / 65.)
-            + (5.9 + 1.7 * s) * crease((belt_pull - 69. + 11. * s * z) / 15.)
-            + (5.2 - 2.9 * s) * crease((belt_pull - 113. - 13. * s * z) / 24.)
-            + 3.6 * crease((belt_pull - 135. - 0.21 * tip) / 14.) * pulse((tip - 20.) / 39.))
-            * (1. - pulse(belt / 35.));
-        let shoulder = pulse((y - 1370.) / 81.)
-            * (2.8 * crease((tip - 16. + 0.56 * (y - 1372.) + 5. * s) / 14.)
-                + 2.5 * crease((tip - 33. - 0.23 * (y - 1382.) + 7. * s) / 14.));
-        let relief = draw + gather + shoulder;
+        let gather = waist_folds(belt, tip, a, s, z);
+        let shoulder = shoulder_folds(x, y, s, z);
+        let tension = pull(s);
+        let mut relief = draw + gather + shoulder;
+        if tension > 0. {
+            relief += tension * (tension_folds(x, y, s, z) - 0.87 * draw - 0.57 * gather * s * s);
+        }
+        if jacket && z > 0. {
+            relief = jacket_folds(relief, belt, x, s, z);
+        }
         let ease = relief + if jacket { 8. } else { 0. };
         let slope = ((y - 1322.) / 160.).max(0.).powi(2);
         let lift = 7. * pulse((y - 1435.) / 28.) * s.powi(4);
-        let height = y - (drop + scoop * z) * slope + lift;
+        // Load the two panels and the attached sleeve through the same
+        // seam. The greatest travel is below the armpit. Let the effect
+        // taper towards the collar and spread into the back and ribs.
+        let stretch = tension * s * s;
+        let draw_up = stretch * pulse((y - 1260.) / 177.);
+        let rise = stretch * hem_travel * pulse(belt / 290.) + 31. * draw_up;
+        let height = y - (drop + scoop * z) * slope + lift + rise;
         let chest_relief = pulse((x - 74.) / 56.) * pulse((height - 1291.) / 62.);
         let clavicle = pulse((height - 1401. - 0.16 * x) / 14.) * pulse((x - 82.) / 58.);
         let back_relief = pulse((x - 85.) / 51.) * pulse((height - 1330.) / 73.);
         let tailoring = z.max(0.) * ((11. + chest * 0.23) * chest_relief + 3.4 * clavicle)
             + z.min(0.) * 8. * back_relief;
         let p = vec3(
-            s * (w + ease),
+            s * (w + ease + 15. * draw_up),
             height,
             0.5 * (f + b + (f - b) * z) + z * ease + tailoring,
         );
         (p, 1. + 0.015 * relief)
     };
-    let shell = |y, a| cloth(y, a).0;
+    let shell = |y, a| cloth(y, a, section(torso, y)).0;
     // Open the side of each panel at the armhole. Angle and elevation
     // are sampled in the same circular order as the sleeve boundary.
+    let below = SEAM_CENTER - SEAM_HEIGHT;
+    let above = SEAM_CENTER + SEAM_HEIGHT;
+    const ROWS: usize = 64;
+    const OPENING_ROWS: usize = CIRCUMFERENCE / 2;
+    // Both panels share the same cross sections.
+    let rows: [_; ROWS + OPENING_ROWS + 13] = std::array::from_fn(|j| {
+        let t = j.saturating_sub(ROWS).min(OPENING_ROWS) as f32 / OPENING_ROWS as f32;
+        let (altitude, breadth) = ((t - 0.5) * TAU * 0.5).sin_cos();
+        let y = SEAM_CENTER + SEAM_HEIGHT * altitude
+            - (below - hem) * ROWS.saturating_sub(j) as f32 / ROWS as f32
+            + (1482. - above) * j.saturating_sub(ROWS + OPENING_ROWS) as f32 / 12.;
+        (y, (OPENING * breadth).acos(), section(torso, y))
+    });
     for panel in [0., TAU * 0.5] {
-        let below = SEAM_CENTER - SEAM_HEIGHT;
-        let above = SEAM_CENTER + SEAM_HEIGHT;
-        const ROWS: usize = 64;
-        let opening_rows = CIRCUMFERENCE / 2;
-        mesh.patch_indexed(52, ROWS + opening_rows + 12, false, FABRIC, |i, j| {
-            let t = j.saturating_sub(ROWS).min(opening_rows) as f32 / opening_rows as f32;
-            let (altitude, breadth) = ((t - 0.5) * TAU * 0.5).sin_cos();
-            let y = SEAM_CENTER + SEAM_HEIGHT * altitude
-                - (below - hem) * ROWS.saturating_sub(j) as f32 / ROWS as f32
-                + (1482. - above) * j.saturating_sub(ROWS + opening_rows) as f32 / 12.;
-            let a = panel + (i as f32 / 26. - 1.) * (OPENING * breadth).acos();
-            let (p, drape) = cloth(y, a);
+        mesh.patch_indexed(52, rows.len() - 1, false, FABRIC, |i, j| {
+            let (y, half_angle, profile) = rows[j];
+            let a = panel + (i as f32 / 26. - 1.) * half_angle;
+            let (p, drape) = cloth(y, a, profile);
             let mut dye = shirt;
             if crew && y > 1333. {
                 dye = shirt.lerp(rgb(212., 208., 195.), 0.67);
@@ -150,8 +246,8 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
                 // Keep the zipper seam smooth as the width of the torso changes.
                 dye *= 1. - 0.39 * (-(p.x / 13.).powi(2)).exp();
             }
-            let edge = (p.y - hem).min(1482. - p.y);
-            let band = p.y - hem;
+            let band = y - hem;
+            let edge = band.min(1482. - p.y);
             let ribbing = pulse(((band - 14.) / 14.).powi(4));
             let shade = 1.
                 - 0.21 * (-edge / 25.).exp()
@@ -182,18 +278,89 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
     }
     mesh.legs.end = mesh.vertices.len();
     mesh.arms.start = mesh.vertices.len();
-    arms(&mut mesh, c, shirt, 1., &shell);
-    arms(&mut mesh, c, shirt, -1., &shell);
-    mesh.arms.end = mesh.vertices.len();
-    collar(&mut mesh, c, shirt, &shell);
-    mesh.head = mesh.vertices.len();
-    head::build(&mut mesh, c, preview);
-    mesh.finish(value(c, "height"));
-    if matches!(preview, Preview::OpenArms | Preview::Greeting) {
-        rig::Armature::new(c).deform(&mut mesh, preview);
-        mesh.recalculate_normals();
+    for (side, joint) in [(1., 5), (-1., 11)] {
+        // Sleeve curves use anatomical millimetres. The joint transforms
+        // use the character's scaled world coordinates.
+        let mut rotation = motion.map_or(glam::Mat4::IDENTITY, |transforms| transforms[joint]);
+        rotation.w_axis = (rotation.w_axis.truncate() * (1740. / value(c, "height"))).extend(1.);
+        arms(&mut mesh, c, shirt, side, &shell, rotation);
     }
-    mesh
+    mesh.arms.end = mesh.vertices.len();
+    let neckline = collar(&mut mesh, c, shirt, &shell);
+    Pattern { mesh, neckline }
+}
+
+fn waist_folds(belt: f32, tip: f32, a: f32, s: f32, z: f32) -> f32 {
+    let belt_pull = belt + 14. * s - 19. * s * s + 12. * z;
+    // The ribbed band takes up more cloth than the torso needs.
+    // Vary spacing with the local bias, so neighbouring tucks open
+    // and lean by different amounts as they leave the stitching.
+    let tuck = if belt < 184. {
+        let bias = (7. * a + 2. * z).sin();
+        let seam = 18. * a + 0.71 * bias + 0.034 * (s + 0.61 * bias) * (belt - 43.);
+        let fullness = 1.65 + 0.54 * (5. * a + 0.43).cos() + 0.44 * s;
+        let fade = pulse((belt - 67. + 17. * bias) / 45.);
+        fullness * (seam.cos() + 0.46 * (11. * a - 0.027 * belt).sin()) * fade
+    } else {
+        0.
+    };
+    (tuck
+        + 2.6 * pulse((belt - 85.) / 65.)
+        + (5.9 + 1.7 * s) * crease((belt_pull - 69. + 11. * s * z) / 15.)
+        + (5.2 - 2.9 * s) * crease((belt_pull - 113. - 13. * s * z) / 24.)
+        + 3.6 * crease((belt_pull - 135. - 0.21 * tip) / 14.) * pulse((tip - 20.) / 39.))
+        * (1. - pulse(belt / 35.))
+}
+
+fn shoulder_folds(x: f32, y: f32, s: f32, z: f32) -> f32 {
+    let tip = x - 82.;
+    // The seam takes up cloth on a bias. The centre panel hangs from
+    // the neckline, while the shorter tucks at each shoulder turn
+    // towards the sleeve and relax on the lower chest.
+    if y > 1220. {
+        let angle = x - 61. + 0.54 * (y - 1374.) + 14. * s - 10. * z;
+        let pinch = y - 1331. - 0.5 * tip - 0.006 * tip * tip + 33. * s;
+        let yoke = (4.1 * crease(angle / 13.)
+            + 2.8 * crease((angle - 45. - 0.21 * (y - 1370.) + 16. * s) / 17.))
+            * pulse((y - 1388.) / 54.);
+        let gather = (4.2 * crease(pinch / 17.)
+            + 2.9 * crease((pinch + 38. + 0.48 * tip - 16. * s) / 21.))
+            * pulse((tip - 9. + 11. * s) / 47.);
+        (yoke + gather) * (1. - pulse(x / 31.))
+    } else {
+        0.
+    }
+}
+
+fn tension_folds(x: f32, y: f32, s: f32, z: f32) -> f32 {
+    // Replace slack underarm folds by a fan of stress lines that
+    // converge at the loaded armhole and die out at the placket.
+    let d = x - 121.;
+    let fan = y - 1270. - 0.78 * d - 0.0038 * d * d + 18. * z + 0.29 * d * s;
+    let tail = pulse((d + 55.) / 45.);
+    let taut = (6.9 - 1.4 * s) * crease((fan - 12. * s * tail) / (17. - 3. * s))
+        + (5.4 + 2.4 * s) * crease((fan + 43. - 0.35 * d + 11. * s * tail) / 16.)
+        + 4.8 * crease((fan - 45. + 0.20 * d + 22. * s) / 19.)
+        + 3.9 * crease((fan + 94. - 0.13 * d + 16. * z) / 22.) * tail;
+    let spread = pulse((d + 40.) / 59.) * (1. - pulse(x / 19.));
+    taut * spread
+}
+
+fn jacket_folds(relief: f32, belt: f32, x: f32, s: f32, z: f32) -> f32 {
+    let tip = x - 82.;
+    // The relatively stiff zip tape pins the front. Excess fabric
+    // collects beside it and changes direction at the pockets.
+    let seam = x - 43. + 0.13 * (belt - 127.) - 12. * s;
+    let fold = belt - 126. + 0.62 * (x - 39.) + 38. * s;
+    let ridge = 4.1 * crease(fold / 14.)
+        + 3.5 * crease((fold - 38. - 0.87 * seam) / 17.)
+        + 2.7 * crease((fold + 48. - 0.25 * seam) / 13.);
+    let pocket = belt - 174. - 0.43 * tip - 13. * s;
+    let pinch = 3.8 * crease(pocket / 14.) - 3.2 * crease((pocket - 33. + 0.6 * tip) / 10.);
+    let rumple = ridge * pulse(seam / 39.)
+        + pinch * pulse((tip - 7.) / 31.)
+        + 2.4 * crease((seam + 6.) / 17.) * pulse((belt - 201.) / 134.);
+    (relief + z * rumple) * (1. - 0.73 * z * pulse(x / 24.))
 }
 
 // Run a bound seam from the sleeve head to the rolled collar. Its
@@ -213,17 +380,28 @@ fn topstitch(mesh: &mut Mesh, shell: &impl Fn(f32, f32) -> Vec3, side: f32, thre
         (4., -0.4, 0.75),
     ];
     let path: [_; 69] = std::array::from_fn(|j| {
-        let t = j as f32 / 68.;
-        let y = 1336. + 146. * t;
-        let a = side * (0.846 - 0.64 * t + 0.425 * t * t);
+        let y = 1287. + 195. * j as f32 / 68.;
+        let t = (y - 1336.) / 146.;
+        // Follow the cut edge down the armhole. Roll the thread
+        // into the seam at the armpit.
+        let curve = if t < 0. {
+            let height = (y - SEAM_CENTER) / SEAM_HEIGHT;
+            (OPENING * (1. - height * height).sqrt()).acos()
+        } else {
+            0.846 - 0.64 * t + 0.425 * t * t
+        };
+        let a = side * (curve - 0.037);
         let (s, c) = a.sin_cos();
-        let p = shell(y, a);
-        let tangent = (shell(y, a + 0.006) - shell(y, a - 0.006)).normalize();
-        let out = vec3(s, t * 0.51, c).normalize();
-        (p, tangent, out)
+        (shell(y, a), vec3(s, t.max(0.) * 0.51, c))
+    });
+    let frames: [_; 69] = std::array::from_fn(|j| {
+        let along = path[(j + 1).min(path.len() - 1)].0 - path[j.saturating_sub(1)].0;
+        let (p, out) = path[j];
+        let cross = along.cross(out).normalize();
+        (p, cross, cross.cross(along).normalize())
     });
     mesh.patch_indexed(binding.len() - 1, path.len() - 1, false, FABRIC, |i, j| {
-        let (p, tangent, out) = path[j];
+        let (p, tangent, out) = frames[j];
         let (offset, lift, dye) = binding[i];
         let edge = (j.min(path.len() - 1 - j) as f32 * 0.4).min(1.);
         let stitch = if j % 2 == 0 && offset.abs() > 2. {
@@ -338,15 +516,30 @@ const SEAM_CENTER: f32 = 1356.;
 const SEAM_HEIGHT: f32 = 77.;
 const OPENING: f32 = 0.686;
 
+fn sleeve_row(mesh: &Mesh, index: usize) -> usize {
+    ((index - mesh.arms.start) % (mesh.arms.len() / 2)) / CIRCUMFERENCE
+}
+
+pub(super) fn on_cap(mesh: &Mesh, index: usize) -> bool {
+    let row = sleeve_row(mesh, index);
+    (UNDERARM_ROWS + 1..=UNDERARM_ROWS + CAP_ROWS).contains(&row)
+}
+
 pub(super) fn sleeve_influence(mesh: &Mesh, index: usize) -> f32 {
     // Each arm begins with the sleeve. Attach the cap edge entirely to
     // the chest, ramping up arm motion toward the biceps.
-    let local = (index - mesh.arms.start) % (mesh.arms.len() / 2);
-    let row = local / CIRCUMFERENCE;
+    let row = sleeve_row(mesh, index);
     ((UNDERARM_ROWS + CAP_ROWS) as f32 - row as f32) / CAP_ROWS as f32
 }
 
-fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(f32, f32) -> Vec3) {
+fn arms(
+    mesh: &mut Mesh,
+    c: &Character,
+    shirt: Vec3,
+    side: f32,
+    shell: &impl Fn(f32, f32) -> Vec3,
+    rotation: glam::Mat4,
+) {
     let shirt = if c.get("garment") == 1 {
         shirt.lerp(rgb(212., 208., 195.), 0.67)
     } else {
@@ -388,8 +581,14 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
         let outward = s * side;
         let wrist = y - 888. + 12. * z - 9. * outward + 4. * side;
         let flex = y - 1078. + 16. * outward - 11. * z + 6. * side;
-        let fold = (4.4 * crease((wrist + 15.) / 12.) + 2.8 * crease((wrist - 22. + 8. * s) / 17.))
-            * (1. - pulse((y - 848.) / 12.))
+        // Slack spirals back from the wrist as a pair of short diagonal
+        // folds on opposite faces of the forearm.
+        let turn = y - 954. - 28. * outward + 11. * s * z + 9. * side;
+        let twist = (1.65 + 1.45 * z) * crease(turn / 16.)
+            + (1.85 - 1.30 * z) * crease((turn - 17. + 56. * outward + 14. * z) / 20.);
+        let fold = twist
+            + (4.4 * crease((wrist + 15.) / 12.) + 2.8 * crease((wrist - 22. + 8. * s) / 17.))
+                * (1. - pulse((y - 848.) / 12.))
             + (3.5 + 2.7 * z) * crease(flex / 14.)
             + (4.4 - 2.2 * outward) * crease((flex + 46. - 17. * z) / 17.)
             + (4.7 + z) * crease((flex - 33. - 9. * outward) / 13.);
@@ -419,8 +618,17 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
                 -13. + 7. * slope,
                 -12. * z,
             );
+        // Transport the lower two Bézier handles with the upper arm.
+        // The top two belong to the moving armhole. Blending completed
+        // curves with skin weights alone pinches the outer deltoid.
+        let elbow = rotation.transform_point3(elbow);
+        let upper = rotation.transform_point3(upper);
         (s, z, slope, elbow, upper, crown, attach)
     });
+    // During abduction, compression moves from the armpit to the
+    // outside of the sleeve. Orient each fold in the raised arm frame.
+    let across = rotation.x_axis.truncate();
+    let compression = across.y.powi(2);
     mesh.patch_indexed(
         CIRCUMFERENCE,
         UNDERARM_ROWS + CAP_ROWS,
@@ -449,12 +657,15 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
                 + 3. * t * cap * cap * crown
                 + attach * cap.powi(3);
             let press = cap - 0.535 + 0.088 * z + 0.057 * side;
-            let ripple = 4.
-                * t
-                * cap
-                * (1. - slope)
+            let loose = (1. - slope)
                 * (6.6 * crease(press / 0.091) + 4.2 * crease((press - 0.19 + 0.09 * s) / 0.078));
-            p += vec3(s, 0., z) * ripple;
+            let pinch = cap - 0.61 + 0.11 * side * s + 0.12 * z + 0.04 * side;
+            let buckle = slope
+                * (2.55 - 2.18 * slope)
+                * (7.2 * crease(pinch / 0.089)
+                    + 4.9 * crease((pinch + 0.24 - 0.12 * s * z) / 0.090));
+            let ripple = 4. * t * cap * (loose + compression * (buckle - loose));
+            p += (across * s + Vec3::Z * z) * ripple;
             let dye = 0.97 - 0.135 * pulse((cap - 1.) / 0.038) - 0.25 * (1. - slope).powi(5) * cap
                 + 0.027 * ripple;
             (p, shirt * dye)
@@ -535,9 +746,13 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
     );
 }
 
-fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32) -> Vec3) {
+fn collar(
+    mesh: &mut Mesh,
+    c: &Character,
+    shirt: Vec3,
+    shell: &impl Fn(f32, f32) -> Vec3,
+) -> Neckline {
     let neck = value(c, "neck") * 8.;
-    let tone = head::skin_tone(c);
     let (rise, clearance, shirt) = match c.get("garment") {
         1 => (13., 6., shirt.lerp(rgb(212., 208., 195.), 0.54)),
         2 => (25., 12., shirt * 0.84),
@@ -549,7 +764,7 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32)
         [1475., 53. + neck, 38. + neck * 0.5, -69.],
         [1510., 46. + neck, 32. + neck * 0.5, -62.],
         [1535., 47. + neck, 40. + neck * 0.6, -60.],
-        [1582., 51., 50., -49.],
+        [1596., 43., 48., -44.],
     ];
     // From the joining seam, over the ribbed edge and back under the
     // neck. The inside of the binding follows the throat at its actual
@@ -595,8 +810,23 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32)
         (p, shirt * dye)
     });
     let opening: [f32; 96] = std::array::from_fn(|i| shell(1482., TAU * i as f32 / 96.).y);
+    Neckline {
+        shape,
+        opening,
+        rise,
+    }
+}
+
+fn join_neck(mesh: &mut Mesh, c: &Character, neckline: Neckline) {
+    let Neckline {
+        shape,
+        opening,
+        rise,
+    } = neckline;
+    let tone = head::skin_tone(c);
+    let nape = head::nape(c);
     mesh.patch_indexed(96, 54, true, SKIN, |i, j| {
-        let y = 1400. + j as f32 * (182. / 54.);
+        let y = 1400. + j as f32 * (196. / 54.);
         let u = i as f32 / 96.;
         let [w, f, b] = section(&shape, y);
         let (s, z) = (TAU * u).sin_cos();
@@ -611,14 +841,12 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32)
         let extension = 3.5 * ridge + 2.9 * throat - 4.7 * hollow;
         let shade = 0.94 - 0.33 * roll - 0.23 * pulse((y - base - 0.7 * rise) / 9.) - 0.12 * hollow
             + 0.05 * ridge;
-        (
-            vec3(
-                (w + extension) * s,
-                y,
-                0.5 * (f + b + (f - b) * z) + extension * z,
-            ),
-            tone * shade,
-        )
+        let (p, blend) = nape(vec3(
+            (w + extension) * s,
+            y,
+            0.5 * (f + b + (f - b) * z) + extension * z,
+        ));
+        (p, tone * (shade + blend * (1. - shade)))
     });
 }
 // Offset the ridge from the sharper trough so grazing light catches

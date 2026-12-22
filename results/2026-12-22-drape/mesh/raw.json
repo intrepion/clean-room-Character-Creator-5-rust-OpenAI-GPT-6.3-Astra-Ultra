@@ -1,0 +1,901 @@
+{
+  "version": 1,
+  "revision": "e91bef7fd2227abbacf8703adf8933ef5f3e807eb0221b152c110d67ca665dff",
+  "working_tree": "",
+  "environment": {
+    "os": "Linux 7.3.0-11-1-ARCH",
+    "architecture": "aarch64",
+    "cpu": "Apple M1 Pro",
+    "parallelism": 4,
+    "gpu": null,
+    "resolution": null,
+    "vsync": null,
+    "profile": "release",
+    "flags": {
+      "WGPU_BACKEND": "gl"
+    },
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "power": "governor=performance mains=true",
+    "ticks_per_second": 100,
+    "class": "local"
+  },
+  "project": {
+    "root_dependencies": "0engine v0.1.0 (./crates/engine)\n1serde v1.0.230\n2serde_core v1.0.230\n2serde_derive v1.0.230 (proc-macro)\n3proc-macro2 v1.0.107\n4unicode-ident v1.0.27\n3quote v1.0.47\n4proc-macro2 v1.0.107 (*)\n3syn v3.0.10\n4proc-macro2 v1.0.107 (*)\n4quote v1.0.47 (*)\n4unicode-ident v1.0.27\n1sha2 v0.11.3\n2cfg-if v1.0.5\n2cpufeatures v0.3.2\n3libc v0.2.191\n2digest v0.11.3\n3block-buffer v0.12.2\n4hybrid-array v0.4.16\n5typenum v1.20.1\n3const-oid v0.10.3\n3crypto-common v0.2.2\n4hybrid-array v0.4.16 (*)\n\n0headless v0.1.0 (./crates/headless)\n1engine v0.1.0 (./crates/engine) (*)\n1storage v0.1.0 (./crates/storage)\n2engine v0.1.0 (./crates/engine) (*)\n2serde v1.0.230 (*)\n2serde_json v1.0.157\n3itoa v1.0.19\n3memchr v2.8.4\n3serde_core v1.0.230\n3zmij v1.0.23\n2tempfile v3.27.0\n3fastrand v2.5.0\n3getrandom v0.4.4\n4cfg-if v1.0.5\n4libc v0.2.191\n3once_cell v1.21.4\n3rustix v1.1.6\n4bitflags v2.13.2\n4linux-raw-sys v0.12.1\n1tempfile v3.27.0 (*)\n\n0storage v0.1.0 (./crates/storage) (*)",
+    "source_lines": {
+      "astro": 369,
+      "css": 855,
+      "html": 82,
+      "kt": 578,
+      "mjs": 269,
+      "proto": 43,
+      "py": 310,
+      "rs": 15188,
+      "sh": 706,
+      "swift": 653,
+      "ts": 1601,
+      "wgsl": 402
+    },
+    "generated_lines": 18758,
+    "rust_functions": 550,
+    "largest_rust_file_lines": 1733,
+    "last_change": "2 files changed, 33 insertions(+), 29 deletions(-)",
+    "runner_bytes": 10079440
+  },
+  "fixture": "e77d317915c6980843533b88f9995f45294facf608a699ec06c1a9897aa118f7",
+  "server_binary": null,
+  "warmups": 2,
+  "unavailable": {},
+  "samples": [
+    {
+      "name": "mesh",
+      "round": 0,
+      "ns": 27208916,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19488,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 1,
+      "ns": 27243374,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19488,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 2,
+      "ns": 27338498,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19488,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 3,
+      "ns": 27491123,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19488,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 4,
+      "ns": 27361290,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19488,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 5,
+      "ns": 27258582,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19488,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 6,
+      "ns": 27248958,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19488,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 7,
+      "ns": 27196874,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19520,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 8,
+      "ns": 27173541,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19520,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 9,
+      "ns": 27176124,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 10,
+      "ns": 27249791,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19472,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 11,
+      "ns": 27260249,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19472,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 12,
+      "ns": 27228207,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 13,
+      "ns": 26639292,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 21424,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 14,
+      "ns": 27202041,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19520,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 15,
+      "ns": 27074583,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19520,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 16,
+      "ns": 27140416,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19520,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 17,
+      "ns": 27160291,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 18,
+      "ns": 27225916,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 19,
+      "ns": 27200250,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 20,
+      "ns": 27168832,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 21,
+      "ns": 27115166,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 22,
+      "ns": 27152125,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 23,
+      "ns": 27123458,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 24,
+      "ns": 27203874,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 25,
+      "ns": 27179625,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 26,
+      "ns": 27135416,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 27,
+      "ns": 27166291,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 28,
+      "ns": 27150833,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 29,
+      "ns": 27181583,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 30,
+      "ns": 27322999,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 31,
+      "ns": 27249832,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 32,
+      "ns": 27147874,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 33,
+      "ns": 27221791,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 34,
+      "ns": 27164166,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 35,
+      "ns": 27145416,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 36,
+      "ns": 27122750,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 37,
+      "ns": 27164333,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 38,
+      "ns": 27133416,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 39,
+      "ns": 27164458,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 40,
+      "ns": 27116500,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 41,
+      "ns": 27193332,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 42,
+      "ns": 27208708,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 43,
+      "ns": 27177541,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 44,
+      "ns": 27108916,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 45,
+      "ns": 27136041,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 46,
+      "ns": 27133541,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 47,
+      "ns": 27143208,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 48,
+      "ns": 27137207,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    },
+    {
+      "name": "mesh",
+      "round": 49,
+      "ns": 27136999,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 19504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 13398960,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": null
+    }
+  ]
+}

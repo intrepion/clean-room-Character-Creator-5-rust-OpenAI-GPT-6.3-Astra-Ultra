@@ -291,3 +291,362 @@ fn cheek_does_not_show_through_the_closed_mouth() {
     }
     assert!(tested > 60);
 }
+
+#[test]
+fn the_widest_aging_jaw_still_tapers_below_the_cheek() {
+    let mut c = Character::default();
+    c.set("age", 100).unwrap();
+    c.set("cheeks", -100).unwrap();
+    c.set("hair", 2).unwrap();
+    let widths = |jaw| {
+        let mut edit = c.clone();
+        edit.set("jaw", jaw).unwrap();
+        let mesh = graphics::model(&edit);
+        [27., 38., 49., 58., 66.].map(|level| {
+            mesh.vertices
+                .iter()
+                .filter(|v| v.material == 0. && (v.position[1] * 1000. - 1510. - level).abs() < 1.)
+                .map(|v| 1000. * v.position[0])
+                .reduce(f32::max)
+                .unwrap()
+        })
+    };
+    let narrow = widths(-100);
+    let wide = widths(100);
+    // A broad jaw with an aged jowl should still turn in smoothly as
+    // it approaches the chin, instead of jutting out below the ear.
+    assert!(wide.windows(2).all(|p| p[1] > p[0]), "{wide:?}");
+    assert!(wide[0] < 0.83 * wide[4], "{wide:?}");
+    assert!(wide[1] - narrow[1] > 12., "jaw range {narrow:?} {wide:?}");
+}
+
+#[test]
+fn cheek_pad_does_not_hide_the_cornea_in_profile() {
+    for definition in [-100, 0, 100] {
+        let mut c = Character::default();
+        c.set("cheeks", definition).unwrap();
+        let mesh = graphics::model(&c);
+        let forward = |material: f32, height: f32, radius: f32| {
+            mesh.vertices
+                .iter()
+                .filter(|v| {
+                    v.material == material
+                        && (v.position[0].abs() - 0.030).abs() < 0.002
+                        && (v.position[1] - height).abs() < radius
+                })
+                .map(|v| 1000. * v.position[2])
+                .reduce(f32::max)
+                .unwrap()
+        };
+        let cornea = forward(3., 1.620, 0.001);
+        let cheek = forward(0., 1.595, 0.01);
+        assert!(
+            cheek - cornea < 8. && cheek > cornea,
+            "cornea {cornea} mm, cheek {cheek} mm for definition {definition}"
+        );
+    }
+}
+
+#[test]
+fn the_chin_groove_fades_before_reaching_the_side_of_the_jaw() {
+    let mesh = graphics::model(&Character::default());
+    // Across the cheek the surface should turn gradually into the jaw.
+    // A horizontal crease there looks like a second line below the mouth.
+    let slope = |level: f32| {
+        mesh.vertices
+            .iter()
+            .filter(|v| {
+                v.material == 0.
+                    && (v.position[0] - 0.030).abs() < 0.001
+                    && (v.position[1] - level).abs() < 0.001
+                    && v.position[2] > 0.058
+            })
+            .map(|v| v.normal[1])
+            .reduce(f32::max)
+            .unwrap()
+    };
+    let lower = slope(1.533);
+    let higher = slope(1.542);
+    assert!(
+        lower - higher < 0.10,
+        "abrupt jaw slope {lower} to {higher}"
+    );
+}
+
+#[test]
+fn the_resting_mouth_turns_up_gently_after_the_central_tubercle() {
+    // Check the lip contact line alone, sliding from the central lobe
+    // to either corner. A constant downward tilt reads as a frown.
+    for width in [-100, 0, 100] {
+        let mut c = Character::default();
+        c.set("mouth", width).unwrap();
+        let mesh = graphics::model(&c);
+        let mut seen = std::collections::HashSet::new();
+        let seam = mesh
+            .vertices
+            .iter()
+            .filter(|v| v.material == 4. && !seen.insert(v.position.map(f32::to_bits)))
+            .map(|v| v.position)
+            .collect::<Vec<_>>();
+        let half_span = seam.iter().map(|p| p[0]).reduce(f32::max).unwrap();
+        for side in [-1., 1.] {
+            let h = |amount: f32| {
+                let x = side * amount * half_span;
+                let d = |p: &&[f32; 3]| (p[0] - x).abs();
+                seam.iter().min_by(|l, r| d(l).total_cmp(&d(r))).unwrap()[1] * 1000.
+            };
+            let centre = h(0.);
+            let corner = h(1.);
+            assert!(
+                (centre - corner).abs() < 0.6,
+                "centre {centre} and corner {corner}"
+            );
+            assert!(h(0.26) > centre + 0.6);
+        }
+    }
+}
+
+#[test]
+fn two_lobes_fill_out_the_lower_lip_on_either_side_of_the_midline() {
+    let mesh = graphics::model(&Character::default());
+    // The centre of the lip follows the upper lobe. A pair of broader
+    // pads roll around it, giving the lower border a flatter underside.
+    let edge = |x: f32| {
+        mesh.vertices
+            .iter()
+            .filter(|v| v.material == 4. && (v.position[0] - x).abs() < 0.0005)
+            .map(|v| 1000. * v.position[1])
+            .reduce(f32::min)
+            .unwrap()
+    };
+    let centre = edge(0.);
+    for x in [-0.006, 0.006] {
+        let pad = edge(x);
+        assert!(
+            pad < centre - 0.15,
+            "lower border at centre {centre}, pad {pad}"
+        );
+        assert!(edge(x * 2.5) > pad + 1.);
+    }
+}
+
+#[test]
+fn nape_flows_into_the_back_of_the_skull_without_a_horizontal_ridge() {
+    for size in [-100, 0, 100] {
+        let mut c = Character::default();
+        c.set("hair", 2).unwrap();
+        c.set("neck", size).unwrap();
+        c.set("head", -size).unwrap();
+        let mesh = graphics::model(&c);
+        // Trace the rear silhouette in the central plane through both
+        // surfaces. A hard seam reverses the slope in just one step.
+        let mut depths = [0f32; 17];
+        for tri in mesh.indices.as_chunks::<3>().0 {
+            for j in 0..3 {
+                let v = mesh.vertices[tri[j] as usize];
+                let w = mesh.vertices[tri[(j + 1) % 3] as usize];
+                let [x, y, z] = v.position;
+                let [x1, y1, z1] = w.position;
+                if v.material != 0. || x.abs() > 0.0001 || x1.abs() > 0.0001 || y1 <= y {
+                    continue;
+                }
+                for (i, depth) in depths.iter_mut().enumerate() {
+                    let t = (1.530 + 0.004 * i as f32 - y) / (y1 - y);
+                    if (0.0..=1.).contains(&t) {
+                        *depth = depth.min(1000. * (z + (z1 - z) * t));
+                    }
+                }
+            }
+        }
+        let kink = depths
+            .windows(3)
+            .map(|v| (v[2] - 2. * v[1] + v[0]).abs() / 4.)
+            .fold(0., f32::max);
+        assert!(depths[0] < -55. && depths[16] < -75.);
+        assert!(
+            kink < 0.46,
+            "abrupt change {kink} at neck size {size}, {depths:?}"
+        );
+    }
+}
+
+#[test]
+fn ear_rim_rolls_over_a_recess_before_the_inner_fold() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    let mesh = graphics::model(&c);
+    for side in [-1., 1.] {
+        // In profile the narrow scapha runs between two cartilaginous
+        // folds. The outer rim should cast a shadow into that channel.
+        let outward = |depth: f32| {
+            mesh.vertices
+                .iter()
+                .filter(|v| {
+                    (v.position[1] - 1.609).abs() < 0.001
+                        && (1000. * v.position[2] - depth).abs() < 1.1
+                })
+                .map(|v| v.position[0] * side * 1000.)
+                .reduce(f32::max)
+                .unwrap()
+        };
+        let rim = outward(-9.);
+        let groove = outward(-5.6);
+        let fold = outward(0.);
+        assert!(
+            rim > groove + 3.4 && fold > groove + 3.4,
+            "ear profile {rim}, {groove}, {fold}"
+        );
+    }
+}
+
+#[test]
+fn the_ear_canal_sits_between_two_projecting_cartilage_pads() {
+    let mesh = graphics::model(&Character::default());
+    let surface = |y: f32, z: f32| {
+        mesh.vertices
+            .iter()
+            .filter(|v| {
+                v.material == 0.
+                    && (1000. * v.position[1] - y).abs() < 1.4
+                    && (1000. * v.position[2] - z).abs() < 1.4
+            })
+            .map(|v| v.position[0] * 1000.)
+            .reduce(f32::max)
+            .unwrap()
+    };
+    let tragus = surface(1606., 17.);
+    let notch = surface(1599., 13.);
+    let antitragus = surface(1596., 9.);
+    assert!(
+        tragus > notch + 4. && antitragus > notch + 4.,
+        "tragus {tragus}, notch {notch}, antitragus {antitragus}"
+    );
+}
+
+#[test]
+fn nostril_sill_projects_in_front_of_the_recess_from_below() {
+    for width in [-80, 0, 80] {
+        let mut c = Character::default();
+        c.set("nose", width).unwrap();
+        let mesh = graphics::model(&c);
+        // The ridge over an opening and the smaller sill underneath
+        // should both be in front of the dark part of the recess.
+        for side in [-1., 1.] {
+            let depth = |level: f32| {
+                let x = side * (9.9 + 0.02475 * f32::from(width));
+                mesh.vertices
+                    .iter()
+                    .filter(|v| {
+                        v.material == 0.
+                            && v.position[2] > 0.08
+                            && (1000. * v.position[0] - x).abs() < 0.8
+                            && (1000. * v.position[1] - level).abs() < 0.6
+                    })
+                    .map(|v| v.position[2] * 1000.)
+                    .reduce(f32::min)
+                    .unwrap()
+            };
+            let sill = depth(1576.);
+            let recess = depth(1578.4);
+            let ridge = depth(1581.);
+            assert!(
+                sill - recess > 1. && ridge - recess > 5.,
+                "sill {sill}, recess {recess}, ridge {ridge} at width {width}"
+            );
+        }
+    }
+}
+
+#[test]
+fn lower_lip_turns_back_to_the_same_slope_as_the_skin_it_joins() {
+    let mesh = graphics::model(&Character::default());
+    for centre in [0.0, 0.006, 0.012] {
+        let lip = mesh
+            .vertices
+            .iter()
+            .filter(|v| v.material == 4. && (v.position[0] - centre).abs() < 0.00026)
+            .min_by(|a, b| a.position[1].total_cmp(&b.position[1]))
+            .unwrap();
+        let d = |v: &graphics::Vertex| {
+            glam::Vec3::from(v.position).distance_squared(lip.position.into())
+        };
+        let skin = mesh
+            .vertices
+            .iter()
+            .filter(|v| v.material == 0.)
+            .min_by(|a, b| d(a).total_cmp(&d(b)))
+            .unwrap();
+        let angle = glam::Vec3::from(skin.normal)
+            .angle_between(lip.normal.into())
+            .to_degrees();
+        assert!(
+            angle < 10.,
+            "lower lip ends at {angle} degrees to the skin near x={centre}"
+        );
+    }
+}
+
+#[test]
+fn a_hooded_fold_turns_back_above_the_outer_eye_corner() {
+    for age in [0, 85] {
+        let mut c = Character::default();
+        c.set("age", age).unwrap();
+        let mesh = graphics::model(&c);
+        for side in [-1., 1.] {
+            let fold = mesh.vertices.iter().filter(|v| {
+                let [x, y, z] = v.position;
+                v.material == 0.
+                    && (0.042..0.046).contains(&(x * side))
+                    && (1.623..1.628).contains(&y)
+                    && z > 0.058
+            });
+            let turned = fold.clone().filter(|v| v.normal[1] > 0.25).count();
+            let overhang = fold.filter(|v| v.normal[1] < -0.55).count();
+            assert!(
+                turned > 4 && overhang > 4,
+                "outer fold {turned} up, {overhang} down at age {age}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_resting_lids_narrow_beyond_the_temporal_edge_of_the_iris() {
+    let mesh = graphics::model(&Character::default());
+    for side in [-1., 1.] {
+        let gap = |x: f32| {
+            let ys = mesh
+                .vertices
+                .iter()
+                .filter(|v| v.material == 3. && (v.position[0] * side - x).abs() < 0.0003)
+                .map(|v| v.position[1] * 1000.);
+            ys.clone().reduce(f32::max).unwrap() - ys.reduce(f32::min).unwrap()
+        };
+        let centre = gap(0.030);
+        let outer = gap(0.039);
+        assert!(
+            outer > 4. && outer < centre * 0.61,
+            "centre {centre} mm, outer {outer} mm"
+        );
+    }
+}
+
+#[test]
+fn the_temple_end_of_each_brow_feathers_into_the_skin() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    let mesh = graphics::model(&c);
+    for side in [-1., 1.] {
+        let pigment = |range: std::ops::Range<f32>| {
+            let hairs = mesh.vertices.iter().filter(|v| {
+                v.material == 2. && v.position[1] > 1.629 && range.contains(&(v.position[0] * side))
+            });
+            let count = hairs.clone().count();
+            assert!(count > 40);
+            hairs.map(|v| v.color[0]).sum::<f32>() / count as f32
+        };
+        let mid = pigment(0.020..0.035);
+        let end = pigment(0.046..0.054);
+        assert!(end > mid + 0.10, "arch {mid}, temple end {end}");
+    }
+}

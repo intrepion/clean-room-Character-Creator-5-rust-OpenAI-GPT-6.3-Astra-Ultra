@@ -2,6 +2,14 @@
 
 Use a fresh browser profile and a clean desktop project directory. The engine's own tests cannot substitute for a working application. Change the model through actual controls, retain independent evidence and check the saved project in another host. The [desktop](desktop.md) and [web](web.md) pages include exact commands and gestures.
 
+## Strands and garment motion
+
+The [five-character walkthrough](drape.md) records paired views, export sizes and camera settings. On 2026-12-22 the Linux ARM64 run passed 139 graphics tests including 19 actual frame tests on Mesa software Vulkan, the per-file coverage gate and 14 desktop tests. The head, body and rig reached all measured lines and branches. The [current floors](../scripts/graphics-floors.json) include partial coverage of export, renderer and view code. WGSL has image checks without source coverage.
+
+The material test follows each fabric coordinate through Rest, Open arms and Reach for all three garments. A separate GPU test aligns the same patch of sleeve across a rotation, then compares local yarn contrast. Other tests cover hem lift, shared armhole vertices, hair width and outline, highlight separation, expression topology, nasal pore relief and crease contrast. Fresh and cached mesh bytes agree through changes to the jaw, body, hair, skin and pose.
+
+The unsigned Linux ARM64 package ran through the Xvfb editor walkthrough using Mesa Vulkan. Edits, undo, comparison, orbit, save, relaunch and render-only replay completed with fingerprint `3fa9554a3a6ad146359baba12a706cf8b72b5b4823ceaa3b596c31fa532a326f`. Chromium opened the production build with WebGPU and separately with WebGL2. A local same-origin production upgrade from `a5d07f2` kept Gale's edited nose width at 75 and the identical 4,418-byte project on cold offline reopen. Handset performance and physical-device appearance remain unverified.
+
 ## Face and fabric
 
 The [2026-12-22 study](surfaces.md) includes camera steps, unchanged files and independent validator results. The Linux ARM64 run passed 90 graphics tests including 12 GPU tests, the graphics coverage gate, 14 desktop tests and all 17 Chromium tests with the loopback server. The 512 × 512 pale-skin test retained a bright cheek with zero of the 4,860 sampled pixels clipped in red. The test allows a small tolerance across drivers.

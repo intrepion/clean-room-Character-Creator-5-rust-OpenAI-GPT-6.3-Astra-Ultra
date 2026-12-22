@@ -118,8 +118,10 @@ impl Armature {
             if y < 917. {
                 return Weight::pair(arm + 1, arm + 2, elevation(arm + 2) - y, 24.);
             }
-            if y < 1170. {
-                return Weight::pair(arm, arm + 1, elevation(arm + 1) - y, 65.);
+            // Spread the bend over the full elbow so the inner sleeve
+            // compresses without reversing rows at a right angle.
+            if y < 1180. {
+                return Weight::pair(arm, arm + 1, elevation(arm + 1) - y, 109.);
             }
             let influence = body::sleeve_influence(mesh, index);
             return Weight::pair(2, arm, influence - 0.465, 0.465);
@@ -172,9 +174,12 @@ impl Armature {
         matrices
     }
 
-    pub fn deform(&self, mesh: &mut Mesh, pose: Preview) {
-        let matrices = self.transforms(pose);
+    pub fn deform(&self, mesh: &mut Mesh, matrices: &[Mat4]) {
         for i in mesh.arms.clone() {
+            // The cap was lofted directly between its posed attachments.
+            if body::on_cap(mesh, i) {
+                continue;
+            }
             let Weight {
                 bones: [a, b],
                 second,
@@ -182,7 +187,19 @@ impl Armature {
             let v = &mut mesh.vertices[i];
             let transform =
                 |index: u8| matrices[index as usize].transform_point3(Vec3::from(v.position));
-            v.position = transform(a).lerp(transform(b), second).to_array();
+            let mut position = transform(a).lerp(transform(b), second);
+            if matches!(a, 5 | 11) && second > 0. {
+                // Across the sleeve the blended depth axis shortens in a
+                // bend. Restore most of the lost cross section at the
+                // projecting ulna and let the inside crease compress.
+                let from = matrices[a as usize].z_axis.truncate();
+                let to = matrices[b as usize].z_axis.truncate();
+                let radial = from.lerp(to, second);
+                let depth = v.position[2] - self.joints[b as usize].origin.z;
+                let lost = radial.normalize_or_zero() - radial;
+                position += lost * depth.min(0.);
+            }
+            v.position = position.to_array();
         }
     }
 }
