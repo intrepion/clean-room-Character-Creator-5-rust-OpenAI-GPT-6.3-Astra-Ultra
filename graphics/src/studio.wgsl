@@ -133,7 +133,7 @@ fn region(delta: vec2f, extent: vec2f) -> f32 {
         let melanin=select((mottling*0.41+flecks*0.32)
                     *clamp(freckles+field*0.22,0.,1.)*detail,0.,lip);
         color*=1.+vec3f(0.052,-0.161,-0.124)*(field+flush*0.85)
-                 +0.11*pores-vec3f(0.64,0.96,1.08)*melanin;
+                 +0.11*pores-vec3f(0.725,0.99,1.065)*melanin;
         let brow=region(face-vec2f(0.,142.),vec2f(35.,23.));
         oil=clamp(front*(nose*1.3+cheek*0.34+brow*0.61),0.,1.);
         sheen=clamp(0.84+0.91*pores+0.85*fine-0.58*melanin+0.38*field,0.1,2.);
@@ -141,28 +141,36 @@ fn region(delta: vec2f, extent: vec2f) -> f32 {
     }
     let side=studio.eye_light.w>0.5;
     let soft=studio.eye_light.w>1.5;
-    let ambient=select(select(vec3f(0.159,0.162,0.192),vec3f(0.10,0.105,0.136),side),
+    let ambient=select(select(vec3f(0.131,0.15,0.186),vec3f(0.10,0.105,0.136),side),
                         vec3f(0.345,0.36,0.394),soft);
     let ndl=dot(n,key);
-    let wrap=select(vec3f(0.10),vec3f(0.41,0.24,0.18),skin || lip);
+    let wrap=select(vec3f(0.10),vec3f(0.465,0.305,0.24),skin || lip);
     let direct=max(vec3f(0.),(ndl+wrap)/(1.+wrap));
-    let fill=max(0.,dot(n,normalize(vec3f(0.77,0.06,0.62))));
+    let fill=max(0.,dot(n,normalize(vec3f(0.91,0.18,0.44))));
     let rim=max(0.,dot(n,normalize(vec3f(0.85,0.44,-0.55))));
     let h=normalize(key+v);
     let ndh=clamp(dot(n,h),0.,1.);
     let edge=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    let bounce=vec3f(0.087,0.05,0.028)*max(0.,-n.y);
-    let skylight=ambient*(1.+n.y*0.32)+vec3f(0.099,0.124,0.157)*fill+bounce;
-    let shadow=mix(select(vec3f(0.065),vec3f(0.21,0.125,0.084),skin),vec3f(1.),vis);
-    let diffuse=skylight+vec3f(1.22,1.165,1.116)*direct*shadow;
+    let bounce=vec3f(0.113,0.063,0.036)*max(0.,-n.y);
+    let skylight=ambient*(1.+n.y*0.32)+vec3f(0.117,0.168,0.217)*fill+bounce;
+    let shadow=mix(select(vec3f(0.065),vec3f(0.30,0.192,0.152),skin),vec3f(1.),vis);
+    let diffuse=skylight+vec3f(1.235,1.211,1.192)*direct*shadow;
     var result=color*diffuse+(color*0.81+vec3f(0.16,0.19,0.24)*edge)*rim*rim;
     if skin || lip {
+        // Broad reflection from the stratum corneum, with a tighter
+        // oily lobe over the nose and forehead. Keep recessed skin matte.
+        let shine=select(oil,0.94,lip);
         let rough=studio.options.z;
-        let coat=pow(ndh,select(144.-rough*102.,210.,lip))*(0.079-0.052*rough);
-        let broad=pow(ndh,25.-rough*13.)*0.042;
-        let fresnel=vec3f(0.11,0.125,0.157)*edge*max(0.,ndl);
-        result+=((coat+broad)*sheen+fresnel)*vis;
-        result+=color*vec3f(0.074,0.022,0.013)*exp(-6.*ndl*ndl);
+        let power=clamp(123.+shine*114.-rough*104.,43.,340.);
+        let coat=pow(ndh,power)*(0.046-0.032*rough)*(0.53+1.4*shine);
+        let broad=pow(ndh,20.-rough*9.)*(0.031+0.017*shine);
+        let fresnel=vec3f(0.10,0.122,0.156)*edge*max(0.,ndl);
+        let occlusion=smoothstep(0.05,0.34,input.color.r);
+        result+=((coat+broad)*sheen+fresnel)*vis*occlusion;
+        // Grazing studio fill and a warm transition into shaded skin.
+        let shoulder=max(0.,dot(n,normalize(vec3f(0.81,0.51,0.29))));
+        result+=vec3f(0.025,0.033,0.042)*pow(shoulder,9.)*sheen*occlusion;
+        result+=color*vec3f(0.076,0.033,0.016)*exp(-8.*ndl*ndl);
     } else if eye {
         result+=vis*(pow(ndh,910.)*1.25+pow(ndh,72.)*0.068);
         result+=vec3f(0.065,0.081,0.10)*edge;
@@ -173,5 +181,10 @@ fn region(delta: vec2f, extent: vec2f) -> f32 {
         result+=pow(ndh,54.)*0.014*vis;
     }
     result*=1.+fine*select(0.084,0.,clay);
-    return output_color(result);
+    // Smooth roll-off before the display white point. Do not clip a
+    // whole cheek to the same red value on pale complexions.
+    let highlight=max(result-0.59,vec3f(0.));
+    let mapped=result-highlight+highlight/(1.+highlight/0.41);
+    let chroma=mapped.r/max(result.r,0.001);
+    return output_color(mix(mapped,result*chroma,select(0.,0.39,skin || lip)));
 }

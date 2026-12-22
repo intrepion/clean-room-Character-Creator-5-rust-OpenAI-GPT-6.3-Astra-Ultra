@@ -142,8 +142,37 @@ fn portrait_shows_scattered_pigment_on_the_cheek_in_color_only() {
             .count()
     };
     let (skin, clay) = (count(false), count(true));
+    println!("pigmented {skin}, clay {clay}");
     assert!(
         (22..350).contains(&skin) && clay < 4,
         "pigmented samples {skin}, clay {clay}"
+    );
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn pale_skin_retains_highlight_detail_in_studio_light() {
+    let mut c = Character::default();
+    c.set("skin", -100).unwrap();
+    c.set("roughness", -70).unwrap();
+    let view = View {
+        zoom: 2.8,
+        center: 0.922,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+    let mut white = 0;
+    let mut light = 0;
+    for y in 284..344 {
+        for x in 104..185 {
+            let red = frame[(y * 512 + x) * 4];
+            white += usize::from(red == 255);
+            light += usize::from(red > 200);
+        }
+    }
+    println!("clipped {white}, illuminated {light}");
+    assert!(
+        white < 24 && light > 1700,
+        "clipped {white}, illuminated {light}"
     );
 }
