@@ -244,7 +244,7 @@ fn tailor(c: &Character, preview: Preview, motion: Option<&[glam::Mat4]>) -> Pat
             let ridge = 4.1 * crease(fold / 14.)
                 + 3.5 * crease((fold - 38. - 0.87 * seam) / 17.)
                 + 2.7 * crease((fold + 48. - 0.25 * seam) / 13.);
-            let pocket = belt - 171. - 0.43 * tip + 9. * s;
+            let pocket = belt - 174. - 0.43 * tip - 13. * s;
             let pinch = 3.8 * crease(pocket / 14.) - 3.2 * crease((pocket - 33. + 0.6 * tip) / 10.);
             let rumple = ridge * pulse(seam / 39.)
                 + pinch * pulse((tip - 7.) / 31.)
