@@ -8,13 +8,21 @@ fn align(data: &mut Vec<u8>, padding: u8) {
 
 // Repeating fine-scale variation. Broad pigment, anatomical shading and
 // iris patterns live in the vertex attribute, independent of this detail.
-fn grain() -> Vec<u8> {
+fn grain(hair: bool) -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut state = 1763u32;
+    // One repeat is about eleven millimetres on a ribbon. Keep
+    // longitudinal variation low and carry the pattern along the UVs.
+    let shafts: [u8; 128] = std::array::from_fn(|x| {
+        let seed = (x as u32).wrapping_mul(0x9e37_79b9);
+        let mixed = (seed ^ (seed >> 16)).wrapping_mul(0x85eb_ca6b);
+        248 - (mixed >> 26) as u8
+    });
     let pixels: Vec<_> = (0..128 * 128)
-        .map(|_| {
+        .map(|i| {
             state = state.wrapping_mul(1664525).wrapping_add(1013904223);
-            246 + (state >> 29) as u8
+            let tone = if hair { shafts[i % 128] } else { 246 };
+            tone + (state >> 29) as u8
         })
         .collect();
     let mut encoder = png::Encoder::new(&mut bytes, 128, 128);
@@ -53,10 +61,14 @@ fn build(c: &Character, rigged: bool) -> Vec<u8> {
         floats(&mut bin, v.position);
         floats(&mut bin, v.normal);
         floats(&mut bin, v.color.map(|channel| channel.powf(2.2)));
-        floats(
-            &mut bin,
-            [(p.x + 0.41 * p.z) * 16., (p.y + 0.23 * p.z) * 16.],
-        );
+        let uv = if v.material == HAIR {
+            // Hairline and eyebrow patches without a guide sample the
+            // pale centre of the first column, preserving their color.
+            [v.detail[3] as f32 / 32767. + 0.5 / 128., p.y * 12.]
+        } else {
+            [(p.x + 0.41 * p.z) * 16., (p.y + 0.23 * p.z) * 16.]
+        };
+        floats(&mut bin, uv);
     }
     let mut views = vec![
         json!({"buffer":0,"byteOffset":0,"byteLength":bin.len(),"byteStride":44,"target":34962}),
@@ -97,24 +109,26 @@ fn build(c: &Character, rigged: bool) -> Vec<u8> {
             "indices":accessors.len(),"material":materials.len()}),
         );
         materials.push(json!({"name":name,"doubleSided":true,
-            "pbrMetallicRoughness":{"baseColorTexture":{"index":0},"metallicFactor":0,"roughnessFactor":roughness}}));
+            "pbrMetallicRoughness":{"baseColorTexture":{"index":usize::from(name=="Hair")},"metallicFactor":0,"roughnessFactor":roughness}}));
         accessors.push(
             json!({"bufferView":views.len(),"componentType":5125,"count":len/4,"type":"SCALAR"}),
         );
         views.push(json!({"buffer":0,"byteOffset":start,"byteLength":len,"target":34963}));
     }
-    let image = grain();
-    let image_view = views.len();
-    views.push(json!({"buffer":0,"byteOffset":bin.len(),"byteLength":image.len()}));
-    bin.extend(image);
-    align(&mut bin, 0);
+    let mut images = Vec::new();
+    for name in ["Surface grain", "Hair fibres"] {
+        let image = grain(name == "Hair fibres");
+        images.push(json!({"name":name,"bufferView":views.len(),"mimeType":"image/png"}));
+        views.push(json!({"buffer":0,"byteOffset":bin.len(),"byteLength":image.len()}));
+        bin.extend(image);
+        align(&mut bin, 0);
+    }
     let mut manifest = json!({
         "asset":{"version":"2.0","generator":"Sitterlight"},
         "scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"name":"Character","mesh":0}],
         "meshes":[{"primitives":primitives}],"materials":materials,
         "buffers":[{"byteLength":bin.len()}],"bufferViews":views,"accessors":accessors,
-        "images":[{"name":"Surface grain","bufferView":image_view,"mimeType":"image/png"}],
-        "textures":[{"source":0}]
+        "images":images,"textures":[{"source":0},{"source":1}]
     });
     if rigged {
         add_rig(c, &mesh, &mut manifest, &mut bin);
