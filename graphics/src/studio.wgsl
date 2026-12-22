@@ -103,7 +103,7 @@ fn weave(uv: vec2f, knit: bool) -> f32 {
 
 @fragment fn fragment(input: Fragment) -> @location(0) vec4f {
     let p = input.position;
-    let footprint = length(fwidth(p));
+    let footprint=length(fwidth(p));
     if input.kind < -0.5 {
         let uv = (input.clip.xy-studio.frame.xy)/studio.frame.zw;
         let pos=(uv-vec2f(0.47,0.40))*vec2f(studio.options.w,1.);
@@ -225,8 +225,14 @@ fn weave(uv: vec2f, knit: bool) -> f32 {
         result+=vis*(pow(ndh,1120.)*(0.115+0.655*cornea)+pow(ndh,93.)*0.021);
         result+=vec3f(0.078,0.096,0.125)*edge;
     } else if hair {
-        let band=pow(max(0.,1.-abs(dot(n,h)-0.87)),12.);
-        result+=(0.045*pow(ndh,21.)+0.009*band)*(0.6+fine*0.6)*vis;
+        // A broad, cool reflection and a softer, tinted return from
+        // the underlying fibres follow the curved facets of each lock.
+        let band=pow(ndh,16.);
+        let back=max(0.,dot(n,normalize(v+vec3f(0.68,0.87,0.27))));
+        let satin=band*0.039+pow(ndh,58.)*0.014;
+        let side_glint=pow(back,32.)*0.018;
+        let broken=0.82+0.96*fine;
+        result+=(vec3f(0.87,0.92,1.)*satin*vis+sqrt(color)*side_glint)*broken;
     } else if cloth {
         // Fibres catch broad highlights at glancing angles.
         result+=sheen*(pow(ndh,14.)*0.007*vis+0.087*edge*(0.18+0.82*vis));

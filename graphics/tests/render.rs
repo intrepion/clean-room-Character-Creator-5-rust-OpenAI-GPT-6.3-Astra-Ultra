@@ -276,3 +276,24 @@ fn lower_lip_has_vertical_furrows_in_closeup() {
     println!("troughs {cuts}");
     assert!(cuts > 40, "{cuts} fluted samples");
 }
+
+#[ignore = "requires a hardware or software graphics adapter"]
+#[test]
+fn brown_locks_reflect_neutral_light_along_the_crown() {
+    // A soft reflection above a warm pigment lifts blue on the
+    // lit side of the crown. Measure the interior, excluding flyaways.
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    let view = View {
+        zoom: 2.4,
+        center: 0.962,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+    let sheen = (89..185)
+        .flat_map(|y| (93..189).map(move |x| (y * 512 + x) * 4))
+        .filter(|&i: &usize| frame[i + 2] > 63 && frame[i + 2] < 112)
+        .count();
+    println!("Reflected samples {sheen}");
+    assert!((350..7100).contains(&sheen));
+}
