@@ -24,11 +24,35 @@ stop() {
   pid=''
 }
 trap 'if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || :; fi' EXIT
+converter=$(command -v magick || command -v convert)
+viewport() {
+  "$converter" "$out/$1.png" -crop 750x520+150+130 -depth 8 rgb:- | sha256sum
+}
 capture() {
   # Keep the same hover state even when a previous session ended over a button.
   xdotool mousemove --window "$win" 480 30
-  sleep 0.6
-  import -window "$win" "$out/$1.png"
+  # Software Vulkan may still be presenting the previous frame. Wait
+  # on the canvas itself, independently of status or hover changes.
+  local previous="" sample
+  if [[ $# == 3 ]]; then previous=$(viewport "$3"); fi
+  for attempt in {1..25}; do
+    sleep 0.25
+    import -window "$win" "$out/$1.png"
+    if [[ $# == 1 ]]; then return; fi
+    sample=$(viewport "$1")
+    if [[ $2 == same && $sample == "$previous" ]] ||
+       [[ $2 == changed && $sample != "$previous" ]]; then return; fi
+  done
+  echo "Timed out waiting for $1 ($2 compared with $3)" >&2
+  return 1
+}
+await_file() {
+  for attempt in {1..100}; do
+    if [[ -s $1 ]]; then return; fi
+    sleep 0.1
+  done
+  echo "Timed out waiting for $1" >&2
+  return 1
 }
 enter() { xdotool type --delay 35 "$1"; xdotool key Return; sleep 0.5; }
 
@@ -37,35 +61,44 @@ capture original
 xdotool mousemove --window "$win" 1122 285 mousedown 1 mousemove --window "$win" 1230 285 mouseup 1
 xdotool key ctrl+s
 enter Rowan
-capture edited
+await_file Rowan.sitterlight
+capture edited changed original
 xdotool key ctrl+z
-capture undo
+capture undo same original
 xdotool key ctrl+shift+z
 xdotool key ctrl+s
 stop
 test -s Rowan.sitterlight
 
 launch Rowan.sitterlight
-capture resumed
+capture resumed same edited
 xdotool key b
-capture full
+capture full changed resumed
 xdotool key ctrl+e
 enter Rowan
-test -s Rowan.glb
+await_file Rowan.glb
 xdotool key f
+capture portrait same edited
 # Allow the portrait and pointer position to reach winit before pressing.
 # Record the modal so a missed or misdirected click is visible in CI evidence.
 xdotool mousemove --window "$win" 1195 750 sleep 0.4 click 1
-capture variation-dialog
+capture variation-dialog changed portrait
 enter Aspen
+capture forked same portrait
 xdotool mousemove --window "$win" 1004 285 click 1
 xdotool mousemove --window "$win" 40 250 click 1
 sleep 0.25
 xdotool mousemove --window "$win" 1225 285 click 1
 xdotool key ctrl+s
-capture alternative
+capture alternative changed forked
 xdotool key c
-capture baseline
+capture baseline same edited
+# Orbit from the backdrop while comparing, then inspect a closer view.
+# Neither camera change should record an edit in the saved model.
+xdotool mousemove --window "$win" 190 310 mousedown 1 sleep 0.15 mousemove --window "$win" 252 310 sleep 0.15 mouseup 1
+capture orbit changed baseline
+xdotool key equal
+capture closeup changed orbit
 stop
 cp Rowan.sitterlight "$out/Rowan.sitterlight"
 "$binary" --render-only Rowan.sitterlight | tee "$out/replay.txt"
@@ -89,6 +122,7 @@ import subprocess, shutil
 convert = shutil.which("magick") or shutil.which("convert")
 def model(file):
     return subprocess.check_output([convert, str(out/(file+'.png')), '-crop', '750x520+150+130', '-depth', '8', 'rgb:-'])
+assert model('full') != model('resumed'), 'body frame still shows the portrait'
 assert model('original') != model('edited')
 assert model('edited') != model('alternative')
 assert model('edited') == model('baseline')

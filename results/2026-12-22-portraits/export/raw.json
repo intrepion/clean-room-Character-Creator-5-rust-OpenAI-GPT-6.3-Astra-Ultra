@@ -1,0 +1,899 @@
+{
+  "version": 1,
+  "revision": "1332fbd927eadd0621ba1efddac852a2b00d246ab34e7ebed4daafdde080913a",
+  "working_tree": "",
+  "environment": {
+    "os": "Linux 7.3.0-11-1-ARCH",
+    "architecture": "aarch64",
+    "cpu": "Apple M1 Pro",
+    "parallelism": 10,
+    "gpu": null,
+    "resolution": null,
+    "vsync": null,
+    "profile": "release",
+    "flags": {},
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "power": "governor=performance mains=true",
+    "ticks_per_second": 100,
+    "class": "local"
+  },
+  "project": {
+    "root_dependencies": "0engine v0.1.0 (./crates/engine)\n1serde v1.0.230\n2serde_core v1.0.230\n2serde_derive v1.0.230 (proc-macro)\n3proc-macro2 v1.0.107\n4unicode-ident v1.0.27\n3quote v1.0.47\n4proc-macro2 v1.0.107 (*)\n3syn v3.0.10\n4proc-macro2 v1.0.107 (*)\n4quote v1.0.47 (*)\n4unicode-ident v1.0.27\n1sha2 v0.11.3\n2cfg-if v1.0.5\n2cpufeatures v0.3.2\n3libc v0.2.191\n2digest v0.11.3\n3block-buffer v0.12.2\n4hybrid-array v0.4.16\n5typenum v1.20.1\n3const-oid v0.10.3\n3crypto-common v0.2.2\n4hybrid-array v0.4.16 (*)\n\n0headless v0.1.0 (./crates/headless)\n1engine v0.1.0 (./crates/engine) (*)\n1storage v0.1.0 (./crates/storage)\n2engine v0.1.0 (./crates/engine) (*)\n2serde v1.0.230 (*)\n2serde_json v1.0.157\n3itoa v1.0.19\n3memchr v2.8.4\n3serde_core v1.0.230\n3zmij v1.0.23\n2tempfile v3.27.0\n3fastrand v2.5.0\n3getrandom v0.4.4\n4cfg-if v1.0.5\n4libc v0.2.191\n3once_cell v1.21.4\n3rustix v1.1.6\n4bitflags v2.13.2\n4linux-raw-sys v0.12.1\n1tempfile v3.27.0 (*)\n\n0storage v0.1.0 (./crates/storage) (*)",
+    "source_lines": {
+      "astro": 369,
+      "css": 855,
+      "html": 82,
+      "kt": 578,
+      "mjs": 269,
+      "proto": 43,
+      "py": 310,
+      "rs": 11600,
+      "sh": 706,
+      "swift": 653,
+      "ts": 1601,
+      "wgsl": 181
+    },
+    "generated_lines": 18758,
+    "rust_functions": 436,
+    "largest_rust_file_lines": 1256,
+    "last_change": "1 file changed, 6 insertions(+)",
+    "runner_bytes": 10007128
+  },
+  "fixture": "e77d317915c6980843533b88f9995f45294facf608a699ec06c1a9897aa118f7",
+  "server_binary": null,
+  "warmups": 2,
+  "unavailable": {},
+  "samples": [
+    {
+      "name": "export",
+      "round": 0,
+      "ns": 34627271,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 46128,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 1,
+      "ns": 34628104,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41488,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 2,
+      "ns": 32711325,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41488,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 3,
+      "ns": 32715742,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 41504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 4,
+      "ns": 32511868,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 5,
+      "ns": 32575034,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41504,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 6,
+      "ns": 32376911,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41520,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 7,
+      "ns": 32367203,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 41520,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 8,
+      "ns": 32421368,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41520,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 9,
+      "ns": 32502868,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41520,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 10,
+      "ns": 32409577,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 11,
+      "ns": 32220828,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 41536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 12,
+      "ns": 32320286,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 13,
+      "ns": 32023371,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 14,
+      "ns": 32078580,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41536,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 15,
+      "ns": 32384244,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41552,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 16,
+      "ns": 32362452,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 41552,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 17,
+      "ns": 33002490,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 18,
+      "ns": 32283162,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53296,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 19,
+      "ns": 32171787,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 20,
+      "ns": 32157204,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 21,
+      "ns": 32184662,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 22,
+      "ns": 31768956,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 23,
+      "ns": 31613666,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 24,
+      "ns": 31575041,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 25,
+      "ns": 31729041,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 26,
+      "ns": 31664583,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 27,
+      "ns": 31674874,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 28,
+      "ns": 31778248,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 29,
+      "ns": 31945580,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 30,
+      "ns": 31661166,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 31,
+      "ns": 31598416,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 32,
+      "ns": 31625750,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 33,
+      "ns": 31591249,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 34,
+      "ns": 31867414,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 35,
+      "ns": 31663998,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 36,
+      "ns": 31580791,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 4,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 37,
+      "ns": 31695207,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 38,
+      "ns": 31531417,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 39,
+      "ns": 31457958,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 40,
+      "ns": 31542750,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 41,
+      "ns": 31638249,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 42,
+      "ns": 31551125,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 43,
+      "ns": 31543166,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 44,
+      "ns": 31622707,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 45,
+      "ns": 31625458,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 46,
+      "ns": 31719291,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 47,
+      "ns": 31649833,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 48,
+      "ns": 31640707,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    },
+    {
+      "name": "export",
+      "round": 49,
+      "ns": 32009872,
+      "operations": 1,
+      "state": "500b9782582dd9fa7e39bde664f463166676df8f27315ca485571d9379dce87e",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 53312,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": 12052848,
+      "ui_instance_bytes": null,
+      "glyph_bytes": null,
+      "artifact": "3e95c27f2b30549a226614c10fa6b9aaf0f3600f706ea0fd31be5ccc507641f9"
+    }
+  ]
+}

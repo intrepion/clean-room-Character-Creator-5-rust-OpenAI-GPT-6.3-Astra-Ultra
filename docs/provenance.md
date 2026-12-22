@@ -29,3 +29,7 @@ node web/scripts/notices.mjs desktop/raw/Cargo.toml "$(rustc -vV | sed -n 's/^ho
 ```
 
 Keep the root license, generated notices and font license beside the native executable. The static build generates its own notices. License discovery and coverage limitations are documented with the component checks.
+
+## Milestone 2 update · 2026-12-22
+
+The anatomical revisions, hair guides, strand distributions, garment panels, rig weights and shaders are original Rust and WGSL work under this repository’s MIT license. The [comparison images](portraits.md) come from Playwright driving the local production editor with existing project fixtures. Chromium laid out the paired screenshots and Sharp encoded the crops as JPEGs. No new external assets or dependencies were introduced.

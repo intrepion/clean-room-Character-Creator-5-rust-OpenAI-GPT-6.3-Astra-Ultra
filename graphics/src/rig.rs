@@ -90,14 +90,14 @@ impl Armature {
             add(
                 &format!("Shin.{suffix}"),
                 Some(id + 3),
-                side * (81. + hip * 0.5),
-                493.,
+                side * 82.,
+                493. + 0.46 * leg,
                 14.,
             );
             add(
                 &format!("Foot.{suffix}"),
                 Some(id + 4),
-                side * 88.,
+                side * 94.,
                 90.,
                 -8.,
             );
@@ -115,10 +115,11 @@ impl Armature {
             if y < 917. {
                 return Weight::pair(arm + 1, arm + 2, elevation(arm + 2) - y, 24.);
             }
-            if y < 1210. {
+            if y < 1170. {
                 return Weight::pair(arm, arm + 1, elevation(arm + 1) - y, 65.);
             }
-            return Weight::pair(2, arm, elevation(arm) - y + 42., 60.);
+            let influence = body::sleeve_influence(mesh, index);
+            return Weight::pair(2, arm, influence - 0.465, 0.465);
         }
         if mesh.legs.contains(&index) {
             if y < 260. {
@@ -127,7 +128,9 @@ impl Armature {
             if y < 650. {
                 return Weight::pair(arm + 3, arm + 4, elevation(arm + 4) - y, 70.);
             }
-            return Weight::pair(0, arm + 3, elevation(arm + 3) - y + 35., 68.);
+            // Both sides of the fly are sewn to the stationary pelvis.
+            let seam = (1. - x.abs() / (scale * 60.)).max(0.);
+            return Weight::pair(0, arm + 3, elevation(arm + 3) - y + 27. - 208. * seam, 70.);
         }
         if index >= mesh.head {
             return Weight::single(4);
@@ -135,11 +138,12 @@ impl Armature {
         if y >= 1480. {
             return Weight::pair(3, 4, y - 1522., 41.);
         }
-        if y >= 1350. {
-            return Weight::pair(2, 3, y - 1450., 35.);
+        // Keep the entire armhole attached to the chest on both panels.
+        if y >= 1275. {
+            return Weight::pair(2, 3, y - 1456., 22.);
         }
         if y >= elevation(1) + 80. {
-            return Weight::pair(1, 2, y - 1210., 92.);
+            return Weight::pair(1, 2, y - 1210., 65.);
         }
         Weight::pair(0, 1, y - elevation(1), 80.)
     }
@@ -149,7 +153,7 @@ impl Armature {
         for (i, joint) in self.joints.iter().enumerate() {
             let side = if i >= 11 { -1. } else { 1. };
             let rotation = match (pose, i) {
-                (Preview::OpenArms, 5 | 11) => Mat4::from_rotation_z(1.25 * side),
+                (Preview::OpenArms, 5 | 11) => Mat4::from_rotation_z(1.263 * side),
                 (Preview::Greeting, 11) => Mat4::from_rotation_z(-0.93),
                 (Preview::Greeting, 12) => Mat4::from_rotation_x(-1.65),
                 _ => Mat4::IDENTITY,

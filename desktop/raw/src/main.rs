@@ -326,14 +326,13 @@ impl Session {
     fn press(&mut self, e: &mut Editor, button: MouseButton) {
         let r = self.frame.viewport;
         let p = self.cursor;
-        if e.editing() || self.frame.hit(p).is_some() {
-            if button == MouseButton::Left {
-                if matches!(self.frame.hit(p), Some(Action::Slider(_))) {
-                    self.gesture = Gesture::Shape;
-                }
-                e.press(&self.frame, p);
+        if button == MouseButton::Left
+            && let Some(action) = e.press(&self.frame, p)
+        {
+            if matches!(action, Action::Slider(_)) {
+                self.gesture = Gesture::Shape;
             }
-        } else if r.contains(p) {
+        } else if !e.editing() && r.contains(p) {
             self.gesture = match button {
                 MouseButton::Middle => Gesture::Pan,
                 MouseButton::Left if e.begin_handle(r, p) => Gesture::Shape,

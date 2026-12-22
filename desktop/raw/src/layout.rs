@@ -20,6 +20,7 @@ pub(crate) enum Draw {
 
 #[derive(Default)]
 pub struct Frame {
+    pub(crate) size: [f32; 2],
     pub viewport: Rect,
     pub(crate) hits: Vec<(Action, Rect, String)>,
     pub(crate) paint: Vec<Draw>,
@@ -298,6 +299,7 @@ impl Editor {
     pub fn frame(&self, w: f32, h: f32) -> Frame {
         let side = w - 316.;
         let mut f = Frame {
+            size: [w, h],
             viewport: rect(84., 62., side - 84., h - 96.),
             focus: self.focus,
             hover: self.hover,

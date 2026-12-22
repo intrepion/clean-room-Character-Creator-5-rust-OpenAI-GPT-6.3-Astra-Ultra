@@ -62,7 +62,7 @@ impl Studio {
         self.config.width = w;
         self.config.height = h;
         self.surface.configure(&self.device, &self.config);
-        self.scene.depth = depth(&self.device, w, h);
+        self.scene.attachments = Attachments::new(&self.device, w, h, self.format);
     }
     pub fn render(&mut self, c: &Character, v: &View) -> Result<(), String> {
         self.render_with(
@@ -113,15 +113,31 @@ impl Studio {
     }
 }
 
-fn depth(device: &gpu::Device, w: u32, h: u32) -> gpu::TextureView {
-    texture(
-        device,
-        w,
-        h,
-        gpu::TextureFormat::Depth24Plus,
-        gpu::TextureUsages::RENDER_ATTACHMENT,
-    )
-    .create_view(&Default::default())
+// Resolve the colour attachment directly to the presentation target.
+// Depth and multisample colour need not be stored beyond the pass.
+const SAMPLES: u32 = 4;
+struct Attachments {
+    depth: gpu::TextureView,
+    color: gpu::TextureView,
+}
+impl Attachments {
+    fn new(device: &gpu::Device, w: u32, h: u32, format: gpu::TextureFormat) -> Self {
+        let view = |format| {
+            texture(
+                device,
+                w,
+                h,
+                format,
+                gpu::TextureUsages::RENDER_ATTACHMENT,
+                SAMPLES,
+            )
+            .create_view(&Default::default())
+        };
+        Self {
+            depth: view(gpu::TextureFormat::Depth24Plus),
+            color: view(format),
+        }
+    }
 }
 
 fn texture(
@@ -130,6 +146,7 @@ fn texture(
     h: u32,
     format: gpu::TextureFormat,
     usage: gpu::TextureUsages,
+    sample_count: u32,
 ) -> gpu::Texture {
     device.create_texture(&gpu::TextureDescriptor {
         label: None,
@@ -139,7 +156,7 @@ fn texture(
             depth_or_array_layers: 1,
         },
         mip_level_count: 1,
-        sample_count: 1,
+        sample_count,
         dimension: gpu::TextureDimension::D2,
         format,
         usage,
@@ -155,11 +172,131 @@ struct Geometry {
     indices: gpu::Buffer,
     count: u32,
 }
+// A cached depth image from the key light. Orbiting the camera and
+// changing the output size can reuse it without resubmitting the mesh.
+struct Shadow {
+    depth: gpu::TextureView,
+    pipeline: gpu::RenderPipeline,
+    light: gpu::BindGroup,
+    sampling: gpu::BindGroup,
+    cached: Option<(u32, bool)>,
+}
+
+impl Shadow {
+    const SIZE: u32 = 1536;
+    fn new(
+        device: &gpu::Device,
+        shader: &gpu::ShaderModule,
+        portrait: &gpu::RenderPipeline,
+        uniforms: &gpu::Buffer,
+    ) -> Self {
+        let depth = texture(
+            device,
+            Self::SIZE,
+            Self::SIZE,
+            gpu::TextureFormat::Depth24Plus,
+            gpu::TextureUsages::RENDER_ATTACHMENT | gpu::TextureUsages::TEXTURE_BINDING,
+            1,
+        )
+        .create_view(&Default::default());
+        let sampler = device.create_sampler(&gpu::SamplerDescriptor {
+            mag_filter: gpu::FilterMode::Linear,
+            min_filter: gpu::FilterMode::Linear,
+            compare: Some(gpu::CompareFunction::LessEqual),
+            ..Default::default()
+        });
+        let pipeline = device.create_render_pipeline(&gpu::RenderPipelineDescriptor {
+            label: Some("Key depth"),
+            layout: None,
+            vertex: gpu::VertexState {
+                module: shader,
+                entry_point: Some("caster"),
+                compilation_options: Default::default(),
+                buffers: &[Some(gpu::VertexBufferLayout {
+                    array_stride: size_of::<Vertex>() as u64,
+                    step_mode: gpu::VertexStepMode::Vertex,
+                    attributes: &gpu::vertex_attr_array![0=>Float32x3],
+                })],
+            },
+            primitive: Default::default(),
+            depth_stencil: Some(gpu::DepthStencilState {
+                format: gpu::TextureFormat::Depth24Plus,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(gpu::CompareFunction::LessEqual),
+                stencil: Default::default(),
+                bias: gpu::DepthBiasState {
+                    constant: 2,
+                    slope_scale: 1.5,
+                    clamp: 0.,
+                },
+            }),
+            multisample: Default::default(),
+            fragment: None,
+            multiview_mask: None,
+            cache: None,
+        });
+        let light = device.create_bind_group(&gpu::BindGroupDescriptor {
+            label: None,
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &[gpu::BindGroupEntry {
+                binding: 0,
+                resource: uniforms.as_entire_binding(),
+            }],
+        });
+        let sampling = device.create_bind_group(&gpu::BindGroupDescriptor {
+            label: None,
+            layout: &portrait.get_bind_group_layout(1),
+            entries: &[
+                gpu::BindGroupEntry {
+                    binding: 0,
+                    resource: gpu::BindingResource::TextureView(&depth),
+                },
+                gpu::BindGroupEntry {
+                    binding: 1,
+                    resource: gpu::BindingResource::Sampler(&sampler),
+                },
+            ],
+        });
+        Self {
+            depth,
+            pipeline,
+            light,
+            sampling,
+            cached: None,
+        }
+    }
+
+    fn record(&mut self, encoder: &mut gpu::CommandEncoder, geo: &Geometry, key: (u32, bool)) {
+        if self.cached == Some(key) {
+            return;
+        }
+        let mut pass = encoder.begin_render_pass(&gpu::RenderPassDescriptor {
+            label: Some("Key depth"),
+            depth_stencil_attachment: Some(gpu::RenderPassDepthStencilAttachment {
+                view: &self.depth,
+                depth_ops: Some(gpu::Operations {
+                    load: gpu::LoadOp::Clear(1.),
+                    store: gpu::StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        });
+        pass.set_pipeline(&self.pipeline);
+        pass.set_bind_group(0, &self.light, &[]);
+        pass.set_vertex_buffer(0, geo.vertices.slice(..));
+        pass.set_index_buffer(geo.indices.slice(..), gpu::IndexFormat::Uint32);
+        // Omit the background triangle.
+        pass.draw_indexed(0..geo.count - 3, 0, 0..1);
+        self.cached = Some(key);
+    }
+}
 struct Scene {
+    shadow: Shadow,
     pipeline: gpu::RenderPipeline,
     uniforms: gpu::Buffer,
     bind: gpu::BindGroup,
-    depth: gpu::TextureView,
+    attachments: Attachments,
     geo: Option<Geometry>,
     srgb: bool,
 }
@@ -180,7 +317,7 @@ impl Scene {
                 format:gpu::TextureFormat::Depth24Plus,depth_write_enabled:Some(true),depth_compare:Some(gpu::CompareFunction::LessEqual),
                 stencil:Default::default(),bias:Default::default(),
             }),
-            multisample:Default::default(),
+            multisample:gpu::MultisampleState{count:SAMPLES,..Default::default()},
             fragment:Some(gpu::FragmentState{
                 module:&shader,entry_point:Some("fragment"),compilation_options:Default::default(),
                 targets:&[Some(format.into())],
@@ -189,7 +326,7 @@ impl Scene {
         });
         let uniforms = device.create_buffer(&gpu::BufferDescriptor {
             label: None,
-            size: 112,
+            size: 192,
             mapped_at_creation: false,
             usage: gpu::BufferUsages::COPY_DST | gpu::BufferUsages::UNIFORM,
         });
@@ -202,10 +339,11 @@ impl Scene {
             }],
         });
         Self {
+            shadow: Shadow::new(device, &shader, &pipeline, &uniforms),
             pipeline,
             uniforms,
             bind,
-            depth: depth(device, w, h),
+            attachments: Attachments::new(device, w, h, format),
             geo: None,
             srgb: matches!(
                 format,
@@ -223,7 +361,7 @@ impl Scene {
     ) {
         let [x, y, w, h] = rect.map(|n| n as f32);
         let (camera, eye) = v.camera(value(c, "height"), w / h);
-        let mut data = [0.; 28];
+        let mut data = [0.; 48];
         data[..16].copy_from_slice(&camera.to_cols_array());
         data[16..19].copy_from_slice(&eye.to_array());
         data[19] = v.light as f32;
@@ -231,13 +369,39 @@ impl Scene {
         data[21] = if self.srgb { 1. } else { 0. };
         data[22] = value(c, "roughness");
         data[23] = w / h;
-        data[24..].copy_from_slice(&[x, y, w, h]);
+        data[24..28].copy_from_slice(&[x, y, w, h]);
+        let key = match v.light {
+            0 => vec3(-0.73, 0.81, 0.87),
+            1 => vec3(0.92, 0.28, 0.23),
+            _ => vec3(-0.25, 0.45, 1.),
+        }
+        .normalize();
+        let portrait = v.zoom > 0.55 && v.center > 0.8;
+        let height = value(c, "height");
+        let (focus, r) = if portrait {
+            (0.905, 0.202)
+        } else {
+            (0.5, 0.68)
+        };
+        let center = Vec3::Y * height * focus;
+        let radius = height * r;
+        let right = Vec3::Y.cross(key).normalize();
+        let row = |axis: Vec3| axis.extend(-axis.dot(center));
+        let sun = glam::Mat4::from_rows(
+            row(right / radius),
+            row(key.cross(right) / radius),
+            row(-key / 6.) + glam::Vec4::W * 0.5,
+            glam::Vec4::W,
+        );
+        data[28..44].copy_from_slice(&sun.to_cols_array());
+        data[44..].copy_from_slice(&key.extend(2. * radius / Shadow::SIZE as f32).to_array());
         queue.write_buffer(&self.uniforms, 0, bytemuck::cast_slice(&data));
         if self
             .geo
             .as_ref()
             .is_none_or(|g| g.character != *c || g.preview != v.preview)
         {
+            self.shadow.cached = None;
             let mut mesh = posed(c, v.preview);
             let base = mesh.vertices.len() as u32;
             for p in [[-1., -1., 1.], [3., -1., 1.], [-1., 3., 1.]] {
@@ -287,18 +451,19 @@ impl Scene {
             }
         }
         let geo = self.geo.as_ref().unwrap();
+        self.shadow.record(encoder, geo, (v.light, portrait));
         let mut pass = encoder.begin_render_pass(&gpu::RenderPassDescriptor {
             color_attachments: &[Some(gpu::RenderPassColorAttachment {
-                view: target,
-                resolve_target: None,
+                view: &self.attachments.color,
+                resolve_target: Some(target),
                 depth_slice: None,
                 ops: gpu::Operations {
                     load: gpu::LoadOp::Clear(gpu::Color::BLACK),
-                    store: gpu::StoreOp::Store,
+                    store: gpu::StoreOp::Discard,
                 },
             })],
             depth_stencil_attachment: Some(gpu::RenderPassDepthStencilAttachment {
-                view: &self.depth,
+                view: &self.attachments.depth,
                 depth_ops: Some(gpu::Operations {
                     load: gpu::LoadOp::Clear(1.),
                     store: gpu::StoreOp::Discard,
@@ -310,6 +475,7 @@ impl Scene {
         pass.set_viewport(x, y, w, h, 0., 1.);
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &self.bind, &[]);
+        pass.set_bind_group(1, &self.shadow.sampling, &[]);
         pass.set_vertex_buffer(0, geo.vertices.slice(..));
         pass.set_index_buffer(geo.indices.slice(..), gpu::IndexFormat::Uint32);
         pass.draw_indexed(0..geo.count, 0, 0..1);
@@ -342,6 +508,7 @@ pub async fn snapshot(c: &Character, v: &View, w: u32, h: u32) -> Result<Vec<u8>
         h,
         format,
         gpu::TextureUsages::RENDER_ATTACHMENT | gpu::TextureUsages::COPY_SRC,
+        1,
     );
     let target = image.create_view(&Default::default());
     let mut scene = Scene::new(&device, format, w, h);
@@ -419,6 +586,7 @@ impl Offscreen {
             h,
             Self::FORMAT,
             gpu::TextureUsages::RENDER_ATTACHMENT,
+            1,
         )
         .create_view(&Default::default()))
     }
@@ -440,7 +608,7 @@ impl Offscreen {
     pub fn resize(&mut self, size: [u32; 2]) -> Result<(), String> {
         if self.size != size {
             self.target = Self::target(&self.device, size)?;
-            self.scene.depth = depth(&self.device, size[0], size[1]);
+            self.scene.attachments = Attachments::new(&self.device, size[0], size[1], Self::FORMAT);
             self.size = size;
         }
         Ok(())

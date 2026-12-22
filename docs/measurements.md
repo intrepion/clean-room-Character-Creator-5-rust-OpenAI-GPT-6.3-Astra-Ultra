@@ -37,7 +37,7 @@ All operations use [Rowan](../fixtures/rowan.sitterlight). The fixture digest, v
 
 The wrapper includes sync in the full run when the optional server workspace exists. The loopback test launches a fresh service per observation on a kernel-assigned 127.0.0.1 port. It ignores configured credentials and database paths. Each process generates its own short-lived token and uses a scratch SQLite database. Startup, migrations, token generation and process shutdown are outside the timed interval. A direct connection avoids external proxies. The client uses connection-delimited HTTP/1.0, omits TLS on this local endpoint, requests no redirects and bounds reply size. The trusted binary override `SITTERLIGHT_BENCH_SERVER` may point to another locally built Sitterlight release for integration tests. Only the binary digest goes into the report. Keep this override unset for comparable checkout measurements.
 
-The renderer uses the same Rust desktop controls and raw wgpu content and overlay paths as the app. It uses one reusable offscreen target at 1280 × 800 with a matching depth surface, no presentation, VSync, readback or screenshot pass. The timed interval includes GPU completion. A setup frame restores the same warm scene before each render, drag or resize. No OS event delivery or display scanout is measured. Driver caches may survive a fresh device. Use [desktop evidence](desktop.md) and independent GLB checks for visible correctness. Unsupported adapters produce an availability reason in a mixed run. A requested graphics-only measurement fails explicitly.
+The renderer uses the same Rust desktop controls and raw wgpu content and overlay paths as the app. It uses one reusable offscreen target at 1280 × 800 with multisampled scene attachments and a cached key-light depth map, no presentation, VSync, readback or screenshot pass. The timed interval includes GPU completion. A setup frame restores the same warm scene before each render, drag or resize. No OS event delivery or display scanout is measured. Driver caches may survive a fresh device. Use [desktop evidence](desktop.md) and independent GLB checks for visible correctness. Unsupported adapters produce an availability reason in a mixed run. A requested graphics-only measurement fails explicitly.
 
 ## Sampling and comparison
 
@@ -142,3 +142,24 @@ The empirical p95 uses the 19th ordered value in a 20-sample set. It cannot esti
 ## Revised portraits on 2026-12-21
 
 The [interactive portrait report](../results/2026-12-21-portraits/index.html), [raw samples](../results/2026-12-21-portraits/raw.json) and [summary](../results/2026-12-21-portraits/summary.json) cover the clean `164295e` checkout with the previously built local server supplied through `SITTERLIGHT_BENCH_SERVER`. Its digest is in the report. All 21 workloads ran for 369 observations. The 20 full jaw edit frames measured 16.765 ms at the median and 17.083 ms at p95. The unchanged scene had a p95 of 1.106 ms. The same Linux ARM64 M1 Pro and Mesa OpenGL setup used offscreen 1280 × 800 surfaces without VSync. The portrait mesh and GLB bytes changed. These results describe a separate workload output and should not be compared as an optimization trial.
+
+## Portrait rendering
+
+At revision `1332fbd`, each workload ran separately for 50 observations on Linux ARM64 with an Apple M1 Pro, Mesa OpenGL and a 1280 × 800 offscreen target. The release builds used the default flags. Open each HTML report locally for the complete distribution. The adjacent raw JSON records the fixture, toolchain, environment, state hashes and per-sample counters.
+
+| Workload | Median | p95 | Evidence |
+| --- | ---: | ---: | --- |
+| Warm render, cached shadow | 1.33 ms | 1.71 ms | [Report](../results/2026-12-22-portraits/render/index.html) · [Raw](../results/2026-12-22-portraits/render/raw.json) |
+| Full jaw edit with shadow refresh, overlay and GPU completion | 29.88 ms | 30.84 ms | [Report](../results/2026-12-22-portraits/full/index.html) · [Raw](../results/2026-12-22-portraits/full/raw.json) |
+| Generate mesh | 25.61 ms | 26.17 ms | [Report](../results/2026-12-22-portraits/mesh/index.html) · [Raw](../results/2026-12-22-portraits/mesh/raw.json) |
+| Static GLB | 31.82 ms | 33.00 ms | [Report](../results/2026-12-22-portraits/export/index.html) · [Raw](../results/2026-12-22-portraits/export/raw.json) |
+
+The mesh fixture occupied 11,294,576 vertex and index bytes. The full edit included a 38,464-byte overlay upload. The static export was 12,052,848 bytes. Separate [rigged downloads](portraits.md) include expression targets and vary with hairstyle. These local runs meet the provisional frame and static export targets here. They do not establish a regression threshold or estimate p99 or p99.9. The geometry changed intentionally, so keep earlier output benchmarks separate. The [lighting decision](adr/0004-portrait-lighting.md) explains memory and transfer costs.
+
+To repeat in fresh output directories, run the following from the project root.
+
+```bash
+for op in full render mesh export; do
+  bash scripts/measure.sh "results/portrait-repeat-$op" --only "$op" --samples 50
+done
+```

@@ -3,8 +3,35 @@ struct Studio {
     eye_light: vec4f,
     options: vec4f,
     frame: vec4f,
+    sun: mat4x4f,
+    key: vec4f,
 }
 @group(0) @binding(0) var<uniform> studio: Studio;
+@group(1) @binding(0) var light_depth: texture_depth_2d;
+@group(1) @binding(1) var compare_depth: sampler_comparison;
+
+@vertex fn caster(@location(0) p: vec3f) -> @builtin(position) vec4f {
+    return studio.sun * vec4f(p,1.);
+}
+
+// Filter a disk in light space. Normal bias in world units tracks the
+// projected texel footprint for both portrait and whole-figure views.
+fn visibility(p: vec3f, n: vec3f) -> f32 {
+    let q = studio.sun * vec4f(p + n * (studio.key.w * 1.9),1.);
+    let uv = q.xy * vec2f(0.5,-0.5) + 0.5;
+    let edge = max(abs(q.x), abs(q.y));
+    let depth = q.z - 0.18 * studio.key.w;
+    var lit = 0.;
+    var offset = vec2f(1.,0.);
+    let step = 1. / f32(textureDimensions(light_depth).x);
+    for (var i=0; i<12; i++) {
+        let delta = step * 1.55 * sqrt(f32(i) + 0.45) * offset;
+        lit += textureSampleCompareLevel(light_depth,compare_depth,uv+delta,depth);
+        offset = vec2f(-0.7374*offset.x - 0.6755*offset.y, 0.6755*offset.x - 0.7374*offset.y);
+    }
+    return mix(lit / 12.,1.,smoothstep(0.90,1.,edge));
+}
+
 struct Fragment {
     @builtin(position) clip: vec4f,
     @location(0) position: vec3f,
@@ -31,7 +58,23 @@ fn grain(p: vec3f) -> f32 {
     let b=a+dot(a,a.yxz+19.19);
     return fract((b.x+b.y)*b.z)-0.5;
 }
+// Smooth, object-space pigment fields. Interpolating a 3D lattice avoids
+// seams on profiles and makes the detail stay on the skin during orbit.
+fn noise(p: vec3f) -> f32 {
+    let cell = floor(p);
+    let f = fract(p);
+    let u = f * f * (3. - 2.*f);
+    let x = vec3f(1.,0.,0.);
+    let y = x.zxy;
+    let z = x.yzx;
+    let lo = mix(vec4f(grain(cell),grain(cell+y),grain(cell+z),grain(cell+y+z)),
+                 vec4f(grain(cell+x),grain(cell+x+y),grain(cell+x+z),grain(cell+x+y+z)),u.x);
+    let yz = mix(lo.xz,lo.yw,u.y);
+    return mix(yz.x,yz.y,u.z);
+}
 @fragment fn fragment(input: Fragment) -> @location(0) vec4f {
+    let p = input.position;
+    let footprint = length(fwidth(p));
     if input.kind < -0.5 {
         let uv = (input.clip.xy-studio.frame.xy)/studio.frame.zw;
         let pos=(uv-vec2f(0.47,0.40))*vec2f(studio.options.w,1.);
@@ -41,44 +84,64 @@ fn grain(p: vec3f) -> f32 {
     }
     let clay=studio.options.x>0.5;
     let surface=select(input.kind,1.,clay);
-    let v=normalize(studio.eye_light.xyz-input.position);
-    var n=normalize(input.normal);
-    let speckle=grain(floor(input.position*2750.));
+    let v=normalize(studio.eye_light.xyz-p);
     let skin=surface<0.5;
+    let hair=abs(surface-2.)<0.1;
     let eye=abs(surface-3.)<0.1;
+    let lip=abs(surface-4.)<0.1;
+    var n=normalize(input.normal);
+    if (hair && dot(n,v)<0.) { n=-n; }
+    let key=studio.key.xyz;
+    let vis=visibility(p,n);
     var color=pow(select(input.color,vec3f(0.77,0.73,0.68),clay),vec3f(2.2));
-    var key=normalize(vec3f(-0.70,0.82,0.86));
-    var ambient=vec3f(0.24,0.26,0.30);
-    if studio.eye_light.w>0.5 {
-        key=normalize(vec3f(0.92,0.28,0.23));
-        ambient=vec3f(0.15,0.15,0.18);
+    let detail=1.-smoothstep(0.00042,0.0019,footprint);
+    let fine=grain(floor(p*3100.))*detail;
+    var sheen=1.;
+    if skin || lip {
+        let field=noise(p*121.);
+        let flush=noise(p*390. + field*0.55);
+        let pores=noise(p*1490.)*detail;
+        let melanin=smoothstep(0.23,0.46,pores+0.18*field);
+        color*=1.+vec3f(0.058,-0.165,-0.12)*(field+flush*0.98)
+                 +0.09*pores-vec3f(0.19,0.24,0.21)*melanin;
+        // A pore breaks up the specular reflection much more than it
+        // changes the base colour. Fade out subpixel roughness at distance.
+        sheen=clamp(0.90+0.65*pores+0.83*fine-0.48*melanin+0.38*field,0.1,2.);
+        n=normalize(n+vec3f(fine,pores,flush*0.35)*0.082);
     }
-    if studio.eye_light.w>1.5 {
-        key=normalize(vec3f(-0.25,0.45,1.));
-        ambient=vec3f(0.38,0.41,0.46);
-    }
-    let hemi=n.y*0.23+1.;
+    let side=studio.eye_light.w>0.5;
+    let soft=studio.eye_light.w>1.5;
+    let ambient=select(select(vec3f(0.159,0.162,0.192),vec3f(0.10,0.105,0.136),side),
+                        vec3f(0.345,0.36,0.394),soft);
     let ndl=dot(n,key);
-    let wrap=select(0.12,0.25,skin);
-    let lambert=max(0.,(ndl+wrap)/(1.+wrap));
-    let fill=max(0.,dot(n,normalize(vec3f(0.86,0.1,0.52))));
-    let rim=max(0.,dot(n,normalize(vec3f(0.7,0.52,-0.66))));
+    let wrap=select(vec3f(0.10),vec3f(0.41,0.24,0.18),skin || lip);
+    let direct=max(vec3f(0.),(ndl+wrap)/(1.+wrap));
+    let fill=max(0.,dot(n,normalize(vec3f(0.77,0.06,0.62))));
+    let rim=max(0.,dot(n,normalize(vec3f(0.85,0.44,-0.55))));
     let h=normalize(key+v);
-    let gloss=select(0.,studio.options.z,skin);
-    let power=select(66.-gloss*46.,380.,eye);
-    let shine=select(select(0.018,0.073-gloss*0.049,skin),0.75,eye);
-    let glint=pow(max(dot(n,h),0.),power)*shine;
+    let ndh=clamp(dot(n,h),0.,1.);
     let edge=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    let diffuse=ambient*hemi+vec3f(1.04,0.985,0.926)*lambert+vec3f(0.14,0.17,0.21)*fill;
-    var result=color*diffuse+glint+(color*0.70+vec3f(0.11,0.12,0.15)*edge)*rim*rim;
-    if skin {
-        // A broader warm diffuse component at the terminator and cool
-        // grazing highlights keep the cheeks rounded in sidelight.
-        let scatter=exp(-7.5*ndl*ndl);
-        result+=color*scatter*vec3f(0.095,0.028,0.01);
-        result+=vec3f(0.052,0.061,0.071)*edge*max(0.,ndl);
-        result+=glint*0.36*speckle;
+    let bounce=vec3f(0.087,0.05,0.028)*max(0.,-n.y);
+    let skylight=ambient*(1.+n.y*0.32)+vec3f(0.099,0.124,0.157)*fill+bounce;
+    let shadow=mix(select(vec3f(0.065),vec3f(0.21,0.125,0.084),skin),vec3f(1.),vis);
+    let diffuse=skylight+vec3f(1.22,1.165,1.116)*direct*shadow;
+    var result=color*diffuse+(color*0.81+vec3f(0.16,0.19,0.24)*edge)*rim*rim;
+    if skin || lip {
+        let rough=studio.options.z;
+        let coat=pow(ndh,select(144.-rough*102.,210.,lip))*(0.079-0.052*rough);
+        let broad=pow(ndh,25.-rough*13.)*0.042;
+        let fresnel=vec3f(0.11,0.125,0.157)*edge*max(0.,ndl);
+        result+=((coat+broad)*sheen+fresnel)*vis;
+        result+=color*vec3f(0.074,0.022,0.013)*exp(-6.*ndl*ndl);
+    } else if eye {
+        result+=vis*(pow(ndh,910.)*1.25+pow(ndh,72.)*0.068);
+        result+=vec3f(0.065,0.081,0.10)*edge;
+    } else if hair {
+        let band=pow(max(0.,1.-abs(dot(n,h)-0.87)),12.);
+        result+=(0.045*pow(ndh,21.)+0.009*band)*(0.6+fine*0.6)*vis;
+    } else {
+        result+=pow(ndh,54.)*0.014*vis;
     }
-    result*=1.+speckle*select(0.037,0.092,skin);
+    result*=1.+fine*select(0.084,0.,clay);
     return output_color(result);
 }

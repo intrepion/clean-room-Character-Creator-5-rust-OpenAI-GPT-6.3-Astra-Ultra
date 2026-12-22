@@ -43,70 +43,110 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
     let hips = value(c, "hips") * 23.;
     let chest = value(c, "chest") * 25.;
     let leg = value(c, "legs") * 58.;
-    let fabric = rgb(47., 53., 64.);
+
+    let neck = value(c, "neck") * 8.;
+    let band = 155. + hips * 0.68 + waist * 0.32;
     let torso = &[
+        [983. + leg, band, 113. + waist * 0.45, -121.],
+        [1009. + leg, band - 3., 110. + waist * 0.46, -115.],
+        [1023. + leg, band - 1., 113. + waist * 0.48, -114.],
         [
-            983. + leg,
-            151. + hips * 0.62 + waist * 0.38,
-            113. + waist * 0.48,
-            -121.,
+            1057. + leg,
+            144. + hips * 0.29 + waist * 0.52,
+            111. + waist * 0.73,
+            -100.,
         ],
+        [1108. + leg, 134. + waist * 0.82, 105. + waist * 0.85, -91.],
         [
-            1006. + leg,
-            149. + hips * 0.62 + waist * 0.38,
-            113. + waist * 0.48,
-            -117.,
+            1160. + leg * 0.65,
+            141. + waist * 0.54 + chest * 0.31,
+            107. + waist * 0.4 + chest * 0.34,
+            -98.,
         ],
-        [
-            1020. + leg,
-            151. + hips * 0.50 + waist * 0.50,
-            115. + waist * 0.55,
-            -114.,
-        ],
-        [1050. + leg, 129. + waist, 110. + waist, -87.],
-        [1130. + leg, 135. + waist, 106. + waist, -92.],
-        [1250., 152. + chest, 128. + chest, -108.],
-        [1310., 166. + chest, 132. + chest, -114.],
-        [1370., 195. + shoulders, 105., -102.],
-        [1410., 190. + shoulders, 77., -90.],
-        [1436., 127. + shoulders * 0.6, 54., -82.],
-        [1470., 61., 42., -75.],
-        [1482., 48., 32., -60.],
+        [1250., 153. + chest * 0.85, 118. + chest * 0.85, -108.],
+        [1300., 164. + chest * 0.78, 122. + chest * 0.86, -112.],
+        [1370., 177. + shoulders * 0.67 + 0.25 * chest, 105., -102.],
+        [1410., 163. + shoulders * 0.78, 88., -95.],
+        [1436., 127. + shoulders * 0.6, 73., -92.],
+        [1470., 84. + neck, 64. + neck * 0.5, -87. - neck * 0.4],
+        [1482., 72. + neck, 58. + neck * 0.6, -82. - neck * 0.6],
     ];
     let style = c.get("garment");
     let jacket = style == 2;
     let crew = style == 1;
     let hem = 983. + leg;
+    let (drop, scoop) = match style {
+        1 => (39., 28.),
+        2 => (12., 7.),
+        _ => (31., 25.),
+    };
     let shell = |y: f32, a: f32| {
         let [w, f, b] = section(torso, y);
         let (s, z) = a.sin_cos();
-        let fold = (-((y - hem - 92.) / 91.).powi(2)).exp();
-        let ripple = (y * 0.13 + 6. * s + 1.9 * (5. * a).sin()).sin();
-        let ease = fold * (ripple * 2.4 + 1.7) + if jacket { 8. } else { 0. };
-        vec3(s * (w + ease), y, 0.5 * (f + b + (f - b) * z) + z * ease)
+        // Cloth pulls diagonally between the underarm and waist,
+        // gathers above the ribbed hem, and follows the clavicles.
+        let x = (s * w).abs();
+        let belt = y - hem;
+        let fold = pulse((belt - 83.) / 66.);
+        let ripple = (belt * 0.106 + 2.7 * s - 4.6 * z + 1.3 * (5. * a).sin()).sin();
+        let pleat = pulse((y - 1235. - (x - 145.) * 0.76) / 49.) * s.powi(4);
+        let ease = fold * (ripple * 2.2 + 1.7)
+            + pleat * 2.4 * (0.133 * y - 0.11 * x).cos()
+            + if jacket { 8. } else { 0. };
+        let slope = ((y - 1322.) / 160.).max(0.).powi(2);
+        let height = y - (drop + scoop * z) * slope;
+        let chest_relief = pulse((x - 74.) / 56.) * pulse((height - 1291.) / 62.);
+        let clavicle = pulse((height - 1401. - 0.16 * x) / 14.) * pulse((x - 82.) / 58.);
+        let back_relief = pulse((x - 85.) / 51.) * pulse((height - 1330.) / 73.);
+        let tailoring = z.max(0.) * ((11. + chest * 0.23) * chest_relief + 3.4 * clavicle)
+            + z.min(0.) * 8. * back_relief;
+        vec3(
+            s * (w + ease),
+            height,
+            0.5 * (f + b + (f - b) * z) + z * ease + tailoring,
+        )
     };
-    mesh.patch(96, 96, true, FABRIC, |u, v| {
-        let a = u * TAU;
-        let p = shell(hem + (1482. - hem) * v, a);
-        let mut dye = shirt;
-        if crew && p.y > 1347. - 12. * a.cos() {
-            dye = shirt.lerp(rgb(212., 208., 195.), 0.67);
-        }
-        if jacket && a.cos() > 0. {
-            // Keep the zipper seam smooth as the width of the torso changes.
-            dye *= 1. - 0.39 * (-(p.x / 13.).powi(2)).exp();
-            let pocket = (p.y - 1145. - p.x.abs() * 0.17) / 4.5;
-            let end = ((p.x.abs() - 76.) / 29.).powi(8);
-            dye *= 1. - 0.51 * (-pocket * pocket - end).exp();
-        }
-        let edge = (p.y - hem).min(1482. - p.y);
-        let shade = 1. - 0.24 * (-edge / 25.).exp() - 0.10 * a.sin().powi(8);
-        (p, dye * shade)
-    });
+    // Open the side of each panel at the armhole. Angle and elevation
+    // are sampled in the same circular order as the sleeve boundary.
+    for panel in [0., TAU * 0.5] {
+        let below = SEAM_CENTER - SEAM_HEIGHT;
+        let above = SEAM_CENTER + SEAM_HEIGHT;
+        const ROWS: usize = 64;
+        let opening_rows = CIRCUMFERENCE / 2;
+        mesh.patch_indexed(52, ROWS + opening_rows + 12, false, FABRIC, |i, j| {
+            let t = j.saturating_sub(ROWS).min(opening_rows) as f32 / opening_rows as f32;
+            let (altitude, breadth) = ((t - 0.5) * TAU * 0.5).sin_cos();
+            let y = SEAM_CENTER + SEAM_HEIGHT * altitude
+                - (below - hem) * ROWS.saturating_sub(j) as f32 / ROWS as f32
+                + (1482. - above) * j.saturating_sub(ROWS + opening_rows) as f32 / 12.;
+            let a = panel + (i as f32 / 26. - 1.) * (OPENING * breadth).acos();
+            let p = shell(y, a);
+            let mut dye = shirt;
+            if crew && y > 1333. {
+                dye = shirt.lerp(rgb(212., 208., 195.), 0.67);
+            }
+            if jacket && a.cos() > 0. {
+                // Keep the zipper seam smooth as the width of the torso changes.
+                dye *= 1. - 0.39 * (-(p.x / 13.).powi(2)).exp();
+                let pocket = (p.y - 1145. - p.x.abs() * 0.17) / 4.5;
+                let end = ((p.x.abs() - 76.) / 29.).powi(8);
+                dye *= 1. - 0.51 * (-pocket * pocket - end).exp();
+            }
+            let edge = (p.y - hem).min(1482. - p.y);
+            let band = p.y - hem;
+            let ribbing = pulse(((band - 14.) / 14.).powi(4));
+            let shade = 1.
+                - 0.21 * (-edge / 25.).exp()
+                - 0.10 * a.sin().powi(8)
+                - 0.21 * pulse((band - 29.) / 3.)
+                - ribbing * (0.044 + 0.036 * (48. * a).cos());
+            (p, dye * shade)
+        });
+    }
     if jacket {
         // The pull tab follows the fabric profile above the zipper teeth.
         mesh.patch(20, 20, true, FABRIC, |u, v| {
-            let mut p = shell(1420. + 30. * v, 0.);
+            let mut p = shell(1432. + 31. * v, 0.);
             let (sin, cos) = (u * TAU).sin_cos();
             let bevel = (1. - (2. * v - 1.).powi(8)).max(0.).sqrt();
             p.x = sin * (6.4 - 2.2 * v) * bevel;
@@ -125,68 +165,17 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
             (p, rgb(168., 161., 149.) * teeth)
         });
     }
-    loft(
-        &mut mesh,
-        &[
-            [844. + leg, 108. + hips, 52., -86.],
-            [890. + leg, 155. + hips, 104., -124.],
-            [941. + leg, 160. + hips, 118., -133.],
-            [
-                970. + leg,
-                151. + hips * 0.78 + waist * 0.22,
-                112. + waist * 0.34,
-                -121.,
-            ],
-            [
-                1000. + leg,
-                142. + hips * 0.62 + waist * 0.38,
-                107. + waist * 0.45,
-                -114.,
-            ],
-        ],
-        |_| 0.,
-        FABRIC,
-        fabric,
-    );
     mesh.legs.start = mesh.vertices.len();
     for side in [-1., 1.] {
-        let offset = |y: f32| side * (88. + (y / 860.).min(1.) * (hips * 0.5 - 12.));
-        loft(
-            &mut mesh,
-            &[
-                [64., 35., 28., -44.],
-                [120., 42., 29., -54.],
-                [304., 54., 38., -82.],
-                [490., 55., 73., -45.],
-                [600., 62., 76., -62.],
-                [770. + leg, 76. + hips * 0.4, 98., -94.],
-                [890. + leg, 82. + hips * 0.5, 106., -132.],
-                [955. + leg, 63. + hips * 0.5, 76., -93.],
-            ],
-            offset,
-            FABRIC,
-            fabric,
-        );
-        loft(
-            &mut mesh,
-            &[
-                [0., 45., 181., -62.],
-                [12., 48., 185., -66.],
-                [41., 48., 166., -66.],
-                [64., 43., 95., -63.],
-                [97., 38., 37., -50.],
-            ],
-            offset,
-            FABRIC,
-            rgb(36., 34., 34.),
-        );
+        trousers(&mut mesh, side, hips, waist, leg);
+        shoe(&mut mesh, side);
     }
     mesh.legs.end = mesh.vertices.len();
     mesh.arms.start = mesh.vertices.len();
-    arms(&mut mesh, c, shirt, 1.);
-    arms(&mut mesh, c, shirt, -1.);
+    arms(&mut mesh, c, shirt, 1., &shell);
+    arms(&mut mesh, c, shirt, -1., &shell);
     mesh.arms.end = mesh.vertices.len();
-    collar(&mut mesh, c, shirt);
+    collar(&mut mesh, c, shirt, &shell);
     mesh.head = mesh.vertices.len();
     head::build(&mut mesh, c, preview);
     mesh.finish(value(c, "height"));
@@ -197,35 +186,100 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
     mesh
 }
 
-fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32) {
+// The sleeve starts at the cuff and follows a ring of cubic arcs up to
+// the exact armhole samples of the front and back panels.
+const CIRCUMFERENCE: usize = 48;
+const UNDERARM_ROWS: usize = 56;
+const CAP_ROWS: usize = 24;
+const SEAM_CENTER: f32 = 1356.;
+const SEAM_HEIGHT: f32 = 77.;
+const OPENING: f32 = 0.686;
+
+pub(super) fn sleeve_influence(mesh: &Mesh, index: usize) -> f32 {
+    // Each arm begins with the sleeve. Attach the cap edge entirely to
+    // the chest, ramping up arm motion toward the biceps.
+    let local = (index - mesh.arms.start) % (mesh.arms.len() / 2);
+    let row = local / CIRCUMFERENCE;
+    ((UNDERARM_ROWS + CAP_ROWS) as f32 - row as f32) / CAP_ROWS as f32
+}
+
+fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(f32, f32) -> Vec3) {
     let shirt = if c.get("garment") == 1 {
         shirt.lerp(rgb(212., 208., 195.), 0.67)
     } else {
         shirt
     };
     let tone = head::skin_tone(c);
-    let muscle = value(c, "muscle") * 12.;
+    let muscle = value(c, "muscle") * 11.;
     let shoulder = value(c, "shoulders") * 30.;
-    let axis = |y: f32| side * (186. + shoulder + 0.22 * (1350. - y) - 0.22 * (y - 1380.).max(0.));
-    loft(
-        mesh,
-        &[
-            [810., 30., 84., 21.],
-            [823., 31., 84., 19.],
-            [870., 34., 75., 1.],
-            [975., 44. + muscle * 0.4, 56., -39.],
-            [1025., 42., 42., -51.],
-            [1080., 40., 29., -67.],
-            [1190., 52. + muscle, 51. + muscle, -77. - muscle],
-            [1280., 53. + muscle, 52., -76.],
-            [1350., 59. + muscle, 62., -74.],
-            [1390., 52. + muscle * 0.6, 55., -63.],
-            [1413., 32., 33., -53.],
-            [1421., 5., -8., -18.],
-        ],
-        axis,
+    let axis =
+        |y: f32| side * (186. + shoulder + 0.22 * (1350. - y) - 9. * pulse((y - 1180.) / 158.));
+    let profile = [
+        [810., 30., 84., 21.],
+        [840., 31., 85., 12.],
+        [862., 37., 84., 2.],
+        [975., 45. + muscle * 0.4, 56., -39.],
+        [1025., 44., 42., -55.],
+        [1080., 42., 32., -69.],
+        [1180., 50. + muscle, 51. + muscle, -74. - muscle],
+    ];
+    let lower = |y: f32, s: f32, z: f32| {
+        let [width, front, back] = section(&profile, y);
+        let center_x = axis(y);
+        let elbow = pulse((y - 1078.) / 56.);
+        let cuff = pulse((y - 868.) / 37.);
+        let fold = elbow * (2.9 + 2.4 * z) * (0.15 * y + 4. * s).sin()
+            + cuff * 3.2 * (0.20 * y + 3.8 * z).cos();
+        let p = vec3(
+            center_x + s * (width + fold),
+            y,
+            0.5 * (front + back + (front - back) * z) + fold * z,
+        );
+        (p, 0.97 + fold * 0.023 - 0.21 * pulse((y - 844.) / 10.))
+    };
+    mesh.patch_indexed(
+        CIRCUMFERENCE,
+        UNDERARM_ROWS + CAP_ROWS,
+        true,
         FABRIC,
-        shirt * 0.95,
+        |i, j| {
+            let (s, z) = (i as f32 / CIRCUMFERENCE as f32 * TAU).sin_cos();
+            if j <= UNDERARM_ROWS {
+                let (p, dye) = lower(810. + 370. * j as f32 / UNDERARM_ROWS as f32, s, z);
+                return (p, shirt * dye);
+            }
+            let outward = s * side;
+            let cap = (j - UNDERARM_ROWS) as f32 / CAP_ROWS as f32;
+            let (elbow, _) = lower(1180., s, z);
+            let attach = shell(
+                SEAM_CENTER + outward * SEAM_HEIGHT,
+                side * (OPENING * z).acos(),
+            );
+            let length = attach.y - elbow.y;
+            let upper = elbow + vec3(-side * 0.10 * length, 0.55 * length, 3. * z);
+            let slope = 0.5 + 0.5 * outward;
+            let crown = attach
+                + vec3(
+                    side * (14. + (91. + shoulder * 1.15) * slope + muscle),
+                    -13. + 24. * slope,
+                    -12. * z,
+                );
+            let t = 1. - cap;
+            let mut p = elbow * t.powi(3)
+                + 3. * t * t * cap * upper
+                + 3. * t * cap * cap * crown
+                + attach * cap.powi(3);
+            let ripple = 11.6
+                * t
+                * cap
+                * pulse((cap - 0.56) / 0.22)
+                * (18. * cap + 3. * z).sin()
+                * (1. - slope);
+            p += vec3(s, 0., z) * ripple;
+            let dye = 0.97 - 0.135 * pulse((cap - 1.) / 0.038) - 0.25 * (1. - slope).powi(5) * cap
+                + 0.027 * ripple;
+            (p, shirt * dye)
+        },
     );
     loft(
         mesh,
@@ -240,105 +294,242 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32) {
         shirt * 0.79,
     );
     let palm = axis(811.);
-    loft(
-        mesh,
-        &[
-            [714., 9., 84., 44.],
-            [724., 18., 100., 26.],
-            [747., 23., 105., 23.],
-            [779., 25., 101., 22.],
-            [805., 21., 86., 27.],
-            [834., 21., 79., 20.],
-        ],
-        |y| palm + side * (800. - y) * 0.055,
-        SKIN,
-        tone,
-    );
-    // Separate, relaxed fingers curl toward the thigh.
-    for (i, length) in [57., 74., 82., 74.].into_iter().enumerate() {
-        let l = 731. - length;
-        let z = 33. + i as f32 * 19.;
-        let r = if i == 0 { 7.9 } else { 9.1 };
-        loft(
-            mesh,
-            &[
-                [l, 1., z + 1., z - 1.],
-                [l + 6., r * 0.83, z + r, z - r],
-                [l + 19., r * 0.91, z + r, z - r],
-                [l + 30., r, z + r, z - r],
-                [723., r, z + r, z - r],
-                [742., r * 0.8, z + r, z - r],
-            ],
-            |y| palm + side * (6. - (1. - (y - l) / length).powi(2) * 16.),
-            SKIN,
-            tone * 0.96,
-        );
+    let palm_profile = [
+        [713., 7., 84., 39.],
+        [722., 14., 96., 28.],
+        [735., 18., 102., 21.],
+        [757., 20., 104., 21.],
+        [784., 21., 97., 23.],
+        [805., 20., 86., 26.],
+        [825., 20., 81., 20.],
+    ];
+    mesh.patch(40, 30, true, SKIN, |u, v| {
+        let (s, z) = (TAU * u).sin_cos();
+        let y = 713. + 112. * v;
+        let [w, front, back] = section(&palm_profile, y);
+        let depth = 0.5 * (front + back + (front - back) * z);
+        let tendons = (0.335 * depth + (y - 729.) * z * 0.045 + 2.).cos() * pulse((y - 749.) / 38.);
+        let knuckles = pulse((y - 731.) / 10.) * s.powi(2);
+        let bulge = (side * s).max(0.) * (tendons + 1.5 * knuckles);
+        let breadth = w * (1. + 0.28 * z * z) + bulge;
+        let shade = 0.97 - 0.21 * pulse((y - 803.) / 11.) - 0.14 * pulse((y - 715.) / 9.);
+        let tint = vec3(1., 1. - 0.09 * knuckles, 1. - 0.05 * knuckles);
+        (
+            vec3(palm + side * (800. - y) * 0.04 + s * breadth, y, depth),
+            tone * tint * shade,
+        )
+    });
+
+    // The outer fingers curl progressively into the palm. Broader proximal
+    // joints and smaller nail beds follow each individual arc.
+    for (i, (length, curl, radius)) in [
+        (52., 34., 7.9),
+        (70., 32., 8.7),
+        (79., 26., 9.4),
+        (73., 17., 9.2),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let end = 728. - length;
+        let z = 33. + 19. * i as f32;
+        mesh.patch(24, 32, true, SKIN, |u, v| {
+            let (s, c) = (TAU * u).sin_cos();
+            let y = end + v * (750. - end);
+            let t = ((728. - y) / length).clamp(0., 1.);
+            let joint = pulse((t - 0.41) / 0.09) + 0.75 * pulse((t - 0.75) / 0.07);
+            let shaft = radius * (1.02 - 0.16 * t + 0.084 * joint);
+            let tip = ((y - end) / 7.).min(1.);
+            let rounding = (tip * (2. - tip)).sqrt();
+            let nail = pulse(((y - end - 8.8) / 6.2).powi(4)) * (s * side).max(0.).powi(4);
+            let r = shaft * rounding - 0.65 * nail;
+            let x = palm + side * (6. - curl * t * t - 0.04 * (y - 729.).max(0.));
+            let p = vec3(x + s * r, y, z + c * r + (1.5 - i as f32) * t * 2.);
+            let warm = vec3(1., 0.93, 0.92);
+            let shade = 0.98 - 0.08 * joint - 0.15 * c * c - 0.14 * pulse((y - 725.) / 10.);
+            let color = tone * warm * shade;
+            (p, color.lerp(color + rgb(32., 29., 26.), nail))
+        });
     }
     loft(
         mesh,
         &[
-            [715., 2., 122., 115.],
-            [724., 9., 126., 106.],
-            [749., 11., 121., 96.],
-            [767., 14., 113., 83.],
-            [790., 5., 94., 81.],
+            [710., 1., 118., 116.],
+            [716., 8., 125., 108.],
+            [728., 9., 126., 106.],
+            [741., 10., 124., 101.],
+            [752., 11., 117., 95.],
+            [771., 14., 109., 79.],
+            [790., 7., 89., 69.],
         ],
-        |y| palm + side * (y - 797.) * 0.23,
+        |y| palm + side * ((y - 797.) * 0.23 - 6. * pulse((y - 704.) / 20.)),
         SKIN,
-        tone,
+        tone * vec3(0.98, 0.93, 0.91),
     );
 }
 
-fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3) {
-    let neck = value(c, "neck") * 9.;
+fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32) -> Vec3) {
+    let neck = value(c, "neck") * 8.;
     let tone = head::skin_tone(c);
     let (rise, shirt) = match c.get("garment") {
-        1 => (-10., shirt.lerp(rgb(212., 208., 195.), 0.57)),
-        2 => (17., shirt * 0.76),
-        _ => (0., shirt),
+        1 => (10., shirt.lerp(rgb(212., 208., 195.), 0.6)),
+        2 => (26., shirt * 0.76),
+        _ => (14., shirt),
     };
-    // Turn the ribbed edge inwards to cover the space around the nape.
-    mesh.patch(144, 8, true, FABRIC, |u, v| {
-        let (s, z) = (TAU * u).sin_cos();
-        let r = 61. + neck - v * 19.;
+    // Knit binding bridges the last row of the panels to the neck. Its
+    // curved inner lip sits just inside the skin at every neck width.
+    let rim: [Vec3; 104] = std::array::from_fn(|i| shell(1482., TAU * i as f32 / 104.));
+    mesh.patch_indexed(208, 22, true, FABRIC, |i, j| {
+        let a = TAU * i as f32 / 208.;
+        let v = j as f32 / 22.;
+        let start = rim[i / 2].lerp(rim[((i / 2) + 1) % 104], (i % 2) as f32 * 0.5);
+        let (s, z) = a.sin_cos();
+        let (rib, fold) = (a * 52.).sin_cos();
+        let inset = 6. * v + 27. * v.powi(5) - 0.33 * fold * v;
+        let y = start.y + rise * (v * 1.08 + 0.3 * (v * TAU * 0.5).sin() - 0.56 * v.powi(6));
+        let dye = 0.89 + 0.068 * rib - 0.23 * pulse((v - 0.09) / 0.06) - 0.53 * v.powi(3);
         (
-            vec3(
-                r * s,
-                1489.1 + rise - 9. * z + 1.6 * (v * std::f32::consts::PI).sin() - 3. * v,
-                -13. + r * z * 0.95,
-            ),
-            shirt * (0.87 - 0.64 * v),
+            vec3(start.x - inset * s, y, start.z - inset * z),
+            shirt * dye,
         )
     });
-    mesh.patch(72, 48, true, SKIN, |u, v| {
-        let y = 1450. + v * 132.;
-        let [w, f, b] = section(
-            &[
-                [1450., 60. + neck, 43., -67.],
-                [1482., 53. + neck, 37., -62.],
-                [1515., 47. + neck, 34., -58.],
-                [1540., 47. + neck, 40., -56.],
-                [1582., 51., 50., -49.],
-            ],
-            y,
-        );
+    let shape = [
+        [1400., 77. + neck, 62. + neck * 0.6, -85.],
+        [1435., 66. + neck, 51. + neck * 0.5, -79.],
+        [1475., 53. + neck, 38. + neck * 0.5, -69.],
+        [1510., 46. + neck, 32. + neck * 0.5, -62.],
+        [1535., 47. + neck, 40. + neck * 0.6, -60.],
+        [1582., 51., 50., -49.],
+    ];
+    let opening: [f32; 96] = std::array::from_fn(|i| shell(1482., TAU * i as f32 / 96.).y);
+    mesh.patch_indexed(96, 54, true, SKIN, |i, j| {
+        let y = 1400. + j as f32 * (182. / 54.);
+        let u = i as f32 / 96.;
+        let [w, f, b] = section(&shape, y);
         let (s, z) = (TAU * u).sin_cos();
-        let ridge = (-((s.abs() - 0.27 - 0.66 * v) * 7.).powi(2)).exp() * 4.;
-        let shade = 0.91
-            - 0.32 * (-((v - 0.55) * 4.).powi(2)).exp() * z.max(0.)
-            - 0.16 * (-((v - 0.22) * 13.).powi(2)).exp();
+        let front = z.max(0.);
+        let base = opening[i];
+        let hollow = pulse((y - 1446.) / 18.) * pulse(s / 0.26) * front;
+        let ridge = pulse((s.abs() - 0.20 - 0.0069 * (y - 1435.)) / 0.165)
+            * pulse((y - 1490.) / 56.)
+            * front.sqrt();
+        let throat = pulse((y - 1489.) / 15.) * pulse(s / 0.23) * front;
+        let roll = pulse((y - 1517.) / 22.) * front;
+        let extension = 3.5 * ridge + 2.9 * throat - 4.7 * hollow;
+        let shade = 0.94 - 0.33 * roll - 0.23 * pulse((y - base - 0.7 * rise) / 9.) - 0.12 * hollow
+            + 0.05 * ridge;
         (
-            vec3((w + ridge) * s, y, 0.5 * (f + b + (f - b) * z) + ridge),
+            vec3(
+                (w + extension) * s,
+                y,
+                0.5 * (f + b + (f - b) * z) + extension * z,
+            ),
             tone * shade,
         )
     });
-    mesh.patch(192, 16, true, FABRIC, |u, v| {
-        let (s, z) = (TAU * u).sin_cos();
-        let radius = 61. + neck + 6. * (1. - v).powi(2) + 0.15 * (u * TAU * 32.).cos();
-        let y = 1432. + (57. + rise) * v - 9. * z;
-        (
-            vec3(radius * s, y, -13. + radius * z * 0.95),
-            shirt * (0.83 + 0.06 * (u * TAU * 32.).sin()),
-        )
+}
+fn pulse(x: f32) -> f32 {
+    (-x * x).exp()
+}
+
+// A continuous panel per side. The circular knee section opens at the
+// inseam, turning into half the waistband without a second pelvic shell.
+fn trousers(mesh: &mut Mesh, side: f32, hips: f32, waist: f32, leg: f32) {
+    let fabric = rgb(55., 61., 73.);
+    let knee = 493. + 0.46 * leg;
+    let rise = 796. + leg;
+    let rows = [
+        [78., 47., 45., -62.],
+        [83., 48., 47., -61.],
+        [108., 45., 40., -59.],
+        [155., 44., 37., -60.],
+        [knee * 0.62, 55., 49., -80.],
+        [knee - 93., 54., 58., -68.],
+        [knee - 23., 52., 71., -52.],
+        [knee + 21., 55., 76., -51.],
+        [knee + 93., 60., 76., -60.],
+        [rise - 67., 76. + hips * 0.34, 97., -83.],
+        [rise, 81. + hips * 0.44, 104., -100.],
+        [rise + 75., 86. + hips * 0.5, 111., -137.],
+        [rise + 126., 84. + hips * 0.5, 114., -138.],
+        [
+            rise + 166.,
+            78. + hips * 0.40 + waist * 0.1,
+            106. + waist * 0.23,
+            -116.,
+        ],
+        [
+            rise + 221.,
+            69. + hips * 0.27 + waist * 0.22,
+            94. + waist * 0.52,
+            -106.,
+        ],
+    ];
+    mesh.patch(44, 104, false, FABRIC, |u, v| {
+        let y = 78. + v * (rise + 143.);
+        let [width, front, back] = section(&rows, y);
+        let a = 0.5 + side * (u - 0.5);
+        let (s, c) = (a * TAU).sin_cos();
+        let (outer, bridge) = (a * std::f32::consts::PI).sin_cos();
+        let fold = 3.9 * pulse((y - 121.) / 42.) * (0.157 * y + 2.8 * c).sin()
+            + (4.0 - 2.5 * s) * pulse((y - knee + 7.) / 55.) * (0.129 * y + c * 2.8 + s).cos()
+            + 1.7 * pulse((y - rise - 32.) / 57.) * (0.091 * y + c * 3.2).cos();
+        let radius = width + fold;
+        let ankle = (1. - y / knee).max(0.);
+        let thigh = ((y - knee) / (rise - knee)).clamp(0., 1.);
+        let gap =
+            ((82. + 12. * ankle + hips * 0.35 * thigh - radius).max(0.)) * (1. - thigh.powi(5));
+        let split = ((y - rise) / 122.).clamp(0., 1.);
+        let join = (split * (2. - split)).sqrt();
+        let lateral = (1. - c) * (1. - join) + 2. * outer.max(0.) * join;
+        let depth = s * (1. - join) + bridge * join;
+        let pocket = pulse((a - 0.305 + (y - rise - 120.) * 0.00115) / 0.018)
+            * pulse(((y - rise - 132.) / 45.).powi(4));
+        let dye = 1.
+            - 0.30 * pocket
+            - 0.21 * pulse((y - 85.) / 3.)
+            - 0.11 * pulse((a - 0.5) / 0.025)
+            - 0.18 * pulse(lateral * 9.)
+            - 0.12 * pulse((y - rise - 183.) / 26.)
+            + 0.021 * fold;
+        let p = vec3(
+            side * (gap + radius * lateral),
+            y,
+            0.5 * (front + back) + depth * (0.5 * (front - back) + fold),
+        );
+        (p, fabric * dye)
+    });
+}
+
+fn shoe(mesh: &mut Mesh, side: f32) {
+    // A raised welt and round forefoot on a flatter, narrower heel.
+    let rows = [
+        [0., 46., 178., -73.],
+        [4., 49., 184., -76.],
+        [16., 49., 185., -76.],
+        [19., 47., 183., -74.],
+        [24., 46., 180., -73.],
+        [42., 46., 174., -71.],
+        [53., 44., 153., -69.],
+        [72., 42., 78., -65.],
+        [99., 38., 33., -57.],
+        [111., 31., 25., -48.],
+    ];
+    mesh.patch(48, 42, true, FABRIC, |u, v| {
+        let y = 111. * v;
+        let [w, f, b] = section(&rows, y);
+        let (s, c) = (u * TAU).sin_cos();
+        let z = 0.5 * (f + b + (f - b) * c);
+        let x = s * w * (1. + 0.19 * c + 0.40 * c * c - 0.19 * pulse((z - 32.) / 43.));
+        let toe = (z.max(0.) / 185.).powi(6);
+        let p = vec3(
+            x + side * (94. + 0.132 * z),
+            y + 8. * toe,
+            z - 0.132 * side * x,
+        );
+        let upper = rgb(66., 56., 50.)
+            * (1. - 0.31 * pulse((z - 133.) / 5.) - 0.38 * pulse((y - 88.) / 16.));
+        let sole = rgb(36., 33., 34.) + rgb(73., 61., 45.) * pulse((y - 16.) / 1.8);
+        (p, sole.lerp(upper, ((y - 18.) * 0.32).clamp(0., 1.)))
     });
 }
