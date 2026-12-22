@@ -559,3 +559,15 @@ fn bob_has_more_root_volume_on_the_heavier_side_of_the_part() {
     let lift = crest(-1.) - crest(1.);
     assert!(lift > 0.004 && lift < 0.017, "crest difference is {lift} m");
 }
+
+#[test]
+fn coils_separate_into_fine_wisps_around_the_locks() {
+    let mut c = Character::default();
+    c.set("hair", 4).unwrap();
+    let underside = 1.735;
+    let fine = fine_segments(&model(&c), 0.00010, |p| p.y > underside);
+    assert!(
+        fine.iter().all(|n| *n > 250),
+        "only {fine:?} fine curl segments above the temples"
+    );
+}

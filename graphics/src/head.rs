@@ -1616,7 +1616,7 @@ fn crop(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) {
 fn curls(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) {
     // Phase and tilt vary per curl. The helical path lifts clear of
     // the shell and then sinks back into neighbouring coils.
-    const COUNT: u32 = 1365;
+    const COUNT: u32 = 1040;
     for i in 0..COUNT {
         let r = |k| variation(i, k);
         let (t, v) = hair_root(i, COUNT);
@@ -1628,28 +1628,42 @@ fn curls(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) 
         let size = 4.7 + 1.56 * r(1);
         let layer = 2.9 + 3.0 * r(2);
         let tint = hair * (0.905 + 0.19 * r(3));
-        // The core carries volume. A much thinner fibre winds more
-        // tightly, separating from its lock as the arc leaves the scalp.
-        let coil = |u: f32, h: f32, fine: f32| {
-            let phi = TAU * (r(4) + h * (1.07 + 0.30 * r(5) + fine * 0.17));
-            let (s, c) = phi.sin_cos();
-            let edge = 2. * u - 1.;
-            let radial = across * c + up * (s * (0.79 + 0.2 * r(6)));
-            let arch = (h * TAU * 0.5).sin();
-            let radius = 1.82 + 0.74 * r(7);
-            let width = (1.043 - h.powi(3)) * (radius + (0.154 - radius) * fine);
-            let lift = arch * fine;
-            let p = origin
-                + up * (h * 4. - 2.)
-                + radial * (size + edge * width + lift * (1.3 + 0.9 * r(9)))
-                + n * ((layer + 4.1) * arch + 2.5 * c + width * (1. - edge * edge) * 0.46 - 1.7
-                    + lift * (1.65 + 1.7 * r(10)));
-            (
-                p,
-                tint * (0.54 + arch * 0.42 - edge * edge * 0.18 + 0.13 * c + 0.23 * fine),
-            )
-        };
-        mesh.strand(2, 11, |u, h| coil(u, h, 0.));
-        mesh.strand(1, 11, |u, h| coil(u, h, 1.));
+        // A dense core and two thinner fibres share their initial
+        // curve. Each follows a different radius and phase as it lifts
+        // above the bulk of the coil. Sample one frame per row.
+        let count = 11;
+        for (columns, width, spread) in [
+            (2, 1.56 + 0.64 * r(7), 0.),
+            (1, 0.144 + 0.042 * r(14), 0.93),
+            (1, 0.047 + 0.018 * r(15), -1.21),
+        ] {
+            let mut center = Vec3::ZERO;
+            let mut transverse = Vec3::ZERO;
+            let mut shade = 0.;
+            let mut breadth = 0.;
+            mesh.patch_indexed(columns, count, false, HAIR, |i, j| {
+                let edge = 2. * i as f32 / columns as f32 - 1.;
+                if i == 0 {
+                    let h = j as f32 / count as f32;
+                    let arch = (h * TAU * 0.5).sin();
+                    let phi = TAU * (r(4) + h * (1.07 + 0.30 * r(5) + spread * 0.162));
+                    let (s, c) = phi.sin_cos();
+                    let radial = across * c + up * (s * (0.79 + 0.2 * r(6)));
+                    breadth = (1.031 - h.powi(3)) * width;
+                    let lift = arch * spread;
+                    transverse = radial * breadth;
+                    center = origin
+                        + up * (h * 4. - 2.)
+                        + radial * (size + lift * (1.1 + 0.7 * r(9)))
+                        + n * ((layer + 4.1) * arch + 2.5 * c - 1.7
+                            + lift.abs() * (2.45 + 1.7 * r(10) + 0.97 * r(11) * spread));
+                    shade = 0.54 + arch * 0.42 + 0.13 * c + 0.245 * spread.abs();
+                }
+                (
+                    center + transverse * edge + n * (breadth * (1. - edge * edge) * 0.52),
+                    tint * (shade - edge * edge * 0.18),
+                )
+            });
+        }
     }
 }
