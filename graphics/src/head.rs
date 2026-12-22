@@ -1204,7 +1204,7 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
         let tone = hair * (0.97 + 0.21 * r(3));
         let reach = 11.9 + 6.5 * r(4);
         let bend = (2.9 + 1.8 * r(5)) * (0.28 + 0.72 * (s * 0.34).clamp(0., 1.));
-        mesh.patch(1, 6, false, HAIR, |u, t| {
+        mesh.strand(1, 6, |u, t| {
             let v = (2. * u - 1.) * 0.079 * (1.04 - t * t);
             let arc = t * (1. - t);
             let p = origin
@@ -1260,7 +1260,7 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
             let reach = 0.998 + 0.019 * r(1) + 0.014 * (s * 7. + side).cos();
             let mut center = Vec3::ZERO;
             let mut across = Vec3::ZERO;
-            mesh.patch_indexed(2, 7, false, HAIR, |i, j| {
+            mesh.strand_indexed(2, 7, |i, j| {
                 let t = j as f32 / 7.;
                 if i == 0 {
                     let u = s + t * (0.007 * r(3) + 0.032 * (t * 8. + s * 2.).cos());
@@ -1649,7 +1649,7 @@ fn curls(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) 
             let mut transverse = Vec3::ZERO;
             let mut shade = 0.;
             let mut breadth = 0.;
-            mesh.patch_indexed(columns, count, false, HAIR, |i, j| {
+            mesh.strand_indexed(columns, count, |i, j| {
                 let edge = 2. * i as f32 / columns as f32 - 1.;
                 if i == 0 {
                     let h = j as f32 / count as f32;
