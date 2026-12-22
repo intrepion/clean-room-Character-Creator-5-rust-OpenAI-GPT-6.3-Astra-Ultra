@@ -196,15 +196,27 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
     }
     mesh.legs.end = mesh.vertices.len();
     mesh.arms.start = mesh.vertices.len();
-    arms(&mut mesh, c, shirt, 1., &shell);
-    arms(&mut mesh, c, shirt, -1., &shell);
+    let motion = matches!(preview, Preview::OpenArms | Preview::Greeting).then(|| {
+        let rig = rig::Armature::new(c);
+        let transforms = rig.transforms(preview);
+        (rig, transforms)
+    });
+    for (side, joint) in [(1., 5), (-1., 11)] {
+        // Sleeve curves use anatomical millimetres. The joint transforms
+        // use the character's scaled world coordinates.
+        let mut rotation = motion
+            .as_ref()
+            .map_or(glam::Mat4::IDENTITY, |(_, transforms)| transforms[joint]);
+        rotation.w_axis = (rotation.w_axis.truncate() * (1740. / value(c, "height"))).extend(1.);
+        arms(&mut mesh, c, shirt, side, &shell, rotation);
+    }
     mesh.arms.end = mesh.vertices.len();
     collar(&mut mesh, c, shirt, &shell);
     mesh.head = mesh.vertices.len();
     head::build(&mut mesh, c, preview);
     mesh.finish(value(c, "height"));
-    if matches!(preview, Preview::OpenArms | Preview::Greeting) {
-        rig::Armature::new(c).deform(&mut mesh, preview);
+    if let Some((rig, transforms)) = motion {
+        rig.deform(&mut mesh, &transforms);
         mesh.recalculate_normals();
     }
     mesh
@@ -352,6 +364,11 @@ const SEAM_CENTER: f32 = 1356.;
 const SEAM_HEIGHT: f32 = 77.;
 const OPENING: f32 = 0.686;
 
+pub(super) fn on_cap(mesh: &Mesh, index: usize) -> bool {
+    let row = ((index - mesh.arms.start) % (mesh.arms.len() / 2)) / CIRCUMFERENCE;
+    (UNDERARM_ROWS + 1..=UNDERARM_ROWS + CAP_ROWS).contains(&row)
+}
+
 pub(super) fn sleeve_influence(mesh: &Mesh, index: usize) -> f32 {
     // Each arm begins with the sleeve. Attach the cap edge entirely to
     // the chest, ramping up arm motion toward the biceps.
@@ -360,7 +377,14 @@ pub(super) fn sleeve_influence(mesh: &Mesh, index: usize) -> f32 {
     ((UNDERARM_ROWS + CAP_ROWS) as f32 - row as f32) / CAP_ROWS as f32
 }
 
-fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(f32, f32) -> Vec3) {
+fn arms(
+    mesh: &mut Mesh,
+    c: &Character,
+    shirt: Vec3,
+    side: f32,
+    shell: &impl Fn(f32, f32) -> Vec3,
+    rotation: glam::Mat4,
+) {
     let shirt = if c.get("garment") == 1 {
         shirt.lerp(rgb(212., 208., 195.), 0.67)
     } else {
@@ -433,6 +457,11 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
                 -13. + 7. * slope,
                 -12. * z,
             );
+        // Transport the lower two Bézier handles with the upper arm.
+        // The top two belong to the moving armhole. Blending completed
+        // curves with skin weights alone pinches the outer deltoid.
+        let elbow = rotation.transform_point3(elbow);
+        let upper = rotation.transform_point3(upper);
         (s, z, slope, elbow, upper, crown, attach)
     });
     mesh.patch_indexed(

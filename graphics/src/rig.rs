@@ -172,9 +172,12 @@ impl Armature {
         matrices
     }
 
-    pub fn deform(&self, mesh: &mut Mesh, pose: Preview) {
-        let matrices = self.transforms(pose);
+    pub fn deform(&self, mesh: &mut Mesh, matrices: &[Mat4]) {
         for i in mesh.arms.clone() {
+            // The cap was lofted directly between its posed attachments.
+            if body::on_cap(mesh, i) {
+                continue;
+            }
             let Weight {
                 bones: [a, b],
                 second,

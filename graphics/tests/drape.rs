@@ -68,3 +68,32 @@ fn both_sides_of_each_armhole_lift_together_without_gaps() {
         }
     }
 }
+
+#[test]
+fn the_deltoid_keeps_its_volume_as_the_sleeve_rotates_outwards() {
+    let c = Character::default();
+    let mesh = posed(&c, Preview::OpenArms);
+    for side in [-1., 1.] {
+        let samples = [
+            0.151, 0.170, 0.19, 0.21, 0.23, 0.25, 0.27, 0.29, 0.31, 0.33, 0.35,
+        ]
+        .map(|at| {
+            let mut low = f32::MAX;
+            let mut high = f32::MIN;
+            for v in &mesh.vertices {
+                let [x, y, _] = v.position;
+                if v.material == 1. && (x * side - at).abs() < 0.008 && y > 1.255 {
+                    low = low.min(y);
+                    high = high.max(y);
+                }
+            }
+            (low, high)
+        });
+        for (low, high) in &samples[3..8] {
+            assert!(high - low > 0.087, "pinched sleeve {samples:?}");
+        }
+        for span in samples.windows(2) {
+            assert!(span[0].1 - span[1].1 < 0.014, "steep shoulder {samples:?}");
+        }
+    }
+}
