@@ -5,6 +5,7 @@ struct Studio {
     frame: vec4f,
     sun: mat4x4f,
     key: vec4f,
+    anatomy: vec4f,
 }
 @group(0) @binding(0) var<uniform> studio: Studio;
 @group(1) @binding(0) var light_depth: texture_depth_2d;
@@ -72,6 +73,22 @@ fn noise(p: vec3f) -> f32 {
     let yz = mix(lo.xz,lo.yw,u.y);
     return mix(yz.x,yz.y,u.z);
 }
+// One irregular pigment focus per occupied cell. The rim of a
+// spot never reaches its cell boundary. Two rotated grids and a
+// slowly varying field break up otherwise regular distributions.
+fn speck(coordinates: vec2f, radius: f32, coverage: f32) -> f32 {
+    let id = floor(coordinates);
+    let seeds = vec3f(grain(vec3f(id,1.)), grain(vec3f(id,3.)), grain(vec3f(id,9.)));
+    let delta = (fract(coordinates)-0.5-seeds.xy*0.53) * vec2f(0.89+0.39*seeds.x,1.08);
+    let lim = radius*(0.72 + seeds.z*0.56);
+    let opacity = smoothstep(0.39-coverage,0.55-coverage,seeds.z);
+    return opacity * (1.-smoothstep(0.003,lim*lim,dot(delta,delta)));
+}
+fn region(delta: vec2f, extent: vec2f) -> f32 {
+    let r=delta/extent;
+    return exp(-dot(r,r));
+}
+
 @fragment fn fragment(input: Fragment) -> @location(0) vec4f {
     let p = input.position;
     let footprint = length(fwidth(p));
@@ -96,18 +113,31 @@ fn noise(p: vec3f) -> f32 {
     var color=pow(select(input.color,vec3f(0.77,0.73,0.68),clay),vec3f(2.2));
     let detail=1.-smoothstep(0.00042,0.0019,footprint);
     let fine=grain(floor(p*3100.))*detail;
+    let mm=p*studio.anatomy.x;
+    let face=vec2f(abs(mm.x)*studio.anatomy.y,mm.y-1510.);
+    let front=smoothstep(22.,59.,mm.z);
     var sheen=1.;
+    var oil=0.;
     if skin || lip {
-        let field=noise(p*121.);
-        let flush=noise(p*390. + field*0.55);
-        let pores=noise(p*1490.)*detail;
-        let melanin=smoothstep(0.23,0.46,pores+0.18*field);
-        color*=1.+vec3f(0.058,-0.165,-0.12)*(field+flush*0.98)
-                 +0.09*pores-vec3f(0.19,0.24,0.21)*melanin;
-        // A pore breaks up the specular reflection much more than it
-        // changes the base colour. Fade out subpixel roughness at distance.
-        sheen=clamp(0.90+0.65*pores+0.83*fine-0.48*melanin+0.38*field,0.1,2.);
-        n=normalize(n+vec3f(fine,pores,flush*0.35)*0.082);
+        let field=noise(mm*0.093);
+        let flush=noise(mm*0.344 + field*0.54);
+        let pores=noise(mm*1.67)*detail;
+        let mature=clamp(studio.anatomy.z,0.,1.);
+        let cheek=region(face-vec2f(32.,86.),vec2f(26.,16.));
+        let nose=region(face-vec2f(0.,81.),vec2f(14.,21.));
+        let temple=region(face-vec2f(51.,117.),vec2f(15.,34.));
+        let freckles=front*(cheek+0.58*nose+temple*0.67+mature*0.36);
+        let sheet=mm.xy+mm.z*vec2f(0.037,0.23)+vec2f(field,flush)*0.21;
+        let mottling=speck(sheet*0.31,0.189,0.21+field*0.34-0.1*studio.anatomy.w);
+        let flecks=speck(vec2f(sheet.y+sheet.x*0.62,sheet.x-sheet.y*0.62)*0.55,0.175,0.32);
+        let melanin=select((mottling*0.41+flecks*0.32)
+                    *clamp(freckles+field*0.22,0.,1.)*detail,0.,lip);
+        color*=1.+vec3f(0.052,-0.161,-0.124)*(field+flush*0.85)
+                 +0.11*pores-vec3f(0.64,0.96,1.08)*melanin;
+        let brow=region(face-vec2f(0.,142.),vec2f(35.,23.));
+        oil=clamp(front*(nose*1.3+cheek*0.34+brow*0.61),0.,1.);
+        sheen=clamp(0.84+0.91*pores+0.85*fine-0.58*melanin+0.38*field,0.1,2.);
+        n=normalize(n+vec3f(fine,pores,flush*0.35)*0.103);
     }
     let side=studio.eye_light.w>0.5;
     let soft=studio.eye_light.w>1.5;

@@ -115,3 +115,35 @@ fn hair_silhouette_preserves_partial_pixel_coverage() {
         "{soft}/80 crown edge pixels have partial coverage"
     );
 }
+
+#[ignore = "requires a hardware or software graphics adapter"]
+#[test]
+fn portrait_shows_scattered_pigment_on_the_cheek_in_color_only() {
+    // Catch distinct local flecks surrounded by lighter tissue. Diffuse
+    // shading and edges cannot satisfy the condition along all four axes.
+    let count = |clay| {
+        let view = View {
+            clay,
+            zoom: 3.,
+            center: 0.923,
+            ..View::default()
+        };
+        let frame =
+            pollster::block_on(graphics::snapshot(&Character::default(), &view, 512, 512)).unwrap();
+        let r = |x: usize, y: usize| frame[(y * 512 + x) * 4];
+        (291..351)
+            .flat_map(|y| (86..180).map(move |x| (x, y)))
+            .filter(|&(x, y)| {
+                let center = r(x, y).saturating_add(13);
+                [r(x - 4, y), r(x + 4, y), r(x, y - 4), r(x, y + 4)]
+                    .into_iter()
+                    .all(|val| val > center)
+            })
+            .count()
+    };
+    let (skin, clay) = (count(false), count(true));
+    assert!(
+        (22..350).contains(&skin) && clay < 4,
+        "pigmented samples {skin}, clay {clay}"
+    );
+}
