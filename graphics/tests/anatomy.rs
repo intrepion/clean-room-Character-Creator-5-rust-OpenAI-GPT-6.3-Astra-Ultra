@@ -124,3 +124,32 @@ fn raised_inner_ear_folds_can_be_seen_above_the_canal_in_profile() {
         assert!(active > 12, "{active} samples defining the inner ear folds");
     }
 }
+
+#[test]
+fn age_settles_the_mouth_corners_and_thins_the_lips_in_rest() {
+    let lips = |age| {
+        let mut c = Character::default();
+        c.set("age", age).unwrap();
+        let m = graphics::model(&c);
+        let center = m
+            .vertices
+            .iter()
+            .filter(|v| v.material == 4. && v.position[0].abs() < 0.001)
+            .map(|v| v.position[1] * 1000.)
+            .collect::<Vec<_>>();
+        let thickness = center.iter().copied().reduce(f32::max).unwrap()
+            - center.iter().copied().reduce(f32::min).unwrap();
+        let corner = m
+            .vertices
+            .iter()
+            .filter(|v| v.material == 4.)
+            .max_by(|v, w| v.position[0].total_cmp(&w.position[0]))
+            .unwrap()
+            .position[1]
+            * 1000.;
+        (corner, thickness)
+    };
+    let (rest, volume) = lips(0);
+    let (older, thinner) = lips(100);
+    assert!(older < rest - 1. && thinner < 0.9 * volume);
+}

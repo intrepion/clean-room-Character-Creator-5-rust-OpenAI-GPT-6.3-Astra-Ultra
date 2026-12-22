@@ -82,7 +82,7 @@ impl Face {
             length: get("nose_length") * 5.5,
             depth: get("brow_depth") * 3.8,
             mouth: 25. + 5. * get("mouth"),
-            lips: 1. + 0.38 * get("lips"),
+            lips: (1. + 0.38 * get("lips")) * (1. - 0.165 * get("age").max(0.)),
             spacing: 30.5 + 4.5 * get("spacing"),
             eyes: 1. + 0.14 * get("eyes"),
             brow: get("brow") * 5.,
@@ -96,10 +96,15 @@ impl Face {
             * w
             * (1.
                 + self.jaw / 57. * fall((y - 32.) / 35.)
-                + self.cheeks * 0.05 * fall((y - 88.) / 25.))
+                + self.cheeks * 0.05 * fall((y - 88.) / 25.)
+                + self.age.max(0.)
+                    * (0.059 * fall((y - 33.) / 16.) - 0.034 * fall((y - 92.) / 18.)))
     }
     fn eye_y(&self, side: f32) -> f32 {
         110. + side * self.asymmetric * 0.45
+    }
+    fn corner_drop(&self) -> f32 {
+        self.age.max(0.) * 2.45
     }
     fn nasal_axis(&self, y: f32) -> f32 {
         self.asymmetric * 0.56 * fall((y + self.length - 76.) / 23.)
@@ -123,7 +128,7 @@ impl Face {
         );
         let cheek = bump(
             (a - 37.) / 23.,
-            (y - 85. - self.cheeks * 5. - 0.19 * (a - 32.)) / 19.,
+            (y - 85. + 4.5 * self.age - self.cheeks * 5. - 0.19 * (a - 32.)) / 19.,
         );
         let malar = bump((a - 24.) / 18., (y - 75. - 0.41 * (a - 24.)) / 19.);
         let masseter = bump((a - 49.) / 11., (y - 42.) / 19.);
@@ -152,7 +157,7 @@ impl Face {
         let smile = bump((a - fold) / 2.4, (y - 54.) / 16.);
         let corner = bump(
             (a - self.mouth) / 3.8,
-            (y - 47. - x.signum() * self.asymmetric * 0.5) / 3.1,
+            (y - 47. + self.corner_drop() - x.signum() * self.asymmetric * 0.5) / 3.1,
         );
         let crest = bump(a / 17., (y - 52.) / 6.5);
         let roll = bump(a / 16., (y - 40.) / 5.4);
@@ -169,17 +174,40 @@ impl Face {
         // Forehead compression, orbital creases, and the smile fold deepen
         // together, with very different directions across these landmarks.
         let mature = (0.14 + self.age * 0.86).max(0.);
-        let curve = y - 0.0024 * a * a + 0.75 * (0.26 * x).sin();
-        let forehead = fall(a / 37.)
-            * (fall((curve - 141.) / 0.93)
-                + 0.81 * fall((curve - 148.) / 1.04)
-                + 0.49 * fall((curve - 155.) / 1.1));
-        let fan = fall((a - 51.) / 8.)
-            * (fall((lids - 0.22 * (a - 47.)) / 0.94)
-                + fall((lids + 1. + 0.43 * (a - 46.)) / 1.02));
-        let eye_bag = fall(eye * 1.15) * fall((lids + 12. - 0.012 * (a - 32.).powi(2)) / 1.8);
-        let crease = mature * (0.29 * forehead + 0.56 * fan + 0.72 * eye_bag + 0.67 * smile);
-        let z = cheek_pad - crease * 0.86
+        let mut crease = 0.;
+        let mut settling = 0.;
+        if mature > 0. {
+            if y > 118. {
+                let curve = y - 0.0024 * a * a + 0.62 * (0.26 * x).sin();
+                let forehead = fall(a / 37.)
+                    * (fall((curve - 141.) / 1.14)
+                        + 0.81 * fall((curve - 148. + (x * 0.12).cos()) / 1.23)
+                        + 0.49 * fall((curve - 155.) / 1.28));
+                let furrow = bump((a - 3.8 - 0.13 * (y - 128.)) / 1.28, (y - 129.) / 8.);
+                crease += 0.57 * forehead + 0.78 * furrow;
+            }
+            if (80.0..130.).contains(&y) {
+                let distance = a - 45.;
+                let fan = fall((a - 50.) / 9.)
+                    * (fall((lids - 0.22 * distance) / 0.88)
+                        + fall((lids + 1. + 0.42 * distance) / 1.02)
+                        + 0.69 * fall((lids + 1.3 + 0.87 * distance) / 0.86));
+                let trough = lids + 12. - 0.012 * (a - 32.).powi(2);
+                let bag = fall(eye * 1.15) * fall(trough / 1.62);
+                settling += 1.1 * bump(eye * 1.24, (trough - 3.5) / 3.);
+                crease += 0.76 * fan + 0.99 * bag;
+            }
+            if y < 85. {
+                let fold_x = a - self.mouth - 1.2 + (y - 47.) * 0.28;
+                let laxity = bump((fold_x - 6.2) / 8., (y - 37.) / 15.);
+                let fold = bump(fold_x / 2.1, (y - 40.) / 10.);
+                settling += 2.7 * laxity;
+                crease += 0.78 * smile + 0.92 * fold;
+            }
+            crease *= mature;
+        }
+        let z = cheek_pad - crease * 0.82
+            + settling * mature
             + side
             + (6.4 + self.cheeks * 4.6) * cheek
             + malar * (4.2 - 1.8 * mature + x.signum() * self.asymmetric * 0.37)
@@ -199,10 +227,13 @@ impl Face {
             - smile * (0.57 + 0.42 * self.age)
             - under_eye * (0.6 + 0.55 * self.age);
         let pigment = (x * 12.6 + y * 37.6).sin() * (x * 0.2 - y * 0.81).cos();
-        let freckles = fall((y - 91.) / 14.) * fall((a - 29.) / 23.) * pigment.max(0.).powi(6);
+        let sunspots = (fall((y - 91.) / 14.) * fall((a - 29.) / 23.)
+            + 0.56 * mature * fall((a - 53.) / 14.) * fall((y - 110.) / 34.))
+            * pigment.max(0.).powi(6);
         // Occlusion from the hairline, nose, lower lip and orbital rim.
         let temples = fall((a - 58.) / 14.) * fall((y - 128.) / 43.);
-        let shade = 1. - 0.10 * temples - 0.14 * crease - freckles * 0.13 + pigment * 0.012
+        let shade = 1. - 0.10 * temples - 0.19 * crease - sunspots * (0.125 + 0.16 * mature)
+            + pigment * 0.012
             - 0.036 * mature * fall((y - 150.) / 30.)
             - 0.12 * bump((a - 13.) / 5., (nasal - 71.) / 3.)
             - 0.26 * orbit
@@ -468,7 +499,7 @@ impl Face {
                 let peak = fall((a - 0.29) / 0.22);
                 let seam = 46.7 - 0.83 * tubercle + 0.52 * peak
                     - 0.65 * fall((a - 0.73) / 0.24)
-                    - 0.22 * t * t
+                    - (0.22 + self.corner_drop()) * t * t
                     + t * self.asymmetric * 0.5;
                 let (d, dy) = if upper {
                     (v, 6.3 + 1.92 * peak - 0.47 * tubercle)
@@ -486,11 +517,12 @@ impl Face {
                 };
                 let striae = (t * 105. + 0.66 * (t * 39.).cos() + t * d * 2.).cos();
                 let relief =
-                    1.12 * (1. - d * d).powi(2) + fold * 0.79 + 0.16 * striae * d * (1. - d);
+                    1.12 * (1. - d * d).powi(2) + fold * 0.79 + 0.31 * striae * d * (1. - d);
                 p.z += 0.055 + relief * arc * self.lips;
                 let wet = 1. - 0.52 * fall(d / 0.139) - 0.08 * a;
                 let color = base * (if upper { 0.94 } else { 1.045 }) * wet;
-                (p, color.lerp(skin, d.powi(2)) * (1. + 0.028 * striae))
+                let blend = d.powi(3).max(a.powi(8) * 0.84);
+                (p, color.lerp(skin, blend) * (1. + 0.028 * striae))
             });
         }
     }
