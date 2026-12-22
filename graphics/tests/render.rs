@@ -88,3 +88,30 @@ fn close_skin_has_local_pigment_variation_without_screen_noise_in_clay() {
     let clay = spread(true);
     assert!(skin > 1.55 && clay < 0.85, "skin {skin}, clay {clay}");
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn hair_silhouette_preserves_partial_pixel_coverage() {
+    let image = pollster::block_on(graphics::snapshot(
+        &Character::default(),
+        &View::default(),
+        384,
+        384,
+    ))
+    .unwrap();
+    let red = |x: usize, y: usize| image[(y * 384 + x) * 4];
+    // At this scale the crown crosses the studio backdrop. Count columns
+    // with a partly covered sample between backdrop and the dark groom.
+    let soft = (152..232)
+        .filter(|&x| {
+            (32..88).any(|y| {
+                let (a, b, c) = (red(x, y - 1), red(x, y), red(x, y + 1));
+                a > 122 && c < 78 && b > c + 13 && b.saturating_add(11) < a
+            })
+        })
+        .count();
+    assert!(
+        soft > 20,
+        "{soft}/80 crown edge pixels have partial coverage"
+    );
+}
