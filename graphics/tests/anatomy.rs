@@ -556,3 +556,32 @@ fn nostril_sill_projects_in_front_of_the_recess_from_below() {
         }
     }
 }
+
+#[test]
+fn lower_lip_turns_back_to_the_same_slope_as_the_skin_it_joins() {
+    let mesh = graphics::model(&Character::default());
+    for centre in [0.0, 0.006, 0.012] {
+        let lip = mesh
+            .vertices
+            .iter()
+            .filter(|v| v.material == 4. && (v.position[0] - centre).abs() < 0.00026)
+            .min_by(|a, b| a.position[1].total_cmp(&b.position[1]))
+            .unwrap();
+        let d = |v: &graphics::Vertex| {
+            glam::Vec3::from(v.position).distance_squared(lip.position.into())
+        };
+        let skin = mesh
+            .vertices
+            .iter()
+            .filter(|v| v.material == 0.)
+            .min_by(|a, b| d(a).total_cmp(&d(b)))
+            .unwrap();
+        let angle = glam::Vec3::from(skin.normal)
+            .angle_between(lip.normal.into())
+            .to_degrees();
+        assert!(
+            angle < 10.,
+            "lower lip ends at {angle} degrees to the skin near x={centre}"
+        );
+    }
+}

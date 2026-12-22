@@ -672,10 +672,14 @@ impl Face {
                 // Keep the contact line in front of the cheek until
                 // both cushions have tapered away at the corners.
                 let fade = t.powi(4);
-                p.z += 0.068 + relief * arc * (1. - fade) * self.lips - 0.12 * fade;
+                // Taper out the slope as well as the height of the roll.
+                // A sharp tangent break catches light as a hard lip liner.
+                let edge = d.powi(4);
+                let cushion = 1. - edge * edge * (3. - 2. * edge);
+                p.z += 0.068 + cushion * relief * arc * (1. - fade) * self.lips - 0.12 * fade;
                 let wet = 1. - 0.59 * fall(d / 0.129) - 0.118 * a;
                 let color = base * (if upper { 0.903 } else { 1.022 }) * wet;
-                let blend = d.powi(4) + (1. - d.powi(4)) * fade;
+                let blend = edge + (1. - edge) * fade;
                 (p, (color * (1. + 0.026 * striae)).lerp(skin, blend))
             });
         }
