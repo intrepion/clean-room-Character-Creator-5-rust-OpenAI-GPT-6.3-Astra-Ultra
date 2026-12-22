@@ -1181,6 +1181,35 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
     let hair = palette(c, "hair_color");
     let swept = style == 0;
     let coils = style == 4;
+    // The underlying face projects beyond the plain skull near the
+    // temples. Cache that smooth offset in 10 mm bands along the front
+    // hemisphere and share it across neighbouring hairs and the scalp.
+    let offsets: [[f32; 41]; 10] = std::array::from_fn(|j| {
+        let y = 100. + j as f32 * 10.;
+        let radius = face.radius(y, section(SKULL, y)[0]);
+        std::array::from_fn(|i| {
+            let angle = (i as f32 - 20.) * (TAU / 80.);
+            let (s, z) = angle.sin_cos();
+            face.detail(radius * s, y, z).0 * ((190. - y) / 20.).min(1.)
+        })
+    });
+    let head = |a: f32, y: f32| {
+        let [w, f, b] = section(SKULL, y);
+        let (s, z) = a.sin_cos();
+        let x = s * face.radius(y, w);
+        let temple = if z > 0. && y < 190. {
+            let u = ((a / TAU - (a / TAU).round()) * 80. + 20.).clamp(0., 40.);
+            let h = ((y - 100.) / 10.).max(0.);
+            let i = (u as usize).min(39);
+            let j = (h as usize).min(8);
+            let offset = |row: &[f32; 41]| row[i] + (row[i + 1] - row[i]) * (u - i as f32);
+            let low = offset(&offsets[j]);
+            low + (offset(&offsets[j + 1]) - low) * (h - j as f32)
+        } else {
+            0.
+        };
+        vec3(x, 1510. + y, 0.5 * (f + b + (f - b) * z) + temple)
+    };
     // Move from the hairline to the crown. The quadratic spacing gives
     // smaller height steps as the surface becomes nearly horizontal.
     let scalp = |t: f32, v: f32| {
@@ -1188,14 +1217,9 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         let (s, z) = a.sin_cos();
         let edge = root_height(t, swept) + if style == 3 { 12. * z.max(0.) } else { 0. };
         let y = edge + (230. - edge) * (1. - (1. - v).powi(2));
-        let [w, f, b] = section(SKULL, y);
         let rise = ((y - 148.) / 82.).clamp(-0.45, 1.);
         let normal = vec3(s, rise * 1.7, z).lerp(Vec3::Y, v * v).normalize();
-        let p = vec3(
-            s * face.radius(y, w),
-            1510. + y,
-            0.5 * (f + b + (f - b) * z),
-        );
+        let p = head(a, y);
         let density = (v * 7.).clamp(0., 1.);
         let wave =
             (17. * t + 1.7 * (v * 8. + 4. * t).cos()).cos() + 0.44 * (51. * t + v * 11.).sin();
@@ -1220,7 +1244,12 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
             + 0.08 * (a * 61. + 1.4 * (v * 11.).cos()).sin()
             + 0.06 * (a * 13. + v * 8.).cos();
         let depth = 0.061 + 0.013 * (a * 33.).sin() + 0.006 * (a * 8.).cos();
-        (p, (hair * tone).lerp(skin, 0.90 * fall(v / depth)))
+        let rim = (0.11 - v).max(0.) * 9.;
+        let temporal = 1. - a.cos().max(0.).powi(2);
+        (
+            p,
+            (hair * tone).lerp(skin * (1. + 0.31 * temporal * rim), 0.93 * fall(v / depth)),
+        )
     });
     // Fine hairs in the frontal fringe and a second, denser set at the
     // temples. Sweep the wisps across the brow, down in front of the ear,
@@ -1241,24 +1270,23 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         let twist = (a * 36.).cos() + r(5) * 0.67;
         let push = if swept { -0.63 } else { 0. };
         let flow = 0.128 * fringe * ((2.4 * s + push).clamp(-1., 1.) + 0.56 * twist)
-            + 0.052 * (1. - fringe) * (0.71 * twist - 0.78 * s);
+            + 0.052 * (1. - fringe) * (0.49 * twist - 0.19 * s);
         let lift = 0.78 + r(8) * 0.33 + 0.64 * temple;
-        let width = 0.216 + 0.099 * r(4);
-        let tone = (hair * (0.93 + 0.19 * r(2))).lerp(skin, 0.13 + r(6) * 0.09);
-        let length = 9.4 + 4.7 * r(7) + 13. * temple;
+        let width = 0.147 + 0.061 * r(4);
+        let tone = (hair * (0.93 + 0.19 * r(2))).lerp(skin, 0.22 + r(6) * 0.15);
+        let length = 8.5 + 4.7 * r(7) + 7. * temple;
         let root = (0.040 + 0.026 * r(3)) * (1.1 - 0.27 * fringe);
         let (p, n) = scalp(a, root);
         let along = vec3(z, 0., -s);
-        let down = along.cross(n);
+        let to =
+            head(a + flow, p.y - 1510. - length * (1. - 0.25 * fringe)) + n * (0.85 + 0.56 * r(10));
         let curl = (r(9) * 0.61 + s * 0.4) * 2.2;
         mesh.patch(1, 5, false, HAIR, |u, t| {
             let x = (2. * u - 1.) * width * (1.04 - t.powi(2));
             let arc = t * (1. - t) * 4.;
-            let lean = flow * 94. * t + curl * arc;
-            let bend = length * t * (1. - 0.25 * fringe * t);
-            let d = -0.36 + arc * lift + t * (2.5 * temple + 0.58 * fringe);
-            let tip = p + along * (x + lean) + down * bend + n * d;
-            (tip, tone * (0.84 + 0.23 * t + arc * 0.067))
+            let d = -0.36 * (1. - t) + arc * lift;
+            let tip = p.lerp(to, t) + along * (x + curl * arc) + n * d;
+            (tip, tone.lerp(skin, (0.26 + 0.17 * r(11)) * t * t))
         });
     }
     if swept {

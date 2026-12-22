@@ -204,3 +204,47 @@ fn short_hair_has_fine_shafts_across_the_upper_head() {
         "fine crop segments {count:?}"
     );
 }
+
+#[test]
+fn hairline_follows_the_skin_across_the_temples() {
+    let mut c = Character::default();
+    c.set("hair", 1).unwrap();
+    for width in [-100, 0, 100] {
+        c.set("head", width).unwrap();
+        let m = model(&c);
+        let skin: Vec<_> = m
+            .vertices
+            .iter()
+            .filter(|v| {
+                let [_, y, z] = v.position;
+                v.material.abs() < 0.5 && y > 1.605 && z > 0.009
+            })
+            .collect();
+        let mut buried = 0;
+        let mut total = 0;
+        for v in &m.vertices {
+            let [x, y, z] = v.position;
+            if v.material == 2.
+                && v.color[0] > 0.50
+                && x.abs() > 0.05
+                && z > 0.02
+                && (1.62..1.68).contains(&y)
+            {
+                let d =
+                    |other: &graphics::Vertex| Vec3::from(v.position) - Vec3::from(other.position);
+                let nearest = skin
+                    .iter()
+                    .min_by(|a, b| d(a).length_squared().total_cmp(&d(b).length_squared()))
+                    .unwrap();
+                total += 1;
+                if d(nearest).dot(nearest.normal.into()) < -0.0005 {
+                    buried += 1;
+                }
+            }
+        }
+        assert!(
+            total > 8 && buried * 10 < total,
+            "width {width}, buried {buried} of {total}"
+        );
+    }
+}
