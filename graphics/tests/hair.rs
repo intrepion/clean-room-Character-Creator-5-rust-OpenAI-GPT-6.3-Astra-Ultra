@@ -571,3 +571,30 @@ fn coils_separate_into_fine_wisps_around_the_locks() {
         "only {fine:?} fine curl segments above the temples"
     );
 }
+
+#[test]
+fn curls_do_not_start_with_a_flat_cut_end_across_the_forehead() {
+    let mut c = Character::default();
+    c.set("hair", 4).unwrap();
+    let m = model(&c);
+    // Count wide, open transverse edges around the front curls.
+    // Edges joined to the preceding row are inside a lock.
+    let mut joined = vec![false; m.vertices.len()];
+    let mut blunt = 0;
+    for q in m.indices.as_chunks::<6>().0 {
+        let v = m.vertices[q[0] as usize];
+        let [x, y, z] = v.position;
+        let width = Vec3::from(v.position).distance(m.vertices[q[1] as usize].position.into());
+        if v.material == 2.
+            && !joined[q[0] as usize]
+            && x.abs() < 0.060
+            && y > 1.67
+            && z > 0.067
+            && (0.0007..0.0025).contains(&width)
+        {
+            blunt += 1
+        }
+        joined[q[2] as usize] = true;
+    }
+    assert!(blunt < 6, "{blunt} open broad ends above the forehead");
+}

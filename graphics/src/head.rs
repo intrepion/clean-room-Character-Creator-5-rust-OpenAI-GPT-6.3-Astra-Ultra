@@ -1649,7 +1649,11 @@ fn curls(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) 
                     let phi = TAU * (r(4) + h * (1.07 + 0.30 * r(5) + spread * 0.162));
                     let (s, c) = phi.sin_cos();
                     let radial = across * c + up * (s * (0.79 + 0.2 * r(6)));
-                    breadth = (1.031 - h.powi(3)) * width;
+                    // Draw each coil out of a fine root under the
+                    // hairline. A full-width start leaves a flat tab
+                    // visible wherever the curl overlooks the forehead.
+                    let rooted = (1. - h * 4.).max(0.).powi(2);
+                    breadth = (1.031 - h.powi(3) - rooted * 0.986) * width;
                     let lift = arch * spread;
                     transverse = radial * breadth;
                     center = origin
@@ -1657,6 +1661,7 @@ fn curls(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) 
                         + radial * (size + lift * (1.1 + 0.7 * r(9)))
                         + n * ((layer + 4.1) * arch + 2.5 * c - 1.7
                             + lift.abs() * (2.45 + 1.7 * r(10) + 0.97 * r(11) * spread));
+                    center = center.lerp(origin - n * 1.52, rooted);
                     shade = 0.54 + arch * 0.42 + 0.13 * c + 0.245 * spread.abs();
                 }
                 (
