@@ -106,7 +106,10 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
             + (5.2 - 2.9 * s) * crease((belt_pull - 113. - 13. * s * z) / 24.)
             + 3.6 * crease((belt_pull - 135. - 0.21 * tip) / 14.) * pulse((tip - 20.) / 39.))
             * (1. - pulse(belt / 35.));
-        let relief = draw + gather;
+        let shoulder = pulse((y - 1370.) / 81.)
+            * (2.8 * crease((tip - 16. + 0.56 * (y - 1372.) + 5. * s) / 14.)
+                + 2.5 * crease((tip - 33. - 0.23 * (y - 1382.) + 7. * s) / 14.));
+        let relief = draw + gather + shoulder;
         let ease = relief + if jacket { 8. } else { 0. };
         let slope = ((y - 1322.) / 160.).max(0.).powi(2);
         let lift = 7. * pulse((y - 1435.) / 28.) * s.powi(4);
@@ -158,6 +161,14 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
             (p, dye * shade * drape)
         });
     }
+    for side in [-1., 1.] {
+        let thread = if crew {
+            shirt.lerp(rgb(212., 208., 195.), 0.67)
+        } else {
+            shirt
+        };
+        topstitch(&mut mesh, &shell, side, thread);
+    }
     if jacket {
         for side in [-1., 1.] {
             welt(&mut mesh, &shell, hem, side, shirt);
@@ -183,6 +194,48 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         mesh.recalculate_normals();
     }
     mesh
+}
+
+// Run a bound seam from the sleeve head to the rolled collar. Its
+// centre follows the shirt even when the chest or neck width changes.
+fn topstitch(mesh: &mut Mesh, shell: &impl Fn(f32, f32) -> Vec3, side: f32, thread: Vec3) {
+    let binding: [(f32, f32, f32); 11] = [
+        (-4., -0.4, 0.75),
+        (-3.6, 0.55, 0.77),
+        (-2.85, 1.1, 1.04),
+        (-2.1, 0.86, 0.91),
+        (-0.8, 0.91, 0.95),
+        (0., 0.62, 0.71),
+        (0.8, 0.91, 0.97),
+        (2.1, 0.86, 0.9),
+        (2.85, 1.1, 1.04),
+        (3.6, 0.55, 0.77),
+        (4., -0.4, 0.75),
+    ];
+    let path: [_; 69] = std::array::from_fn(|j| {
+        let t = j as f32 / 68.;
+        let y = 1336. + 146. * t;
+        let a = side * (0.846 - 0.64 * t + 0.425 * t * t);
+        let (s, c) = a.sin_cos();
+        let p = shell(y, a);
+        let tangent = (shell(y, a + 0.006) - shell(y, a - 0.006)).normalize();
+        let out = vec3(s, t * 0.51, c).normalize();
+        (p, tangent, out)
+    });
+    mesh.patch_indexed(binding.len() - 1, path.len() - 1, false, FABRIC, |i, j| {
+        let (p, tangent, out) = path[j];
+        let (offset, lift, dye) = binding[i];
+        let edge = (j.min(path.len() - 1 - j) as f32 * 0.4).min(1.);
+        let stitch = if j % 2 == 0 && offset.abs() > 2. {
+            0.14
+        } else {
+            0.
+        };
+        (
+            p + tangent * offset + out * (lift + stitch - 1.35 * (1. - edge)),
+            thread * (dye + stitch),
+        )
+    });
 }
 
 fn zipper(mesh: &mut Mesh, shell: &impl Fn(f32, f32) -> Vec3, hem: f32, shirt: Vec3) {

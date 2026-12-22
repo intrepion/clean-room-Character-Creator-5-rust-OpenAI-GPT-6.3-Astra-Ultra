@@ -152,3 +152,31 @@ fn jacket_pull_has_a_clear_opening_between_the_two_metal_edges() {
         "metal to the left {left}, right {right}, at the centre {obstruction}"
     );
 }
+
+#[test]
+fn topstitching_leaves_a_narrow_shadow_below_each_collarbone() {
+    for style in 0..=2 {
+        let mut c = Character::default();
+        c.set("garment", style).unwrap();
+        let m = model(&c);
+        for side in [-1., 1.] {
+            let mut contrast = vec![];
+            for v in &m.vertices {
+                let [x, y, z] = v.position;
+                if v.material == 1.
+                    && (0.04..0.114).contains(&(side * x))
+                    && (1.365..1.393).contains(&y)
+                    && z > 0.04
+                {
+                    contrast.push(v.color[1]);
+                }
+            }
+            let hi = contrast.iter().copied().reduce(f32::max).unwrap();
+            let lo = contrast.iter().copied().reduce(f32::min).unwrap();
+            assert!(
+                lo < 0.73 * hi,
+                "style {style}, side {side}, from {lo} to {hi}"
+            );
+        }
+    }
+}
