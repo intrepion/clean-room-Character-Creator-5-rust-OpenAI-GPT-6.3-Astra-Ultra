@@ -246,14 +246,27 @@ fn line(x: f32) -> f32 {
         result+=vis*(pow(ndh,1120.)*(0.115+0.655*cornea)+pow(ndh,93.)*0.021);
         result+=vec3f(0.078,0.096,0.125)*edge;
     } else if hair {
-        // A broad, cool reflection and a softer, tinted return from
-        // the underlying fibres follow the curved facets of each lock.
-        let band=pow(ndh,16.);
-        let back=max(0.,dot(n,normalize(v+vec3f(0.68,0.87,0.27))));
-        let satin=band*0.039+pow(ndh,58.)*0.014;
-        let side_glint=pow(back,32.)*0.018;
-        let broken=0.82+0.96*fine;
-        result+=(vec3f(0.87,0.92,1.)*satin*vis+sqrt(color)*side_glint)*broken;
+        if combed {
+            // Approximate two reflections from the cuticle and the tinted
+            // return inside the fibre. A strand reaches peak brightness
+            // when its axis is almost perpendicular to the half-vector.
+            let t=normalize(input.guide.xyz);
+            let perturb=0.122*fibres+0.008*fine+0.068*line(strand*0.68);
+            let a=dot(t,h)+perturb;
+            let main=exp(-48.*(a-0.072)*(a-0.072));
+            let return_ray=exp(-20.*(a+0.13)*(a+0.13));
+            let softbox=normalize(v+normalize(vec3f(0.76,0.65,0.42)));
+            let b=dot(t,softbox)+perturb-0.068;
+            let bounce_ray=exp(-27.*b*b);
+            let exposure=smoothstep(-0.26,0.67,ndl);
+            let cool=vec3f(0.965,0.95,1.);
+            let tint=sqrt(color);
+            let primary=(cool*0.054*main+tint*0.178*return_ray)*exposure*vis;
+            let second=(cool*0.057+tint*0.049)*bounce_ray*max(0.,dot(n,softbox));
+            result+= (primary+second)*max(0.05,0.86+1.98*fibres+0.12*fine);
+        } else {
+            result+=vec3f(0.78,0.84,1.)*pow(ndh,20.)*0.022*vis;
+        }
     } else if cloth {
         // Fibres catch broad highlights at glancing angles.
         result+=sheen*(pow(ndh,14.)*0.007*vis+0.087*edge*(0.18+0.82*vis));

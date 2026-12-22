@@ -330,3 +330,25 @@ fn close_straight_locks_resolve_into_individual_fibres() {
         );
     }
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn a_dark_bob_has_a_second_band_of_reflection_from_the_fill_light() {
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    let view = View {
+        zoom: 2.4,
+        center: 0.962,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+    // Sample the shadowed temple. A continuous, neutral glint should
+    // break up into darker strands along the same lock.
+    let light = |x: usize, y: usize| frame[(y * 512 + x) * 4 + 2];
+    let count = (98..198)
+        .flat_map(|y| (356..452).map(move |x| (x, y)))
+        .filter(|&(x, y)| light(x, y) > 62 && (1..=6).any(|dy| light(x, y + dy) < 52))
+        .count();
+    println!("opposing sheen {count}");
+    assert!((480..3600).contains(&count));
+}
