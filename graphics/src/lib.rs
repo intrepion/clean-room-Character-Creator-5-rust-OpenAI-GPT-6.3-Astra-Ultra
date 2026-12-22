@@ -85,6 +85,8 @@ impl Mesh {
     ) {
         let start = self.vertices.len() as u32;
         let stride = (n + usize::from(!wrap)) as u32;
+        self.vertices.reserve((m + 1) * stride as usize);
+        self.indices.reserve(n * m * 6);
         for j in 0..=m {
             for i in 0..stride {
                 let (p, color) = sample(i as usize, j);
@@ -94,13 +96,23 @@ impl Mesh {
                     color: color.clamp(Vec3::ZERO, Vec3::ONE).to_array(),
                     material,
                 });
-                if i < n as u32 && j < m {
-                    let row = start + j as u32 * stride;
-                    let a = row + i;
-                    let b = row + (i + 1) % stride;
-                    self.indices
-                        .extend([a, b, a + stride, b, b + stride, a + stride]);
-                }
+            }
+        }
+        self.grid(start, stride, m as u32, wrap);
+    }
+
+    fn grid(&mut self, start: u32, stride: u32, rows: u32, wrap: bool) {
+        for j in 0..rows {
+            let row = start + j * stride;
+            for a in row..row + stride - 1 {
+                let b = a + 1;
+                self.indices
+                    .extend([a, b, a + stride, b, b + stride, a + stride]);
+            }
+            if wrap {
+                let a = row + stride - 1;
+                self.indices
+                    .extend([a, row, a + stride, row, row + stride, a + stride]);
             }
         }
     }
@@ -109,13 +121,17 @@ impl Mesh {
         for v in &mut self.vertices {
             v.position = (Vec3::from(v.position) * (height / 1740.)).to_array();
         }
-        self.recalculate_normals();
+        self.accumulate_normals();
     }
 
     fn recalculate_normals(&mut self) {
         for v in &mut self.vertices {
             v.normal = [0.; 3];
         }
+        self.accumulate_normals();
+    }
+
+    fn accumulate_normals(&mut self) {
         for face in self.indices.as_chunks::<3>().0 {
             let [a, b, c] =
                 [face[0], face[1], face[2]].map(|i| Vec3::from(self.vertices[i as usize].position));
