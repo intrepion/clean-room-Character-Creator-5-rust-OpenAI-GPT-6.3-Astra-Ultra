@@ -352,3 +352,31 @@ fn fine_warm_tints_cross_the_sclera_near_each_temple() {
         );
     }
 }
+
+#[test]
+fn the_relaxed_open_lids_frame_the_pupil_and_cover_the_top_of_the_iris() {
+    let mesh = posed(&Character::default(), Preview::Rest);
+    let skin: std::collections::HashSet<_> = mesh
+        .vertices
+        .iter()
+        .filter(|v| v.material.abs() < 0.5 && v.position[1] > 1.59)
+        .map(|v| v.position.map(f32::to_bits))
+        .collect();
+    for side in [-1., 1.] {
+        let seam = mesh
+            .vertices
+            .iter()
+            .filter(|v| {
+                v.material == 3.
+                    && (v.position[0] * side - 0.030).abs() < 0.0006
+                    && skin.contains(&v.position.map(f32::to_bits))
+            })
+            .map(|v| (v.position[1] - 1.620) * 1000.);
+        let high = seam.clone().reduce(f32::max).unwrap();
+        let low = seam.reduce(f32::min).unwrap();
+        assert!(
+            (4.3..5.3).contains(&high) && (-4.95..-4.0).contains(&low),
+            "resting lid margins at {high} and {low} mm"
+        );
+    }
+}

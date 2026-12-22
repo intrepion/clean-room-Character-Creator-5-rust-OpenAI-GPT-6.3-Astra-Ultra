@@ -300,7 +300,7 @@ impl Face {
         let cx = self.spacing * self.width;
         let width = 14.12 * self.width * radius;
         let tilt = 0.78 + 2.4 * value(c, "lid_tilt");
-        let axis = cy + 0.43;
+        let axis = cy + 0.63;
         let peak = self.surface(side * cx, axis).0.z + 6.45 * radius;
         let iris = palette(c, "iris");
         let scale = 1.035 * radius.sqrt();
@@ -308,7 +308,7 @@ impl Face {
         let aperture = |t: f32| {
             let x = side * (cx + width * t);
             let middle = cy + tilt * t - 0.32 * fall((t + 0.91) / 0.13);
-            let arc = (1. - t * t).max(0.).powf(0.74);
+            let arc = (1. - t * t).max(0.).powf(0.688);
             let notch = fall((t + 0.823) / 0.095);
             let inner = 1. + 0.24 * fall((t + 0.939) / 0.095);
             let (bottom, top) = if closed {
@@ -316,9 +316,9 @@ impl Face {
                 (seam, seam + 0.02 * arc)
             } else {
                 (
-                    middle - (3.71 + 1.28 * t - 0.52 * t * t) * arc * inner * radius,
+                    middle - (4.01 + 1.34 * t - 0.63 * t * t) * arc * inner * radius,
                     middle
-                        + (4.03 - 0.81 * t - 1.28 * t * t - self.age * 0.46 - 1.48 * notch)
+                        + (4.46 - 1.14 * t - 1.39 * t * t - self.age * 0.56 - 1.75 * notch)
                             * inner
                             * arc
                             * radius,
@@ -400,8 +400,8 @@ impl Face {
                 let pigment = iris.lerp(rgb(165., 115., 64.), warmth)
                     * (0.91 + fibers + 0.12 * halo - 0.29 * crypt - 0.046 * dy);
                 let edge = ((d - 4.67 + 0.13 * spokes) * 1.12).clamp(0., 1.);
-                let rim = pigment.lerp(iris * 0.37 + rgb(11., 10., 9.), edge);
-                let pupil = rim.lerp(rgb(14., 12., 11.), ((2.22 - d) * 3.3).clamp(0., 1.));
+                let rim = pigment.lerp(iris * 0.28 + rgb(11., 10., 9.), edge);
+                let pupil = rim.lerp(rgb(14., 12., 11.), ((2.32 - d) * 3.1).clamp(0., 1.));
                 color = pupil.lerp(color, ((d - 5.34) / 0.90).clamp(0., 1.));
             }
             color *= 0.885 - 0.54 * v.powi(3) - 0.16 * (1. - v).powi(4) - 0.104 * t.powi(4);
