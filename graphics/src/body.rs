@@ -80,19 +80,34 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         2 => (12., 7.),
         _ => (31., 25.),
     };
-    let shell = |y: f32, a: f32| {
+    let cloth = |y: f32, a: f32| {
         let [w, f, b] = section(torso, y);
         let (s, z) = a.sin_cos();
         // Cloth pulls diagonally between the underarm and waist,
         // gathers above the ribbed hem, and follows the clavicles.
         let x = (s * w).abs();
         let belt = y - hem;
-        let fold = pulse((belt - 83.) / 66.);
-        let ripple = (belt * 0.106 + 2.7 * s - 4.6 * z + 1.3 * (5. * a).sin()).sin();
-        let pleat = pulse((y - 1235. - (x - 145.) * 0.76) / 49.) * s.powi(4);
-        let ease = fold * (ripple * 2.2 + 1.7)
-            + pleat * 2.4 * (0.133 * y - 0.11 * x).cos()
-            + if jacket { 8. } else { 0. };
+        // Fold ridges and their sharper valleys fan out from the two
+        // underarms. A small offset in the gather point on either side
+        // avoids repeating the same crease in mirror image.
+        let tip = x - 82.;
+        let sweep = y - 1200. - 0.38 * tip - 0.004 * tip * tip + 21. * s + 15. * z;
+        let draw =
+            (5.1 - 1.2 * s) * crease(sweep / (15. + 4. * s)) * pulse((tip - 17. + 26. * s) / 52.)
+                + 3.6
+                    * crease((sweep - 48. + 0.29 * tip + 13. * z + 6. * s) / 13.)
+                    * pulse((tip - 31. - 10. * s) / 36.)
+                + 4.1
+                    * crease((sweep + 58. - 0.25 * tip + 21. * s) / 17.)
+                    * pulse((tip - 17. - 15. * s) / 50.);
+        let belt_pull = belt + 14. * s - 19. * s * s + 12. * z;
+        let gather = (2.6 * pulse((belt - 85.) / 65.)
+            + (5.9 + 1.7 * s) * crease((belt_pull - 69. + 11. * s * z) / 15.)
+            + (5.2 - 2.9 * s) * crease((belt_pull - 113. - 13. * s * z) / 24.)
+            + 3.6 * crease((belt_pull - 135. - 0.21 * tip) / 14.) * pulse((tip - 20.) / 39.))
+            * (1. - pulse(belt / 35.));
+        let relief = draw + gather;
+        let ease = relief + if jacket { 8. } else { 0. };
         let slope = ((y - 1322.) / 160.).max(0.).powi(2);
         let lift = 7. * pulse((y - 1435.) / 28.) * s.powi(4);
         let height = y - (drop + scoop * z) * slope + lift;
@@ -101,12 +116,14 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         let back_relief = pulse((x - 85.) / 51.) * pulse((height - 1330.) / 73.);
         let tailoring = z.max(0.) * ((11. + chest * 0.23) * chest_relief + 3.4 * clavicle)
             + z.min(0.) * 8. * back_relief;
-        vec3(
+        let p = vec3(
             s * (w + ease),
             height,
             0.5 * (f + b + (f - b) * z) + z * ease + tailoring,
-        )
+        );
+        (p, 1. + 0.015 * relief)
     };
+    let shell = |y, a| cloth(y, a).0;
     // Open the side of each panel at the armhole. Angle and elevation
     // are sampled in the same circular order as the sleeve boundary.
     for panel in [0., TAU * 0.5] {
@@ -121,7 +138,7 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
                 - (below - hem) * ROWS.saturating_sub(j) as f32 / ROWS as f32
                 + (1482. - above) * j.saturating_sub(ROWS + opening_rows) as f32 / 12.;
             let a = panel + (i as f32 / 26. - 1.) * (OPENING * breadth).acos();
-            let p = shell(y, a);
+            let (p, drape) = cloth(y, a);
             let mut dye = shirt;
             if crew && y > 1333. {
                 dye = shirt.lerp(rgb(212., 208., 195.), 0.67);
@@ -141,7 +158,7 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
                 - 0.10 * a.sin().powi(8)
                 - 0.21 * pulse((band - 29.) / 3.)
                 - ribbing * (0.044 + 0.036 * (48. * a).cos());
-            (p, dye * shade)
+            (p, dye * shade * drape)
         });
     }
     if jacket {
@@ -428,6 +445,11 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3, shell: &impl Fn(f32, f32)
             tone * shade,
         )
     });
+}
+// Offset the ridge from the sharper trough so grazing light catches
+// one side of a compression fold and casts a line of shade beneath it.
+fn crease(t: f32) -> f32 {
+    pulse(t) - 0.82 * pulse((t + 1.02) * 1.5)
 }
 fn pulse(x: f32) -> f32 {
     (-x * x).exp()
