@@ -498,3 +498,27 @@ fn ear_rim_rolls_over_a_recess_before_the_inner_fold() {
         );
     }
 }
+
+#[test]
+fn the_ear_canal_sits_between_two_projecting_cartilage_pads() {
+    let mesh = graphics::model(&Character::default());
+    let surface = |y: f32, z: f32| {
+        mesh.vertices
+            .iter()
+            .filter(|v| {
+                v.material == 0.
+                    && (1000. * v.position[1] - y).abs() < 1.4
+                    && (1000. * v.position[2] - z).abs() < 1.4
+            })
+            .map(|v| v.position[0] * 1000.)
+            .reduce(f32::max)
+            .unwrap()
+    };
+    let tragus = surface(1606., 17.);
+    let notch = surface(1599., 13.);
+    let antitragus = surface(1596., 9.);
+    assert!(
+        tragus > notch + 4. && antitragus > notch + 4.,
+        "tragus {tragus}, notch {notch}, antitragus {antitragus}"
+    );
+}

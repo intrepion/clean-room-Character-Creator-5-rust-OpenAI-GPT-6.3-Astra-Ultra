@@ -774,13 +774,19 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
             let antihelix = fall((t - 0.39 + 1.16 * h * h) / 0.158) * fall((h - 0.035) / 0.63);
             let fork = bump((t + 0.08) / 0.44, (h - 0.36 + 0.21 * t) / 0.094);
             let spur = bump((t + 0.44) / 0.375, (h - 0.126 + 0.14 * t) / 0.087);
-            let tragus = bump((t + 0.665) / 0.18, (h + 0.117) / 0.159);
+            // The intertragic notch cuts back towards the ear canal.
+            // Either side of it projects from the concha above the lobe.
+            let tragus = bump((t + 0.564) / 0.156, (h + 0.105) / 0.135);
+            let antitragus = bump((t + 0.056) / 0.232, (h + 0.415 - 0.17 * t) / 0.119);
+            let notch = bump((t + 0.34) / 0.12, (h + 0.344 - 0.25 * t) / 0.159);
             let lobe = bump((t + 0.24) / 0.45, (h + 0.68) / 0.2);
             let relief = 7.15 * helix - 2.65 * scapha
                 + 4.6 * antihelix
                 + 3.5 * fork
                 + 4.4 * spur
-                + 5.4 * tragus
+                + 7.2 * tragus
+                + 4.65 * antitragus
+                - 2.48 * notch
                 - 3.15 * concha
                 + 2.5 * lobe;
             let extent = out * scale * 6.65 + out.max(0.) * relief;
@@ -788,7 +794,9 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
             let z = 3. - t * (16.7 + 3.1 * h) - 6.5 * h + 0.36 * extent;
             let light = 0.81 + 0.20 * helix - 0.23 * scapha + 0.15 * antihelix
                 - 0.21 * concha
-                - 0.43 * aperture
+                - 0.51 * aperture
+                - 0.16 * notch
+                + 0.17 * antitragus
                 + 0.1 * (lobe + fork + spur + tragus);
             (
                 vec3(x * side, 1609. + 31. * h, z),
