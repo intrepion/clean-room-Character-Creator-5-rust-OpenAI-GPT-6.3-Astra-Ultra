@@ -684,10 +684,20 @@ fn trousers(mesh: &mut Mesh, side: f32, hips: f32, waist: f32, leg: f32) {
         let a = angles[if side > 0. { i } else { 52 - i }];
         let (s, c) = (a * TAU).sin_cos();
         let (outer, bridge) = (a * std::f32::consts::PI).sin_cos();
-        let fold = 3.9 * pulse((y - 121.) / 42.) * (0.157 * y + 2.8 * c).sin()
-            + (4.0 - 2.5 * s) * pulse((y - knee + 7.) / 55.) * (0.129 * y + c * 2.8 + s).cos()
-            + 1.7 * pulse((y - rise - 32.) / 57.) * (0.091 * y + c * 3.2).cos();
-        let radius = width + fold;
+        // Keep folds continuous across the fly but stagger the cloth
+        // compression along each knee and over the instep.
+        let bias = side * outer;
+        let cuff = y - 128. + 13. * c + 8. * bias;
+        let bent = y - knee + 19. * c - 13. * bias;
+        let tug = y - rise + 34. * c + 11. * bias + 18. * s;
+        let fold = 4.9 * crease(cuff / 15.)
+            + 3.3 * crease((cuff - 45. - 29. * c) / 21.)
+            + (4.5 - 2.1 * s) * crease((bent - 17. + 11. * s) / 15.)
+            + (4.6 - 1.1 * s) * crease((bent + 34. - 25. * c) / 21.)
+            + (2.3 + 1.2 * s * s) * crease((tug - 65.) / 15.)
+            + 1.4 * crease((tug - 119. - 28. * c) / 18.)
+            + 2.5 * crease((tug - 14. + 9. * c) / 22.);
+        let radius = width + fold * (1. - 0.64 * pulse((y - rise - 47.) / 101.));
         let ankle = (1. - y / knee).max(0.);
         let thigh = ((y - knee) / (rise - knee)).clamp(0., 1.);
         let gap =
@@ -701,9 +711,8 @@ fn trousers(mesh: &mut Mesh, side: f32, hips: f32, waist: f32, leg: f32) {
         let fly =
             pulse((a - 0.037) / 0.004) * pulse(((y - rise - 123.) / 69.).powi(4)) * side.max(0.);
         let seam = 1.7 * lip - 1.8 * opening - 1.1 * fly;
-        let dye = 1.
-            - 0.44 * opening
-            - 0.28 * fly
+        let dye = 1. - 0.44 * opening - 0.28 * fly
+            + 0.10 * s.max(0.) * pulse((y - knee - 78.) / 259.)
             - 0.21 * pulse((y - 85.) / 3.)
             - 0.11 * pulse((a - 0.5) / 0.025)
             - 0.18 * pulse(lateral * 9.)

@@ -295,3 +295,32 @@ fn the_back_hem_covers_the_boot_without_exposing_the_heel_counter() {
         }
     }
 }
+
+#[test]
+fn trouser_legs_bunch_separately_at_the_thigh_knee_and_ankle() {
+    let mesh = model(&Character::default());
+    for y in [0.159, 0.478, 0.776] {
+        let front = |side: f32, h: f32| {
+            mesh.vertices
+                .iter()
+                .filter(|v| {
+                    let [x, b, _] = v.position;
+                    (side * x - 0.084).abs() < 0.019 && (b - h).abs() < 0.006
+                })
+                .map(|v| v.position[2])
+                .reduce(f32::max)
+                .unwrap()
+        };
+        let delta = (-4..=4)
+            .map(|k| {
+                let h = y + k as f32 * 0.009;
+                (front(1., h) - front(-1., h)).abs()
+            })
+            .reduce(f32::max)
+            .unwrap();
+        assert!(
+            (0.002..0.015).contains(&delta),
+            "at height {y}, cloth difference {delta}"
+        );
+    }
+}
