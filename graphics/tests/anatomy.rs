@@ -291,3 +291,31 @@ fn cheek_does_not_show_through_the_closed_mouth() {
     }
     assert!(tested > 60);
 }
+
+#[test]
+fn the_widest_aging_jaw_still_tapers_below_the_cheek() {
+    let mut c = Character::default();
+    c.set("age", 100).unwrap();
+    c.set("cheeks", -100).unwrap();
+    c.set("hair", 2).unwrap();
+    let widths = |jaw| {
+        let mut edit = c.clone();
+        edit.set("jaw", jaw).unwrap();
+        let mesh = graphics::model(&edit);
+        [27., 38., 49., 58., 66.].map(|level| {
+            mesh.vertices
+                .iter()
+                .filter(|v| v.material == 0. && (v.position[1] * 1000. - 1510. - level).abs() < 1.)
+                .map(|v| 1000. * v.position[0])
+                .reduce(f32::max)
+                .unwrap()
+        })
+    };
+    let narrow = widths(-100);
+    let wide = widths(100);
+    // A broad jaw with an aged jowl should still turn in smoothly as
+    // it approaches the chin, instead of jutting out below the ear.
+    assert!(wide.windows(2).all(|p| p[1] > p[0]), "{wide:?}");
+    assert!(wide[0] < 0.83 * wide[4], "{wide:?}");
+    assert!(wide[1] - narrow[1] > 12., "jaw range {narrow:?} {wide:?}");
+}
