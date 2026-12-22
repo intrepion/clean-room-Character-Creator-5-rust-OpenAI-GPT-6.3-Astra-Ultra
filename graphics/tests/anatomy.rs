@@ -173,7 +173,7 @@ fn nostril_shadow_belongs_to_the_continuous_nose_surface() {
         }
         // A separate floating patch can turn into a black flake in profile.
         let mut edges = vec![Vec::<usize>::new(); connected.len()];
-        for tri in mesh.indices.chunks_exact(3) {
+        for tri in mesh.indices.as_chunks::<3>().0 {
             for j in 0..3 {
                 edges[tri[j] as usize].push(tri[(j + 1) % 3] as usize);
             }
@@ -231,7 +231,7 @@ fn cheekbone_turns_smoothly_toward_the_ear() {
     // Trace the transition at the outside edge of the cheek. An abrupt
     // change in the normal looks like a vertical crease across the temple.
     let mut worst = 0f32;
-    for tri in m.indices.chunks_exact(3) {
+    for tri in m.indices.as_chunks::<3>().0 {
         for j in 0..3 {
             let v = m.vertices[tri[j] as usize];
             let w = m.vertices[tri[(j + 1) % 3] as usize];
