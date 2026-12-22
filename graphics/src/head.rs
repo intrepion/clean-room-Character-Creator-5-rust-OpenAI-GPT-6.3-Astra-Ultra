@@ -1051,13 +1051,19 @@ fn variation(index: u32, channel: u32) -> f32 {
 
 fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, bob: bool) {
     let last = (guides.len() - 1) as f32;
+    let gap = |s: f32| 0.90 + 0.39 * (s * 7.).sin() + 0.27 * (s * 19.).sin();
     // s advances from the forehead to the nape. v runs along a lock.
     // Invert winding on the right so that the surface faces out.
     let path = |s: f32, v: f32| {
         let mut p = spline(guides.len(), s, |i| {
             let guide = guides[i];
             spline(guide.len(), v * (guide.len() - 1) as f32, |j| {
-                Vec3::from(guide[j].map(f32::from))
+                let anchor = if j == 0 && !bob {
+                    SWEEP[i][0]
+                } else {
+                    guide[j]
+                };
+                Vec3::from(anchor.map(f32::from))
             })
         });
         if bob {
@@ -1070,15 +1076,39 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
             p.z += 5. * (s * 1.4 + v * 7.).sin() * v * side;
         }
         // Expose a narrow part at the roots before the locks gain volume.
-        let opening = (1. - v * 5.).max(0.).powi(2);
-        let crown = 1.0 - fall(s * 0.5);
-        p.z += (1.8 - 0.55 * s) * opening;
-        p.y += (0.34 + crown * 3.9) * opening;
-        p.x += side * opening * (0.43 + 0.32 * (s * 7.).sin());
+        if v < 0.2 {
+            let opening = (1. - v * 5.).powi(2);
+            let crown = 1.0 - fall(s * 0.5);
+            p.z += (1.8 - 0.55 * s) * opening;
+            p.y += (0.34 + crown * 3.9) * opening;
+            if bob {
+                let arc = opening * fall((s - 2.1) / 0.88);
+                p.z += 5.8 * arc;
+                p.y += 2.1 * arc;
+            }
+            let meander = 0.78 * (s * 2.6).cos() + 0.38 * (s * 8.).sin() + 0.15 * (s * 15.).cos();
+            p.x += opening * (side * gap(s) + meander);
+        }
         p.x *= face.width;
         p.y += 1510.;
         p
     };
+    // The two sets of roots meet on a narrow strip of scalp. Match
+    // its depth to the guide at the root so there is no empty wedge
+    // when the part is seen from a grazing angle.
+    if side > 0. {
+        mesh.patch(6, 88, false, HAIR, |u, v| {
+            let s = v * last * 0.76;
+            let mut p = path(s, 0.);
+            let x = 2. * u - 1.;
+            let inset = 0.5 + 1.2 * x * x;
+            p.x += face.width * (3. * x - gap(s));
+            p.y -= inset;
+            p.z -= inset * 0.56;
+            let light = 0.71 * fall(x * 2.3) * (1. - v.powi(3));
+            (p, (hair * 0.62).lerp(face.skin, light))
+        });
+    }
     let locks = if bob {
         90
     } else if side < 0. {
@@ -1139,8 +1169,9 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
                 let lift = (t * TAU * 0.5).sin().max(0.).sqrt();
                 let u = s + 0.083 * wave * lift + r(6) * t * 0.17;
                 let p = path(u, v);
-                let tangent = path(u, v + 0.003) - path(u, v - 0.003);
-                let lateral = (path(u + 0.01, v) - path(u - 0.01, v)) * -side;
+                // Use the centre as the first sample of each derivative.
+                let tangent = path(u, v + 0.003) - p;
+                let lateral = (path(u + 0.01, v) - p) * -side;
                 normal = lateral.cross(tangent).normalize_or_zero();
                 across = tangent.cross(normal).normalize_or_zero();
                 let loose = if fine { 1.44 + 1.77 * r(8) } else { 0.0 };
@@ -1159,8 +1190,11 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
                         point.y -= bend * (0.80 - 0.19 * side);
                     }
                 }
+                point.x += (r(18) * 0.70 - 0.16 * side) * (1. - t * 7.).max(0.);
                 width = spread * (1. - 0.96 * t.powi(8)) * (0.70 + 0.51 * lift);
-                color = tone * (0.55 + 0.45 * (t * 5.).min(1.) + 0.07 * wave);
+                color = tone * (0.66 + 0.38 * (t * 6.).min(1.) + 0.07 * wave);
+                let root = (1. - t * 26.).max(0.) * (1. - (s / last).powi(2)).max(0.);
+                color = color.lerp(face.skin, root * (0.36 + r(19) * 0.27));
             }
             let x = a as f32 * 2. / segments as f32 - 1.;
             let ridge = 1. - x * x;

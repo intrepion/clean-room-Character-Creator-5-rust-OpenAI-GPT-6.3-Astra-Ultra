@@ -248,3 +248,25 @@ fn hairline_follows_the_skin_across_the_temples() {
         );
     }
 }
+
+#[test]
+fn parted_styles_keep_a_visible_scalp_line_on_the_crown() {
+    let mut c = Character::default();
+    for (style, part) in [(3, 0.008), (0, 0.034)] {
+        c.set("hair", style).unwrap();
+        let m = model(&c);
+        let roots = m
+            .vertices
+            .iter()
+            .filter(|v| {
+                let [x, y, z] = v.position;
+                v.material == 2.
+                    && (x - part).abs() < 0.008
+                    && y > 1.715
+                    && (0.01..0.05).contains(&z)
+                    && v.color[0] > 0.40
+            })
+            .count();
+        assert!(roots > 32, "style {style}, {roots} highlighted roots");
+    }
+}
