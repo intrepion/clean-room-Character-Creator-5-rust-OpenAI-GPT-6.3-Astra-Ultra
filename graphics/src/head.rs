@@ -1296,22 +1296,27 @@ fn crop(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) {
         let (origin, n) = scalp(t, v);
         let lateral = vec3(t.cos(), 0., -t.sin());
         let up = n.cross(lateral).normalize();
-        let flow = vec3(-0.47, -0.55, 0.63);
+        // A short crop follows the skull towards the ear on the sides.
+        // Longer, lifted hairs comb forwards from the crown in small groups.
+        let tuft = (t * 14. + (t * 5.).cos() + v * 9.).sin();
+        let lift = 1. + 0.24 * tuft + 0.18 * r(7);
+        let flow = vec3(-0.46, -0.68, 0.24 + 0.6 * n.y.max(0.));
         let tangent =
-            (flow - n * flow.dot(n) + lateral * (0.39 * r(1)) + up * (0.29 * r(2))).normalize();
+            (flow - n * flow.dot(n) + lateral * (0.23 * r(1) + 0.23 * tuft) + up * (0.21 * r(2)))
+                .normalize();
         let across = tangent.cross(n);
-        let fade = 0.26 + 0.74 * (v * 6.).min(1.);
-        let length = (8.1 + 3.6 * r(3)) * fade;
-        let width = 1.52 + 0.72 * r(4);
-        let tone = hair * (0.94 + 0.18 * r(5));
+        let fade = (0.19 + 0.81 * (v * 4.7).min(1.)) * (0.9 + 0.24 * n.y);
+        let length = (12.8 + 4.9 * r(3) + 3. * tuft) * fade;
+        let width = (0.46 + 0.21 * r(4)) * fade;
+        let tone = hair * (1. + 0.19 * r(5) + 0.09 * tuft);
         mesh.patch(1, 2, false, HAIR, |u, h| {
-            let x = (2. * u - 1.) * (1.022 - h);
-            let arch = h * (1.8 - 1.1 * h);
+            let x = (2. * u - 1.) * (1.032 - h);
+            let arch = h * (1.72 - 0.82 * h);
             let p = origin
                 + tangent * (length * h)
-                + across * (width * x + r(6) * h * h)
-                + n * (((3.5 + 1.85 * r(7)) * fade) * arch - 0.8);
-            (p, tone * (0.61 + 0.34 * h + 0.12 * x))
+                + across * (width * x + (r(6) + tuft) * h * h)
+                + n * (4.2 * lift * fade * arch - 0.39);
+            (p, tone * (0.67 + 0.40 * h + 0.12 * x))
         });
     }
 }
