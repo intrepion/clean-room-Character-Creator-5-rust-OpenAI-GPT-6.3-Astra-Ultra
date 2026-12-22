@@ -263,3 +263,35 @@ fn trouser_pocket_stitching_runs_from_the_side_towards_the_waist() {
         }
     }
 }
+
+#[test]
+fn the_back_hem_covers_the_boot_without_exposing_the_heel_counter() {
+    for leg in [-100, 0, 100] {
+        let mut c = Character::default();
+        c.set("legs", leg).unwrap();
+        let mesh = model(&c);
+        for side in [-1., 1.] {
+            for y in [0.082, 0.089, 0.096, 0.104] {
+                let back = |denim: bool| {
+                    mesh.vertices
+                        .iter()
+                        .filter(|v| {
+                            let [x, h, _] = v.position;
+                            (side * x - 0.087).abs() < 0.018
+                                && (h - y).abs() < 0.005
+                                && (v.color[2] > v.color[0]) == denim
+                        })
+                        .map(|v| v.position[2])
+                        .reduce(f32::min)
+                        .unwrap()
+                };
+                assert!(
+                    back(true) < back(false) - 0.002,
+                    "leg {leg}, y {y}, hem {} boot {}",
+                    back(true),
+                    back(false)
+                );
+            }
+        }
+    }
+}
