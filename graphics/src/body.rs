@@ -268,8 +268,12 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
                 + 3. * t * t * cap * upper
                 + 3. * t * cap * cap * crown
                 + attach * cap.powi(3);
-            let ripple =
-                2.9 * pulse((cap - 0.56) / 0.22) * (18. * cap + 3. * z).sin() * (1. - slope);
+            let ripple = 11.6
+                * t
+                * cap
+                * pulse((cap - 0.56) / 0.22)
+                * (18. * cap + 3. * z).sin()
+                * (1. - slope);
             p += vec3(s, 0., z) * ripple;
             let dye = 0.97 - 0.135 * pulse((cap - 1.) / 0.038) - 0.25 * (1. - slope).powi(5) * cap
                 + 0.027 * ripple;

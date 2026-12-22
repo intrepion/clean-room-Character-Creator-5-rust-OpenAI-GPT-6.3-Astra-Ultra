@@ -138,11 +138,12 @@ impl Armature {
         if y >= 1480. {
             return Weight::pair(3, 4, y - 1522., 41.);
         }
-        if y >= 1350. {
-            return Weight::pair(2, 3, y - 1450., 35.);
+        // Keep the entire armhole attached to the chest on both panels.
+        if y >= 1275. {
+            return Weight::pair(2, 3, y - 1456., 22.);
         }
         if y >= elevation(1) + 80. {
-            return Weight::pair(1, 2, y - 1210., 92.);
+            return Weight::pair(1, 2, y - 1210., 65.);
         }
         Weight::pair(0, 1, y - elevation(1), 80.)
     }

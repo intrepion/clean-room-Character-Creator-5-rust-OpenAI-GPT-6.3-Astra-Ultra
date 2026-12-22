@@ -4,7 +4,7 @@ use graphics::{Mesh, model};
 // Probe the garment surface along a horizontal ray in the shared output.
 fn crossings(mesh: &Mesh, x: f32, y: f32) -> usize {
     let mut n = 0;
-    for triangle in mesh.indices.chunks_exact(3) {
+    for triangle in mesh.indices.as_chunks::<3>().0 {
         let [a, b, c] = [0, 1, 2].map(|i| mesh.vertices[triangle[i] as usize].position);
         let edge =
             |p: [f32; 3], q: [f32; 3]| (x - p[0]) * (q[1] - p[1]) - (y - p[1]) * (q[0] - p[0]);
@@ -222,4 +222,44 @@ fn crew_yoke_follows_an_unbroken_edge_across_the_chest() {
             "visible steps in yoke {seam:?}"
         );
     }
+}
+
+#[test]
+fn duplicate_panel_edges_share_joint_weights_in_the_export() {
+    let binary = graphics::rigged_glb(&Character::default());
+    let length = u32::from_le_bytes(binary[12..16].try_into().unwrap()) as usize;
+    let json: serde_json::Value = serde_json::from_slice(&binary[20..20 + length]).unwrap();
+    let data = &binary[28 + length..];
+    let attr = &json["meshes"][0]["primitives"][0]["attributes"];
+    let stream = |key: &str, size: usize| {
+        let accessor = &json["accessors"][attr[key].as_u64().unwrap() as usize];
+        let view = &json["bufferViews"][accessor["bufferView"].as_u64().unwrap() as usize];
+        let start = (view["byteOffset"].as_u64().unwrap_or(0)
+            + accessor["byteOffset"].as_u64().unwrap_or(0)) as usize;
+        let stride = view["byteStride"].as_u64().map_or(size, |s| s as usize);
+        let count = accessor["count"].as_u64().unwrap() as usize;
+        (0..count).map(move |index| &data[start + index * stride..][..size])
+    };
+    let mut edges = std::collections::HashMap::new();
+    let mut matched = 0;
+    for ((p, bones), weights) in stream("POSITION", 12)
+        .zip(stream("JOINTS_0", 4))
+        .zip(stream("WEIGHTS_0", 16))
+    {
+        let site = [0, 4, 8].map(|offset| {
+            (100000. * f32::from_le_bytes(p[offset..offset + 4].try_into().unwrap())).round() as i32
+        });
+        if site[0].abs() > 9000
+            && (127500..143300).contains(&site[1])
+            && let Some((b, w)) = edges.insert(site, (bones, weights))
+        {
+            assert_eq!(
+                (b, w),
+                (bones, weights),
+                "misaligned shoulder binding at {site:?}"
+            );
+            matched += 1;
+        }
+    }
+    assert!(matched > 75, "only {matched} matches");
 }
