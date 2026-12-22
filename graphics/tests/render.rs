@@ -297,3 +297,36 @@ fn brown_locks_reflect_neutral_light_along_the_crown() {
     println!("Reflected samples {sheen}");
     assert!((350..7100).contains(&sheen));
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn close_straight_locks_resolve_into_individual_fibres() {
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    c.set("hair_color", 1).unwrap();
+    let view = View {
+        zoom: 7.8,
+        center: 0.980,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+    let red = |x: usize, y: usize| frame[(y * 512 + x) * 4] as i32;
+    // The locks either side of the part run across the frame.
+    // Count small, locally distinct filaments inside the larger locks.
+    for start in [48, 390] {
+        let filaments = (36..148)
+            .flat_map(|y| (start..start + 94).map(move |x| (x, y)))
+            .filter(|&(x, y)| {
+                let a = red(x, y - 2);
+                let b = red(x, y);
+                let c = red(x, y + 2);
+                b > a.max(c) + 10 || b + 10 < a.min(c)
+            })
+            .count();
+        println!("resolved fibres {filaments}");
+        assert!(
+            filaments > 1050 && filaments < 6100,
+            "{filaments} local extrema at {start}"
+        );
+    }
+}

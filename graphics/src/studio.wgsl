@@ -40,15 +40,17 @@ struct Fragment {
     @location(1) normal: vec3f,
     @location(2) color: vec3f,
     @location(3) kind: f32,
+    @location(4) guide: vec4f,
 }
 @vertex fn vertex(@location(0) p: vec3f, @location(1) n: vec3f,
-                  @location(2) color: vec3f, @location(3) kind: f32) -> Fragment {
+                  @location(2) color: vec3f, @location(3) kind: f32, @location(4) guide: vec4f) -> Fragment {
     var out: Fragment;
     out.clip = select(studio.camera * vec4f(p,1.), vec4f(p,1.), kind < -0.5);
     out.position = p;
     out.normal = n;
     out.color = color;
     out.kind = kind;
+    out.guide = guide;
     return out;
 }
 fn output_color(linear: vec3f) -> vec4f {
@@ -101,8 +103,18 @@ fn weave(uv: vec2f, knit: bool) -> f32 {
     return select(0.53*twill,0.54*wale+0.55*stitch,knit);
 }
 
+// Interpolated random bands run along the lock from root to tip.
+// The patch coordinate carries a different phase for every lock.
+fn line(x: f32) -> f32 {
+    let cell=floor(x);
+    return mix(grain(vec3f(cell, 2., 7.)),grain(vec3f(cell+1., 2., 7.)),
+               smoothstep(0.,1.,fract(x)));
+}
+
 @fragment fn fragment(input: Fragment) -> @location(0) vec4f {
     let p = input.position;
+    let strand=input.guide.w*10.92233;
+    let strand_width=fwidth(strand);
     let footprint=length(fwidth(p));
     if input.kind < -0.5 {
         let uv = (input.clip.xy-studio.frame.xy)/studio.frame.zw;
@@ -128,6 +140,15 @@ fn weave(uv: vec2f, knit: bool) -> f32 {
     let mm=p*studio.anatomy.x;
     let face=vec2f(abs(mm.x)*studio.anatomy.y,mm.y-1510.);
     let front=smoothstep(22.,59.,mm.z);
+    let combed=hair && dot(input.guide.xyz,input.guide.xyz)>0.1;
+    var fibres=0.;
+    if combed {
+        let bundle=line(strand*1.117);
+        let wisps=line(strand*3.72+bundle*0.29)*(1.-smoothstep(0.18,0.54,strand_width));
+        let filaments=line(strand*9.3+wisps*0.34)*(1.-smoothstep(0.044,0.24,strand_width));
+        fibres=0.35*bundle+0.78*wisps+1.02*filaments;
+        color*=exp(1.45*fibres);
+    }
     var sheen=1.;
     var oil=0.;
     if skin || lip {

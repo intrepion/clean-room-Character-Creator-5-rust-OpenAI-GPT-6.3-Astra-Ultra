@@ -1199,7 +1199,7 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
         let mut normal = Vec3::ZERO;
         let mut width = 0.;
         let mut color = Vec3::ZERO;
-        mesh.patch_indexed(segments, rows, false, HAIR, |a, b| {
+        mesh.strand_indexed(segments, rows, |a, b| {
             if a == 0 {
                 let t = b as f32 / rows as f32;
                 let v = t * reach;
@@ -1365,7 +1365,7 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         let to =
             head(a + flow, p.y - 1510. - length * (1. - 0.25 * fringe)) + n * (0.85 + 0.56 * r(10));
         let curl = (r(9) * 0.61 + s * 0.4) * 2.2;
-        mesh.patch(1, 5, false, HAIR, |u, t| {
+        mesh.strand(1, 5, |u, t| {
             let x = (2. * u - 1.) * width * (1.04 - t.powi(2));
             let arc = t * (1. - t) * 4.;
             let d = -0.36 * (1. - t) + arc * lift;
@@ -1421,7 +1421,7 @@ fn crop(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) {
         let length = (12.8 + 4.9 * r(3) + 3. * tuft) * fade;
         let width = (0.46 + 0.21 * r(4)) * fade;
         let tone = hair * (1. + 0.19 * r(5) + 0.09 * tuft);
-        mesh.patch(1, 2, false, HAIR, |u, h| {
+        mesh.strand(1, 2, |u, h| {
             let x = (2. * u - 1.) * (1.032 - h);
             let arch = h * (1.72 - 0.82 * h);
             let p = origin
@@ -1469,7 +1469,7 @@ fn curls(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) 
                 tint * (0.54 + arch * 0.42 - edge * edge * 0.18 + 0.13 * c + 0.23 * fine),
             )
         };
-        mesh.patch(2, 11, false, HAIR, |u, h| coil(u, h, 0.));
-        mesh.patch(1, 11, false, HAIR, |u, h| coil(u, h, 1.));
+        mesh.strand(2, 11, |u, h| coil(u, h, 0.));
+        mesh.strand(1, 11, |u, h| coil(u, h, 1.));
     }
 }
