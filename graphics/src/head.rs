@@ -1290,10 +1290,13 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
         } else {
             0.999 + r(2) * 0.12
         };
+        // Only a few fine fibres lift far from their parent locks.
+        // Narrowing them as they leave stops the outline reading as wire.
+        let lift_free = if fine { r(8).max(0.).powi(3) } else { 0. };
         let spread = if fringe {
             0.105 + 0.055 * r(4)
         } else if fine {
-            0.146 + 0.073 * r(4)
+            (0.137 + 0.060 * r(4)) * (1. - 0.63 * lift_free)
         } else {
             (248. + 55. * r(4)) / locks as f32
         };
@@ -1318,14 +1321,18 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
                 let lateral = (path(u + 0.01, v) - p) * -side;
                 normal = lateral.cross(tangent).normalize_or_zero();
                 across = tangent.cross(normal).normalize_or_zero();
-                let loose = if fine { 1.20 + 2.80 * r(8) } else { 0.0 };
+                let loose = if fine {
+                    1.20 + 2.30 * r(8) + lift_free * (4.46 + 2.25 * (t * 11. + s * 3.2).sin())
+                } else {
+                    0.
+                };
                 let ripple = 1.55 * (1.5 * s + wave + t * 5.).cos()
                     + 1.06 * r(7)
                     + 0.87 * turn
                     + 0.58 * (17. * s + t * 9.1).cos();
                 point = p
                     + normal * (ripple + loose) * lift
-                    + across * ((r(9) * t + wave * lift) * (2.17 + loose * 0.77));
+                    + across * ((r(9) * t + wave * lift) * (2.17 + loose * 0.64));
                 // Loose face-framing fibres bow away from the main lock.
                 if fringe {
                     let bend = lift * (4.74 + 4.59 * r(15) + 3.27 * wave);

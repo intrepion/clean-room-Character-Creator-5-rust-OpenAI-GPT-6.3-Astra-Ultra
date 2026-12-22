@@ -501,3 +501,42 @@ fn short_fine_tips_lift_free_of_the_part() {
         );
     }
 }
+
+#[test]
+fn fine_fibres_break_up_the_smooth_skyline_over_both_temples() {
+    let mut c = Character::default();
+    for style in [0, 3] {
+        c.set("hair", style).unwrap();
+        let m = model(&c);
+        // Compare free shafts against the height of the broad locks
+        // immediately below them, using a 2 mm bin either side.
+        let mut crest = [0_f32; 111];
+        let mut wisps = [0_f32; 111];
+        for q in m.indices.as_chunks::<6>().0 {
+            let a = m.vertices[q[0] as usize];
+            let b = m.vertices[q[1] as usize];
+            let [x, y, z] = a.position;
+            if a.material != 2. || y < 1.70 || z < -0.04 {
+                continue;
+            }
+            let width = Vec3::from(a.position).distance(b.position.into());
+            let i = (x * 500. + 55.) as usize;
+            if width < 0.00025 {
+                wisps[i] = wisps[i].max(y);
+            } else if width > 0.00065 {
+                crest[i] = crest[i].max(y);
+            }
+        }
+        let mut lifted = [0; 2];
+        for i in 1..110 {
+            let lower = crest[i - 1].max(crest[i]).max(crest[i + 1]);
+            if lower > 0. && wisps[i] > lower + 0.002 {
+                lifted[usize::from(i > 55)] += 1;
+            }
+        }
+        assert!(
+            lifted.iter().all(|n| *n >= 12),
+            "style {style} has {lifted:?} raised strands"
+        );
+    }
+}
