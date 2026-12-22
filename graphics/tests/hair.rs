@@ -300,3 +300,17 @@ fn short_styles_feather_at_the_nape_above_the_neck() {
         assert!(tips > 45, "style {style}, nape tips {tips}");
     }
 }
+
+#[test]
+fn overlapping_hair_mutes_the_glare_of_exposed_scalp_along_a_part() {
+    let mut c = Character::default();
+    for style in [0, 3] {
+        c.set("hair", style).unwrap();
+        let bright = model(&c)
+            .vertices
+            .into_iter()
+            .filter(|v| v.material == 2. && v.position[1] > 1.71 && v.color[0] > 0.55)
+            .count();
+        assert!(bright < 10, "style {style}, {bright} unshaded root samples");
+    }
+}

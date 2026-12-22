@@ -1077,7 +1077,7 @@ fn variation(index: u32, channel: u32) -> f32 {
 
 fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, bob: bool) {
     let last = (guides.len() - 1) as f32;
-    let gap = |s: f32| 0.90 + 0.39 * (s * 7.).sin() + 0.27 * (s * 19.).sin();
+    let gap = |s: f32| 0.73 + 0.32 * (s * 7.).sin() + 0.26 * (s * 19.).sin();
     // s advances from the forehead to the nape. v runs along a lock.
     // Invert winding on the right so that the surface faces out.
     let path = |s: f32, v: f32| {
@@ -1131,7 +1131,7 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
             p.x += face.width * (3. * x - gap(s));
             p.y -= inset;
             p.z -= inset * 0.56;
-            let light = 0.71 * fall(x * 2.3) * (1. - v.powi(3));
+            let light = 0.56 * fall(x * 2.43) * (1. - v.powi(3));
             (p, (hair * 0.62).lerp(face.skin, light))
         });
     }
@@ -1175,7 +1175,7 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
         let tone = hair * (1. + 0.17 * r(1) + 0.06 * (s * 14.).sin());
         let reach = 0.999 + r(2) * (if bob { 0.070 } else { 0.12 });
         let spread = if fringe {
-            0.114 + 0.059 * r(4)
+            0.105 + 0.055 * r(4)
         } else if fine {
             0.146 + 0.073 * r(4)
         } else {
@@ -1230,7 +1230,7 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
                 width = spread * (1. - 0.988 * t.powi(5)) * (0.61 + 0.58 * lift);
                 color = tone * (0.66 + 0.38 * (t * 6.).min(1.) + 0.07 * wave);
                 let root = (1. - t * 26.).max(0.) * (1. - (s / last).powi(2)).max(0.);
-                color = color.lerp(face.skin, root * (0.36 + r(19) * 0.27));
+                color = color.lerp(face.skin, root * (0.33 + r(19) * 0.24));
             }
             let x = a as f32 * 2. / segments as f32 - 1.;
             let ridge = 1. - x * x;
