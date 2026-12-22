@@ -172,8 +172,17 @@ fn region(delta: vec2f, extent: vec2f) -> f32 {
         result+=vec3f(0.025,0.033,0.042)*pow(shoulder,9.)*sheen*occlusion;
         result+=color*vec3f(0.076,0.033,0.016)*exp(-8.*ndl*ndl);
     } else if eye {
-        result+=vis*(pow(ndh,910.)*1.25+pow(ndh,72.)*0.068);
-        result+=vec3f(0.065,0.081,0.10)*edge;
+        // The cornea mirrors a curved rectangle of white diffusion cloth.
+        // Its projection follows the eye normal even when the key moves.
+        let ray=reflect(-v,n);
+        let panel=abs(ray.xy-vec2f(-0.415,0.32));
+        let cone=smoothstep(0.36,0.78,ray.z);
+        let box=cone*(1.-smoothstep(0.72,1.26,max(panel.x/0.146,panel.y/0.093)));
+        let sky=smoothstep(0.04,0.51,ray.y)*(1.-smoothstep(0.58,0.90,ray.y));
+        let cool=vec3f(0.71,0.88,1.);
+        result+=cool*(box*0.91+sky*0.031);
+        result+=vis*(pow(ndh,1120.)*0.77+pow(ndh,93.)*0.021);
+        result+=vec3f(0.078,0.096,0.125)*edge;
     } else if hair {
         let band=pow(max(0.,1.-abs(dot(n,h)-0.87)),12.);
         result+=(0.045*pow(ndh,21.)+0.009*band)*(0.6+fine*0.6)*vis;

@@ -176,3 +176,26 @@ fn pale_skin_retains_highlight_detail_in_studio_light() {
         "clipped {white}, illuminated {light}"
     );
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn side_lit_eyes_keep_a_softbox_reflection_on_each_cornea() {
+    let v = View {
+        light: 1,
+        zoom: 3.65,
+        center: 0.931,
+        ..View::default()
+    };
+    let frame =
+        pollster::block_on(graphics::snapshot(&Character::default(), &v, 512, 512)).unwrap();
+    for center in [104, 408] {
+        let reflection = (232..264)
+            .flat_map(|y| (center - 24..center + 24).map(move |x| (y * 512 + x) * 4))
+            .filter(|&i: &usize| frame[i + 2] > 152 && frame[i] > 150)
+            .count();
+        assert!(
+            (14..110).contains(&reflection),
+            "{reflection} bright samples near {center}"
+        );
+    }
+}
