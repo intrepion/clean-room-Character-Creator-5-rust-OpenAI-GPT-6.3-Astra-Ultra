@@ -1,0 +1,530 @@
+{
+  "version": 1,
+  "revision": "7d822b23b04b403a9748f3f7beef0b6a7fc2ecb57f9d3799139b59d01f770653",
+  "working_tree": "M graphics/src/body.rs\n M graphics/src/lib.rs\n M graphics/src/renderer.rs\n M graphics/tests/material.rs",
+  "environment": {
+    "os": "Linux 7.3.0-11-1-ARCH",
+    "architecture": "aarch64",
+    "cpu": "Apple M1 Pro",
+    "parallelism": 4,
+    "gpu": "IntegratedGpu · Apple M1 Pro (G13S C0) · Gl ·  4.6 (Core Profile) Mesa 26.3.0-devel (git-2ca4e495d9)",
+    "resolution": [
+      1280,
+      800
+    ],
+    "vsync": false,
+    "profile": "release",
+    "flags": {
+      "WGPU_BACKEND": "gl"
+    },
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "power": "governor=performance mains=true",
+    "ticks_per_second": 100,
+    "class": "local"
+  },
+  "project": {
+    "root_dependencies": "0engine v0.1.0 (./crates/engine)\n1serde v1.0.230\n2serde_core v1.0.230\n2serde_derive v1.0.230 (proc-macro)\n3proc-macro2 v1.0.107\n4unicode-ident v1.0.27\n3quote v1.0.47\n4proc-macro2 v1.0.107 (*)\n3syn v3.0.10\n4proc-macro2 v1.0.107 (*)\n4quote v1.0.47 (*)\n4unicode-ident v1.0.27\n1sha2 v0.11.3\n2cfg-if v1.0.5\n2cpufeatures v0.3.2\n3libc v0.2.191\n2digest v0.11.3\n3block-buffer v0.12.2\n4hybrid-array v0.4.16\n5typenum v1.20.1\n3const-oid v0.10.3\n3crypto-common v0.2.2\n4hybrid-array v0.4.16 (*)\n\n0headless v0.1.0 (./crates/headless)\n1engine v0.1.0 (./crates/engine) (*)\n1storage v0.1.0 (./crates/storage)\n2engine v0.1.0 (./crates/engine) (*)\n2serde v1.0.230 (*)\n2serde_json v1.0.157\n3itoa v1.0.19\n3memchr v2.8.4\n3serde_core v1.0.230\n3zmij v1.0.23\n2tempfile v3.27.0\n3fastrand v2.5.0\n3getrandom v0.4.4\n4cfg-if v1.0.5\n4libc v0.2.191\n3once_cell v1.21.4\n3rustix v1.1.6\n4bitflags v2.13.2\n4linux-raw-sys v0.12.1\n1tempfile v3.27.0 (*)\n\n0storage v0.1.0 (./crates/storage) (*)",
+    "source_lines": {
+      "astro": 369,
+      "css": 855,
+      "html": 82,
+      "kt": 578,
+      "mjs": 269,
+      "proto": 43,
+      "py": 310,
+      "rs": 14902,
+      "sh": 706,
+      "swift": 653,
+      "ts": 1601,
+      "wgsl": 386
+    },
+    "generated_lines": 18758,
+    "rust_functions": 536,
+    "largest_rust_file_lines": 1711,
+    "last_change": "2 files changed, 35 insertions(+), 2 deletions(-)",
+    "runner_bytes": 10076576
+  },
+  "fixture": "e77d317915c6980843533b88f9995f45294facf608a699ec06c1a9897aa118f7",
+  "server_binary": null,
+  "warmups": 2,
+  "unavailable": {},
+  "samples": [
+    {
+      "name": "full",
+      "round": 0,
+      "ns": 28091319,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 1,
+      "ns": 26320989,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 2,
+      "ns": 28214652,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 3,
+      "ns": 26399405,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 4,
+      "ns": 26434530,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 5,
+      "ns": 27923486,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 6,
+      "ns": 26257489,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 7,
+      "ns": 27921194,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 8,
+      "ns": 26386198,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 9,
+      "ns": 26490447,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 10,
+      "ns": 28029944,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 11,
+      "ns": 27482570,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 12,
+      "ns": 26277823,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 13,
+      "ns": 27980569,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 14,
+      "ns": 26484823,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 15,
+      "ns": 27873986,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 16,
+      "ns": 28295860,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 17,
+      "ns": 26821197,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 18,
+      "ns": 26846779,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 19,
+      "ns": 27424278,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 20,
+      "ns": 26451072,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 21,
+      "ns": 26359031,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 22,
+      "ns": 27350613,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 23,
+      "ns": 26434406,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 3,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 24,
+      "ns": 26966571,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 25,
+      "ns": 27287988,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 26,
+      "ns": 26382239,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    },
+    {
+      "name": "full",
+      "round": 27,
+      "ns": 27227696,
+      "operations": 1,
+      "state": "43559ee4a0d9028ed109df4bffca945c1e6cca57c1c4a1cb758e956b58206c43",
+      "counters": {
+        "cpu_ticks": 2,
+        "rss_kib": 207344,
+        "read_bytes": 0,
+        "written_bytes": 0
+      },
+      "bytes": null,
+      "ui_instance_bytes": 38464,
+      "glyph_bytes": 0,
+      "artifact": null
+    }
+  ]
+}

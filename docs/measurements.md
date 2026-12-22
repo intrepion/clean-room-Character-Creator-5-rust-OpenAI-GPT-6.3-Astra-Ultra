@@ -178,3 +178,26 @@ Revision `9829921` includes the new surfaces, shader and mesh generation changes
 The p95 full edit fits the provisional 33.33 ms budget on this computer. This leaves little margin for other work. Driver timing, software rasterizers, phones and input-to-display latency are separate questions. The sample size does not resolve p99 or p99.9. Prior art revisions intentionally generate different meshes and GLBs, so those workloads are unsuitable for a direct regression comparison.
 
 After measuring mesh generation, we reused brow and sleeve samples, skipped exponential evaluations that round to zero, reserved whole patch buffers, generated indices in rows and removed one redundant pass over freshly zeroed normals. The last two optimization commits reproduced byte-identical rigged exports for all five studies. The end-to-end numbers above include the full set of changes.
+
+## Strands and garment motion
+
+The clean release at `e91bef7` ran 50 observations per workload on 2026-12-22. This is Linux ARM64 on an Apple M1 Pro using Mesa OpenGL at 1280 × 800 offscreen with VSync off. Each report embeds the samples, toolchain, state hashes, uncertainty estimates and unavailable counters.
+
+| Workload | Median | p95 | Evidence |
+| --- | ---: | ---: | --- |
+| Full jaw edit through GPU completion | 28.82 ms | 31.15 ms | [Report](../results/2026-12-22-drape/full/index.html) · [Raw](../results/2026-12-22-drape/full/raw.json) |
+| Warm render with a cached shadow | 2.11 ms | 2.23 ms | [Report](../results/2026-12-22-drape/render/index.html) · [Raw](../results/2026-12-22-drape/render/raw.json) |
+| Fresh mesh | 27.17 ms | 27.34 ms | [Report](../results/2026-12-22-drape/mesh/index.html) · [Raw](../results/2026-12-22-drape/mesh/raw.json) |
+| Static GLB | 37.77 ms | 39.31 ms | [Report](../results/2026-12-22-drape/export/index.html) · [Raw](../results/2026-12-22-drape/export/raw.json) |
+
+The full edit met the 33.33 ms provisional p95 budget here. This measures the Rowan jaw drag. A body edit can invalidate the garment cache and incur the full mesh cost. These samples do not resolve p99 or p99.9, display latency, browser or phone performance. Regenerate the four reports on an equivalent machine with the following commands. Adjust CPU affinity to match the machine and record any changes.
+
+```sh
+export CARGO_TARGET_DIR="$PWD/desktop/raw/target" WGPU_BACKEND=gl
+for op in mesh full render export
+do
+  taskset -c 2-5 bash scripts/measure.sh "results/drape-repeat/$op" --only "$op" --samples 50
+done
+```
+
+An earlier exploratory run of 28 edits [without reuse](../results/2026-12-22-drape/trials/without/index.html) at `7d822b2` measured 35.11 ms at the median and 37.06 ms at p95. A [working copy with reuse](../results/2026-12-22-drape/trials/with/index.html) measured 26.91 and 28.21 ms. Five native rigged files matched byte for byte across this change. A public mesh test now compares cached and fresh vertices and indices after edits and pose changes. The trial was unbalanced, included a dirty tree and preceded the final surface changes. Use it to understand the [cache decision](adr/0006-strands-and-drape.md), never as a regression threshold. The new art also changes the mesh and GLB digests from the previous release.
