@@ -138,3 +138,29 @@ fn curls_have_individual_fibres_along_their_length_at_the_crown() {
         .count();
     assert!(count > 350, "{count} fine curl segments");
 }
+
+#[test]
+fn sparse_roots_show_scalp_between_the_forehead_and_dense_hair() {
+    // Inspect the exported palette at the transition. For the default complexion
+    // and dark brown pigment the red channel is ~0.76 on skin and ~0.21 on hair.
+    let mut c = Character::default();
+    for style in [0, 1, 3, 4] {
+        c.set("hair", style).unwrap();
+        let mesh = model(&c);
+        let blend = |test: fn([f32; 3]) -> bool| {
+            mesh.vertices
+                .iter()
+                .filter(|v| {
+                    v.material == 2. && test(v.position) && (0.36..0.64).contains(&v.color[0])
+                })
+                .count()
+        };
+        let front = blend(|[x, y, z]| x.abs() < 0.04 && (1.66..1.70).contains(&y) && z > 0.06);
+        let left = blend(|[x, y, z]| x < -0.06 && (1.605..1.663).contains(&y) && z > 0.01);
+        let right = blend(|[x, y, z]| x > 0.06 && (1.605..1.663).contains(&y) && z > 0.01);
+        assert!(
+            front > 24 && left > 20 && right > 20,
+            "style {style} has blended roots front {front}, left {left}, right {right}"
+        );
+    }
+}

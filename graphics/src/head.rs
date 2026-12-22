@@ -1208,13 +1208,19 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         };
         (p + normal * (0.7 + loft * density), normal)
     };
+    // Treat the scalp as a field of roots, with irregularly increasing
+    // density over the first several millimetres. Concentrate samples near
+    // the edge where pigmented hairs and visible skin change most rapidly.
+    let skin = face.skin * 0.78;
     mesh.patch(148, 32, true, HAIR, |u, v| {
         let a = TAU * u;
+        let v = v * (0.48 + v * 0.52);
         let (p, _) = scalp(a, v);
         let tone = (if coils { 0.46 } else { 0.67 })
             + 0.08 * (a * 61. + 1.4 * (v * 11.).cos()).sin()
             + 0.06 * (a * 13. + v * 8.).cos();
-        (p, hair * tone)
+        let depth = 0.061 + 0.013 * (a * 33.).sin() + 0.006 * (a * 8.).cos();
+        (p, (hair * tone).lerp(skin, 0.90 * fall(v / depth)))
     });
     // Staggered finer fibres blend into the skin along the temples,
     // hairline and nape. Longer ones climb through the underlayer.
@@ -1244,7 +1250,9 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
                 let (p, n) = scalp(angle, h);
                 let arch = (TAU * 0.5 * v).sin();
                 let relief = arch * (0.74 + 0.35 * r(6) + 0.32 * (1. - x * x));
-                (p + n * relief, tone * (0.86 + 0.14 * arch - 0.075 * x * x))
+                let tint = tone * (0.86 + 0.14 * arch - 0.075 * x * x);
+                let fade = (1. - v * 3.8).max(0.) * (0.62 + 0.20 * r(7));
+                (p + n * relief, tint.lerp(skin, fade))
             },
         );
     }
