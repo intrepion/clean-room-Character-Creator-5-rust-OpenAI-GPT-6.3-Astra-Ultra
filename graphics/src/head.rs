@@ -444,7 +444,7 @@ impl Face {
                 let t = (x.abs() - cx) / width;
                 let u = row as f32 / 14.;
                 let dy = if upper {
-                    if closed { 15. } else { 9.1 - 0.52 * t }
+                    if closed { 15. } else { 10.6 + 1.26 * t }
                 } else {
                     -9.4
                 };
@@ -458,12 +458,17 @@ impl Face {
                 let (mut p, mut color) = self.surface(x, y);
                 // The pretarsal roll tucks under a soft hood. The fold
                 // narrows medially and unfolds as the upper lid descends.
-                let fold = if closed { 0.673 } else { 0.565 } + 0.036 * t - 0.035 * self.age;
-                let crease = fall((u - fold) / 0.088);
+                let fold = if closed { 0.673 } else { 0.49 } + 0.078 * t - 0.035 * self.age;
+                let crease = fall((u - fold) / 0.09);
                 let bulge = if upper {
                     let depth = if closed { 0.35 } else { 1. };
-                    let hood = (0.31 + 0.15 * self.age) * fall((u - fold - 0.135) / 0.17);
-                    1.89 * fall((u - 0.254) / 0.28) + depth * arc * (hood - 0.73 * crease)
+                    // The outer hood hangs over the lid rather than
+                    // receding at the same pace as the exposed globe.
+                    let temple = fall((t - 0.68) / 0.46);
+                    let hood =
+                        (0.98 + 1.55 * temple + 0.46 * self.age) * fall((u - fold - 0.153) / 0.167);
+                    (1.68 + 0.82 * temple) * fall((u - 0.217) / 0.214)
+                        + depth * (0.60 + 0.40 * arc) * (hood - 1.07 * crease)
                 } else {
                     0.90 * fall((u - 0.23) / 0.19) + 0.37 * fall((u - 0.086) / 0.08)
                 };
@@ -471,7 +476,7 @@ impl Face {
                 let roll = (contact.z - socket) * (1. - u * u).powi(4) + bulge * taper;
                 p.z += roll.max(0.095 * taper) + 0.08 * taper - 0.23 * u.powi(3);
                 color *= if upper {
-                    1. - taper * (0.38 * arc * crease + 0.62 * fall(u / 0.20))
+                    1. - taper * (0.57 * (0.62 + 0.38 * arc) * crease + 0.69 * fall(u / 0.20))
                 } else {
                     1. - taper * (0.12 * fall((u - 0.45) / 0.12) + 0.17 * fall(u / 0.18))
                 };

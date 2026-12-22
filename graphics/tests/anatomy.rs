@@ -585,3 +585,27 @@ fn lower_lip_turns_back_to_the_same_slope_as_the_skin_it_joins() {
         );
     }
 }
+
+#[test]
+fn a_hooded_fold_turns_back_above_the_outer_eye_corner() {
+    for age in [0, 85] {
+        let mut c = Character::default();
+        c.set("age", age).unwrap();
+        let mesh = graphics::model(&c);
+        for side in [-1., 1.] {
+            let fold = mesh.vertices.iter().filter(|v| {
+                let [x, y, z] = v.position;
+                v.material == 0.
+                    && (0.042..0.046).contains(&(x * side))
+                    && (1.623..1.628).contains(&y)
+                    && z > 0.058
+            });
+            let turned = fold.clone().filter(|v| v.normal[1] > 0.25).count();
+            let overhang = fold.filter(|v| v.normal[1] < -0.55).count();
+            assert!(
+                turned > 4 && overhang > 4,
+                "outer fold {turned} up, {overhang} down at age {age}"
+            );
+        }
+    }
+}
