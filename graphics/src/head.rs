@@ -764,20 +764,31 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
             // The antihelix divides around the triangular fossa. A second
             // short spur enters the bowl from the temple above the tragus.
             let aperture = bump((t + 0.31) / 0.20, (h + 0.12) / 0.19);
-            let helix = fall((t.hypot(h) - 0.856) / 0.105) * (1. - 0.85 * fall((h + 0.78) / 0.24));
+            let r = t.hypot(h);
+            let helix =
+                fall((r - 0.85 + 0.033 * h) / 0.117) * (1. - 0.86 * fall((h + 0.78) / 0.24));
+            let scapha = fall((r - 0.645) / 0.105)
+                * fall((t - 0.44) / 0.56)
+                * (1. - fall((h + 0.65) / 0.20));
             let concha = bump((t + 0.1) / 0.48, (h + 0.08) / 0.42);
-            let antihelix = fall((t - 0.395 + 1.28 * h * h) / 0.146) * fall((h - 0.015) / 0.58);
+            let antihelix = fall((t - 0.39 + 1.16 * h * h) / 0.158) * fall((h - 0.035) / 0.63);
             let fork = bump((t + 0.08) / 0.44, (h - 0.36 + 0.21 * t) / 0.094);
             let spur = bump((t + 0.44) / 0.375, (h - 0.126 + 0.14 * t) / 0.087);
             let tragus = bump((t + 0.665) / 0.18, (h + 0.117) / 0.159);
             let lobe = bump((t + 0.24) / 0.45, (h + 0.68) / 0.2);
-            let relief = 6.3 * helix + 3.8 * antihelix + 3.95 * fork + 4.7 * spur + 5.2 * tragus
+            let relief = 7.15 * helix - 2.65 * scapha
+                + 4.6 * antihelix
+                + 3.5 * fork
+                + 4.4 * spur
+                + 5.4 * tragus
                 - 3.15 * concha
                 + 2.5 * lobe;
             let extent = out * scale * 6.65 + out.max(0.) * relief;
             let x = face.width * 69.5 + 2.65 + 5.6 * t + 3.0 * h + extent;
             let z = 3. - t * (16.7 + 3.1 * h) - 6.5 * h + 0.36 * extent;
-            let light = 0.79 + 0.20 * helix + 0.12 * antihelix - 0.21 * concha - 0.43 * aperture
+            let light = 0.81 + 0.20 * helix - 0.23 * scapha + 0.15 * antihelix
+                - 0.21 * concha
+                - 0.43 * aperture
                 + 0.1 * (lobe + fork + spur + tragus);
             (
                 vec3(x * side, 1609. + 31. * h, z),

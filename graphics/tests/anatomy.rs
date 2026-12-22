@@ -469,3 +469,32 @@ fn nape_flows_into_the_back_of_the_skull_without_a_horizontal_ridge() {
         );
     }
 }
+
+#[test]
+fn ear_rim_rolls_over_a_recess_before_the_inner_fold() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    let mesh = graphics::model(&c);
+    for side in [-1., 1.] {
+        // In profile the narrow scapha runs between two cartilaginous
+        // folds. The outer rim should cast a shadow into that channel.
+        let outward = |depth: f32| {
+            mesh.vertices
+                .iter()
+                .filter(|v| {
+                    (v.position[1] - 1.609).abs() < 0.001
+                        && (1000. * v.position[2] - depth).abs() < 1.1
+                })
+                .map(|v| v.position[0] * side * 1000.)
+                .reduce(f32::max)
+                .unwrap()
+        };
+        let rim = outward(-9.);
+        let groove = outward(-5.6);
+        let fold = outward(0.);
+        assert!(
+            rim > groove + 3.4 && fold > groove + 3.4,
+            "ear profile {rim}, {groove}, {fold}"
+        );
+    }
+}
