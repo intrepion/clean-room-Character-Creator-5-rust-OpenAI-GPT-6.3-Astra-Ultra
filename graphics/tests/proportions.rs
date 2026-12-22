@@ -117,3 +117,29 @@ fn extended_upper_arm_keeps_a_smooth_deltoid_silhouette() {
         (biceps - acromion) * 1000.
     );
 }
+
+#[test]
+fn the_knit_neckline_curves_below_the_throat_and_rises_at_the_nape() {
+    for width in [-100, 0, 100] {
+        let mut c = Character::default();
+        c.set("neck", width).unwrap();
+        let mesh = model(&c);
+        let top = |side: f32| {
+            mesh.vertices
+                .iter()
+                .filter(|v| {
+                    let [x, _, z] = v.position;
+                    v.material == 1. && x.abs() < 0.005 && z * side > 0.015
+                })
+                .map(|v| v.position[1])
+                .reduce(f32::max)
+                .unwrap()
+        };
+        let opening = top(-1.) - top(1.);
+        assert!(
+            (0.036..0.068).contains(&opening),
+            "neckline depth {opening}"
+        );
+        assert!(top(1.) < 1.46, "knit comes too close to the chin");
+    }
+}
