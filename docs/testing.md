@@ -2,6 +2,12 @@
 
 Use a fresh browser profile and a clean desktop project directory. The engine's own tests cannot substitute for a working application. Change the model through actual controls, retain independent evidence and check the saved project in another host. The [desktop](desktop.md) and [web](web.md) pages include exact commands and gestures.
 
+## Face and fabric
+
+The [2026-12-22 study](surfaces.md) includes camera steps, unchanged files and independent validator results. The Linux ARM64 run passed 90 graphics tests including 12 GPU tests, the graphics coverage gate, 14 desktop tests and all 17 Chromium tests with the loopback server. The 512 × 512 pale-skin test retained a bright cheek with zero of the 4,860 sampled pixels clipped in red. The test allows a small tolerance across drivers.
+
+An unsigned ARM64 package ran the desktop walkthrough under Xvfb and Mesa Vulkan. Editing, undo, comparison, orbit, save, restart and replay passed with fingerprint `3fa9554a3a6ad146359baba12a706cf8b72b5b4823ceaa3b596c31fa532a326f`. The browser study used software WebGPU and exercised WebGL2 separately. An upgrade from the previous production build at the same local origin preserved a 4,418-byte edited Gale project and nose width 75 on a cold offline reopen. These results do not establish performance on physical phones.
+
 ## Initial evidence · 2026-12-21
 
 | Scenario | How to repeat | Observed result |
