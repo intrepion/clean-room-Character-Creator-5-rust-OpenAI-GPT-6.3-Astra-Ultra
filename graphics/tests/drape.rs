@@ -180,3 +180,35 @@ fn the_ribbed_waist_gathers_the_knit_in_short_uneven_tucks() {
         assert!((3..=9).contains(&tucks), "{tucks} gathers near {y}");
     }
 }
+
+#[test]
+fn reaching_keeps_the_inside_elbow_free_of_reversed_sleeve_rows() {
+    let c = Character::default();
+    let flat = posed(&c, Preview::Rest);
+    let bent = posed(&c, Preview::Greeting);
+    let mut shortest = f32::MAX;
+    // Follow longitudinal fabric edges in front of the elbow. They
+    // compress, but the fabric above should still be further along
+    // the bend toward the shoulder than the fabric below.
+    let direction = glam::vec3(0.54, 0.40, -0.74);
+    for tri in flat.indices.as_chunks::<3>().0 {
+        for k in 0..3 {
+            let [a, b] = [tri[k], tri[(k + 1) % 3]].map(|v| v as usize);
+            let [x, y, z] = flat.vertices[a].position;
+            let [u, h, _] = flat.vertices[b].position;
+            if x < -0.207
+                && z > 0.022
+                && (1.048..1.087).contains(&y)
+                && h - y > 0.005
+                && (u - x).abs() < 0.003
+            {
+                let [p, q] = [a, b].map(|i| glam::Vec3::from_array(bent.vertices[i].position));
+                shortest = shortest.min((q - p).dot(direction));
+            }
+        }
+    }
+    assert!(
+        (0.0001..0.0035).contains(&shortest),
+        "shortest edge {shortest} m"
+    );
+}

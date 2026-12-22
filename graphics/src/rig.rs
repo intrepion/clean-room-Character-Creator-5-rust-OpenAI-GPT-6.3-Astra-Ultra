@@ -118,8 +118,10 @@ impl Armature {
             if y < 917. {
                 return Weight::pair(arm + 1, arm + 2, elevation(arm + 2) - y, 24.);
             }
-            if y < 1170. {
-                return Weight::pair(arm, arm + 1, elevation(arm + 1) - y, 65.);
+            // Spread the bend over the full elbow so the inner sleeve
+            // compresses without reversing rows at a right angle.
+            if y < 1180. {
+                return Weight::pair(arm, arm + 1, elevation(arm + 1) - y, 109.);
             }
             let influence = body::sleeve_influence(mesh, index);
             return Weight::pair(2, arm, influence - 0.465, 0.465);
