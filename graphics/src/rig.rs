@@ -118,7 +118,8 @@ impl Armature {
             if y < 1210. {
                 return Weight::pair(arm, arm + 1, elevation(arm + 1) - y, 65.);
             }
-            return Weight::pair(2, arm, elevation(arm) - y + 42., 60.);
+            let influence = body::sleeve_influence(mesh, index);
+            return Weight::pair(2, arm, influence - 0.42, 0.42);
         }
         if mesh.legs.contains(&index) {
             if y < 260. {

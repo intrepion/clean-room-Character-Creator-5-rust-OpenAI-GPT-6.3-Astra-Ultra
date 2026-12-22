@@ -80,3 +80,20 @@ fn the_rest_stance_turns_the_toes_slightly_outward_on_both_sides() {
         );
     }
 }
+
+#[test]
+fn sleeves_stay_joined_to_the_shoulders_without_buried_caps_when_posing() {
+    for pose in [
+        graphics::Preview::Rest,
+        graphics::Preview::OpenArms,
+        graphics::Preview::Greeting,
+    ] {
+        let mesh = graphics::posed(&Character::default(), pose);
+        for side in [-1., 1.] {
+            for x in [0.1472, 0.1607, 0.1837, 0.2084] {
+                let n = crossings(&mesh, side * x, 1.3513);
+                assert_eq!(n, 2, "{pose:?} shoulder at {}", side * x);
+            }
+        }
+    }
+}
