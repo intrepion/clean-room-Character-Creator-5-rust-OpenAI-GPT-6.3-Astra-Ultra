@@ -1222,39 +1222,44 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         let depth = 0.061 + 0.013 * (a * 33.).sin() + 0.006 * (a * 8.).cos();
         (p, (hair * tone).lerp(skin, 0.90 * fall(v / depth)))
     });
-    // Staggered finer fibres blend into the skin along the temples,
-    // hairline and nape. Longer ones climb through the underlayer.
-    for i in 0..510 {
+    // Fine hairs in the frontal fringe and a second, denser set at the
+    // temples. Sweep the wisps across the brow, down in front of the ear,
+    // and towards the neck at the nape.
+    const RIM: u32 = 910;
+    const TEMPLE: u32 = 132;
+    for i in 0..RIM + 2 * TEMPLE {
         let r = |k| variation(i, k);
-        let a = (i as f32 + 0.46 * r(1)) * TAU / 510.;
-        let front = a.cos().max(0.);
-        let tone = hair * (0.90 + 0.20 * r(2));
-        let short = i % 2 == 0;
-        let spread = if short { 0.0025 } else { 0.013 };
-        let len = if short {
-            0.11 + 0.05 * r(3)
+        let a = if i < RIM {
+            (i as f32 + 0.47 * r(1)) * TAU / RIM as f32
         } else {
-            0.26 + 0.12 * r(3)
+            let side = if i < RIM + TEMPLE { 1. } else { -1. };
+            side * (1.27 + 0.205 * r(1))
         };
-        mesh.patch(
-            if short { 1 } else { 2 },
-            if short { 5 } else { 12 },
-            false,
-            HAIR,
-            |u, v| {
-                let x = 2. * u - 1.;
-                let h = len * v - (0.009 + 0.020 * r(4)) * (0.6 + front);
-                let angle = a
-                    + spread * x * (0.08 + 3.7 * v * (1. - v))
-                    + 0.08 * (v * 3.3).sin() * (a.sin() + 0.37 * r(5));
-                let (p, n) = scalp(angle, h);
-                let arch = (TAU * 0.5 * v).sin();
-                let relief = arch * (0.74 + 0.35 * r(6) + 0.32 * (1. - x * x));
-                let tint = tone * (0.86 + 0.14 * arch - 0.075 * x * x);
-                let fade = (1. - v * 3.8).max(0.) * (0.62 + 0.20 * r(7));
-                (p + n * relief, tint.lerp(skin, fade))
-            },
-        );
+        let (s, z) = a.sin_cos();
+        let temple = fall((s.abs().atan2(z) - 1.29) / 0.21);
+        let fringe = z.max(0.).powi(2);
+        let twist = (a * 36.).cos() + r(5) * 0.67;
+        let push = if swept { -0.63 } else { 0. };
+        let flow = 0.128 * fringe * ((2.4 * s + push).clamp(-1., 1.) + 0.56 * twist)
+            + 0.052 * (1. - fringe) * (0.71 * twist - 0.78 * s);
+        let lift = 0.78 + r(8) * 0.33 + 0.64 * temple;
+        let width = 0.216 + 0.099 * r(4);
+        let tone = (hair * (0.93 + 0.19 * r(2))).lerp(skin, 0.13 + r(6) * 0.09);
+        let length = 9.4 + 4.7 * r(7) + 13. * temple;
+        let root = (0.040 + 0.026 * r(3)) * (1.1 - 0.27 * fringe);
+        let (p, n) = scalp(a, root);
+        let along = vec3(z, 0., -s);
+        let down = along.cross(n);
+        let curl = (r(9) * 0.61 + s * 0.4) * 2.2;
+        mesh.patch(1, 5, false, HAIR, |u, t| {
+            let x = (2. * u - 1.) * width * (1.04 - t.powi(2));
+            let arc = t * (1. - t) * 4.;
+            let lean = flow * 94. * t + curl * arc;
+            let bend = length * t * (1. - 0.25 * fringe * t);
+            let d = -0.36 + arc * lift + t * (2.5 * temple + 0.58 * fringe);
+            let tip = p + along * (x + lean) + down * bend + n * d;
+            (tip, tone * (0.84 + 0.23 * t + arc * 0.067))
+        });
     }
     if swept {
         comb(mesh, face, hair, SWEEP, -1., false);

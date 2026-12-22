@@ -164,3 +164,18 @@ fn sparse_roots_show_scalp_between_the_forehead_and_dense_hair() {
         );
     }
 }
+
+#[test]
+fn both_temple_edges_break_into_fine_sideburn_tips() {
+    let mut c = Character::default();
+    for style in [0, 1, 3, 4] {
+        c.set("hair", style).unwrap();
+        let m = model(&c);
+        for side in [-1., 1.] {
+            let n = tip_count(&m, 0.00008, |[x, y, z]| {
+                x * side > 0.061 && (1.602..1.635).contains(&y) && (0.007..0.042).contains(&z)
+            });
+            assert!(n > 28, "style {style}, side {side} has {n} fine tips");
+        }
+    }
+}
