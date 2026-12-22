@@ -130,23 +130,25 @@ impl Face {
         let a = x.abs() / self.width;
         let eye = (a - self.spacing) / (self.eyes * 20.);
         let lids = y - self.eye_y(x.signum());
-        let orbit = bump(eye, lids / 14.);
+        // The cheekbone rolls outwards as it rises under the temple.
+        // Back the eye with a shallow hollow below the brow ridge.
+        let orbit = bump(eye * 0.95, (lids - 0.82) / 13.4);
         let brow = bump(
             eye * 0.87,
             (lids - 17. - self.brow - x.signum() * self.asymmetric) / 10.,
         );
         let cheek = bump(
-            (a - 37.) / 23.,
-            (y - 85. + 4.5 * self.age - self.cheeks * 5. - 0.19 * (a - 32.)) / 19.,
+            (a - 41.) / 22.,
+            (y - 85. + 4.5 * self.age - self.cheeks * 4. - 0.28 * (a - 35.)) / 18.,
         );
-        let malar = bump((a - 24.) / 18., (y - 75. - 0.41 * (a - 24.)) / 19.);
+        let malar = bump((a - 24.) / 16., (y - 74. - 0.50 * (a - 24.)) / 19.);
         let masseter = bump((a - 49.) / 11., (y - 42.) / 19.);
         let hollow = bump((a - 46.) / 14., (y - 57. - 0.37 * (a - 44.)) / 23.);
         let cheek_pad = fall((y - 88.) / 67.) * a * a * 0.00455;
         // The orbital rim curves away from the inner canthus. Beneath it
         // the cheek bulges out into a shallow, oblique tear trough.
-        let trough = bump((a - 21.) / 10.5, (lids + 11. + 0.39 * (a - 21.)) / 2.68);
-        let fat = bump((a - 31.) / 14., (lids + 15.5 + 0.185 * (a - 30.)) / 6.7);
+        let trough = bump((a - 22.) / 11., (lids + 11.3 + 0.48 * (a - 21.)) / 2.5);
+        let fat = bump((a - 31.) / 15., (lids + 9.2 + 0.11 * (a - 30.)) / 5.6);
         let jaw_pad = bump((a - 36.) / 17., (y - 49. - 0.68 * (a - 40.)) / 19.);
         let glabella = bump(a / 11., (lids - 17.) / 12.);
         let canthus = bump((a - 14.) / 6.3, (lids + 0.31 * (a - 15.)) / 9.2);
@@ -238,16 +240,16 @@ impl Face {
         let z = cheek_pad - crease * 0.82
             + settling * mature
             + side
-            + (5.25 + self.cheeks * 3.8) * cheek
-            + malar * (4.55 - 1.5 * mature + x.signum() * self.asymmetric * 0.37)
+            + (4.8 + self.cheeks * 3.65) * cheek
+            + malar * (3.55 - 1.22 * mature + x.signum() * self.asymmetric * 0.37)
             + masseter * (2.7 + self.jaw * 0.29)
             + jaw_pad * (1.44 + self.jaw * 0.14 - self.age)
-            + fat * (1.35 + 0.32 * self.age)
-            - trough * (0.56 + 0.43 * mature)
+            + fat * (1.77 + 0.6 * self.age)
+            - trough * (0.86 + 0.45 * mature)
             + glabella * (2.62 + self.depth * 0.36)
             - canthus * 1.77
             - (3. + self.age * 2.) * hollow
-            - 9.85 * orbit
+            - 6.03 * orbit
             + (5.25 + self.depth) * brow
             + nose
             + muzzle * 5.6
@@ -271,7 +273,7 @@ impl Face {
             + pigment * 0.012
             - 0.036 * mature * fall((y - 150.) / 30.)
             - 0.12 * bump((a - 13.) / 5., (nasal - 71.) / 3.)
-            - 0.245 * orbit
+            - 0.186 * orbit
             - 0.062 * canthus
             - 0.046 * trough
             - 0.065 * brow
@@ -310,7 +312,7 @@ impl Face {
         let width = 14.12 * self.width * radius;
         let tilt = 0.78 + 2.4 * value(c, "lid_tilt");
         let axis = cy + 0.63;
-        let peak = self.surface(side * cx, axis).0.z + 6.45 * radius;
+        let peak = self.surface(side * cx, axis).0.z + 8.63 * radius;
         let iris = palette(c, "iris");
         let scale = 1.035 * radius.sqrt();
         let sclera_base = rgb(201., 198., 192.) * (0.918 - 0.081 * value(c, "skin"));
@@ -516,7 +518,13 @@ impl Face {
                 // the globe lets lashes slip off the lid during a blink.
                 let column = (side * t + 1.) * (N as f32 * 0.5);
                 let k = column as usize;
-                let root = line[k].lerp(line[k + 1], column.fract());
+                // Keep the base close to the nearest margin sample even
+                // where the eye rolls steeply back below the outer lid.
+                let blend = column.fract();
+                let span = line[k].distance(line[k + 1]);
+                let nearest = blend.round();
+                let bias = (0.32 / span).min(1.);
+                let root = line[k].lerp(line[k + 1], nearest + (blend - nearest) * bias);
                 let growth =
                     (0.82 + 0.25 * scatter(i, 23.1)) * (0.32 + 0.68 * fall((t - 0.24) / 0.74));
                 let fan = 0.29 + 0.66 * t + 0.21 * scatter(i, 18.42) + 0.09 * (t * 52.).sin();

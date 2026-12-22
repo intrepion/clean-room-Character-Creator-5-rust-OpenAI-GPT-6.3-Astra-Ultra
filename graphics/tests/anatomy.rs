@@ -319,3 +319,30 @@ fn the_widest_aging_jaw_still_tapers_below_the_cheek() {
     assert!(wide[0] < 0.83 * wide[4], "{wide:?}");
     assert!(wide[1] - narrow[1] > 12., "jaw range {narrow:?} {wide:?}");
 }
+
+#[test]
+fn cheek_pad_does_not_hide_the_cornea_in_profile() {
+    for definition in [-100, 0, 100] {
+        let mut c = Character::default();
+        c.set("cheeks", definition).unwrap();
+        let mesh = graphics::model(&c);
+        let forward = |material: f32, height: f32, radius: f32| {
+            mesh.vertices
+                .iter()
+                .filter(|v| {
+                    v.material == material
+                        && (v.position[0].abs() - 0.030).abs() < 0.002
+                        && (v.position[1] - height).abs() < radius
+                })
+                .map(|v| 1000. * v.position[2])
+                .reduce(f32::max)
+                .unwrap()
+        };
+        let cornea = forward(3., 1.620, 0.001);
+        let cheek = forward(0., 1.595, 0.01);
+        assert!(
+            cheek - cornea < 8. && cheek > cornea,
+            "cornea {cornea} mm, cheek {cheek} mm for definition {definition}"
+        );
+    }
+}
