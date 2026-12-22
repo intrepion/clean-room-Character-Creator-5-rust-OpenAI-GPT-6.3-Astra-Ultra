@@ -93,6 +93,12 @@ xdotool key ctrl+s
 capture alternative changed forked
 xdotool key c
 capture baseline same edited
+# Orbit from the backdrop while comparing, then inspect a closer view.
+# Neither camera change should record an edit in the saved model.
+xdotool mousemove --window "$win" 190 310 mousedown 1 sleep 0.15 mousemove --window "$win" 252 310 sleep 0.15 mouseup 1
+capture orbit changed baseline
+xdotool key equal
+capture closeup changed orbit
 stop
 cp Rowan.sitterlight "$out/Rowan.sitterlight"
 "$binary" --render-only Rowan.sitterlight | tee "$out/replay.txt"
