@@ -486,3 +486,18 @@ fn swept_ends_tuck_against_the_curve_behind_the_ears() {
         );
     }
 }
+
+#[test]
+fn short_fine_tips_lift_free_of_the_part() {
+    let mut c = Character::default();
+    for (style, part) in [(0, 0.034), (3, 0.008)] {
+        c.set("hair", style).unwrap();
+        let n = tip_count(&model(&c), 0.000038, |[x, y, z]| {
+            (x - part).abs() < 0.012 && y > 1.714 && z > 0.012
+        });
+        assert!(
+            n > 16,
+            "hair {style} has only {n} short tips along the part"
+        );
+    }
+}

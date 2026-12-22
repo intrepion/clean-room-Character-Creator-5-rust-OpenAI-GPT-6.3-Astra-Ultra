@@ -1183,6 +1183,29 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
             (p, (hair * 0.62).lerp(face.skin, light))
         });
     }
+    // Short regrowth spirals away from the part. Its free ends break
+    // up the otherwise continuous line of long, aligned locks.
+    const FLYAWAYS: u32 = 126;
+    for i in 0..FLYAWAYS {
+        let r = |k| variation(i + if side > 0. { 1717 } else { 231 }, k);
+        let s = (i as f32 + 0.38 * r(0)) * (0.57 * last / FLYAWAYS as f32);
+        let direction = (path(s, 0.08) - path(s, 0.)).normalize_or_zero();
+        let along = (path(s, 0.) - path(s + 0.03, 0.)).normalize_or_zero();
+        let out = along.cross(direction).normalize_or_zero() * side;
+        let origin = path(s, 0.) - out * 0.24 + Vec3::X * (1.13 * r(2));
+        let tone = hair * (0.97 + 0.21 * r(3));
+        let reach = 11.9 + 6.5 * r(4);
+        let bend = 3.2 + 1.8 * r(5);
+        mesh.patch(1, 6, false, HAIR, |u, t| {
+            let v = (2. * u - 1.) * 0.079 * (1.04 - t * t);
+            let arc = t * (1. - t);
+            let p = origin
+                + direction * (reach * t * (t + 0.28))
+                + out * (bend * (5. * arc + 1.5 * t))
+                + along * (v + 5.3 * t * r(7) + 6.7 * arc * r(6));
+            (p, tone * (0.91 + 0.14 * t))
+        });
+    }
     let locks = if bob {
         122
     } else if side < 0. {
