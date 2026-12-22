@@ -297,3 +297,27 @@ fn the_forearms_gather_in_short_folds_above_the_cuff() {
         assert!((0.21..0.87).contains(&range), "forearm variation {range}");
     }
 }
+
+#[test]
+fn shoulder_folds_leave_the_released_underarm_and_compress_over_the_lifted_arm() {
+    let c = Character::default();
+    let rest = posed(&c, Preview::Rest);
+    let lifted = posed(&c, Preview::OpenArms);
+    for side in [-1., 1.] {
+        let fold_relief = rest
+            .vertices
+            .iter()
+            .zip(&lifted.vertices)
+            .filter_map(|(a, b)| {
+                let [x, y, z] = a.position;
+                (a.material == 1. && x * side > 0.183 && (1.245..1.385).contains(&y) && z > 0.010)
+                    .then_some(b.position[2] - z)
+            });
+        let peak = fold_relief.clone().reduce(f32::max).unwrap();
+        let trough = fold_relief.reduce(f32::min).unwrap();
+        assert!(
+            peak > 0.002 && trough < -0.002 && peak - trough < 0.018,
+            "side {side}, relief {trough}..{peak}"
+        );
+    }
+}

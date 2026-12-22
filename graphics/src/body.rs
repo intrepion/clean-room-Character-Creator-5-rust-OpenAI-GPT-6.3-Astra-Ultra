@@ -546,6 +546,10 @@ fn arms(
         let upper = rotation.transform_point3(upper);
         (s, z, slope, elbow, upper, crown, attach)
     });
+    // During abduction, compression moves from the armpit to the
+    // outside of the sleeve. Orient each fold in the raised arm frame.
+    let across = rotation.x_axis.truncate();
+    let compression = across.y.powi(2);
     mesh.patch_indexed(
         CIRCUMFERENCE,
         UNDERARM_ROWS + CAP_ROWS,
@@ -574,12 +578,15 @@ fn arms(
                 + 3. * t * cap * cap * crown
                 + attach * cap.powi(3);
             let press = cap - 0.535 + 0.088 * z + 0.057 * side;
-            let ripple = 4.
-                * t
-                * cap
-                * (1. - slope)
+            let loose = (1. - slope)
                 * (6.6 * crease(press / 0.091) + 4.2 * crease((press - 0.19 + 0.09 * s) / 0.078));
-            p += vec3(s, 0., z) * ripple;
+            let pinch = cap - 0.61 + 0.11 * side * s + 0.12 * z + 0.04 * side;
+            let buckle = slope
+                * (2.55 - 2.18 * slope)
+                * (7.2 * crease(pinch / 0.089)
+                    + 4.9 * crease((pinch + 0.24 - 0.12 * s * z) / 0.090));
+            let ripple = 4. * t * cap * (loose + compression * (buckle - loose));
+            p += (across * s + Vec3::Z * z) * ripple;
             let dye = 0.97 - 0.135 * pulse((cap - 1.) / 0.038) - 0.25 * (1. - slope).powi(5) * cap
                 + 0.027 * ripple;
             (p, shirt * dye)
