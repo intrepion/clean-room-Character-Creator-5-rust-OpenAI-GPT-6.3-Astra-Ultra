@@ -212,7 +212,8 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
     let tone = head::skin_tone(c);
     let muscle = value(c, "muscle") * 11.;
     let shoulder = value(c, "shoulders") * 30.;
-    let axis = |y: f32| side * (186. + shoulder + 0.22 * (1350. - y));
+    let axis =
+        |y: f32| side * (186. + shoulder + 0.22 * (1350. - y) - 9. * pulse((y - 1180.) / 158.));
     let profile = [
         [810., 30., 84., 21.],
         [840., 31., 85., 12.],
@@ -255,12 +256,12 @@ fn arms(mesh: &mut Mesh, c: &Character, shirt: Vec3, side: f32, shell: &impl Fn(
                 side * (OPENING * z).acos(),
             );
             let length = attach.y - elbow.y;
-            let upper = elbow + vec3(-side * 0.055 * length, 0.55 * length, 3. * z);
+            let upper = elbow + vec3(-side * 0.10 * length, 0.55 * length, 3. * z);
             let slope = 0.5 + 0.5 * outward;
             let crown = attach
                 + vec3(
-                    side * (13. + 138. * slope + muscle),
-                    -13. + 13. * slope,
+                    side * (14. + (91. + shoulder * 1.15) * slope + muscle),
+                    -13. + 24. * slope,
                     -12. * z,
                 );
             let t = 1. - cap;

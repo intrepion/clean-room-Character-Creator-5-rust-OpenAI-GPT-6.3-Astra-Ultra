@@ -263,3 +263,30 @@ fn duplicate_panel_edges_share_joint_weights_in_the_export() {
     }
     assert!(matched > 75, "only {matched} matches");
 }
+
+#[test]
+fn shoulder_width_changes_the_silhouette_relative_to_the_pelvis() {
+    // Inspect the same jacket with three different shoulder builds. At
+    // hip level the detached sleeves are outside the trouser panels.
+    let widest = |shoulder| {
+        let mut c = Character::default();
+        c.set("garment", 2).unwrap();
+        c.set("hips", 30).unwrap();
+        c.set("shoulders", shoulder).unwrap();
+        let m = model(&c);
+        let width = |level: f32, limit: f32| {
+            m.vertices
+                .iter()
+                .filter(|v| (v.position[1] - level).abs() < 0.03 && v.position[0] < limit)
+                .map(|v| v.position[0])
+                .reduce(f32::max)
+                .unwrap()
+        };
+        width(1.35, 0.4) / width(0.89, 0.2)
+    };
+    let (narrow, medium, broad) = (widest(-46), widest(0), widest(58));
+    assert!(
+        narrow < 1.25 && (1.25..1.38).contains(&medium) && broad > 1.40,
+        "shoulder to hip ratios {narrow}, {medium}, {broad}"
+    );
+}
