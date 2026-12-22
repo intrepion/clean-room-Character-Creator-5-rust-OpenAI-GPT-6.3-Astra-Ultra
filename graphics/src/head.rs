@@ -1110,11 +1110,11 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
         });
     }
     let locks = if bob {
-        90
+        122
     } else if side < 0. {
-        80
+        106
     } else {
-        52
+        82
     };
     let rows = if bob { 34 } else { 24 };
     // A darker layer follows the same guides inside the groom. Leave the
@@ -1131,30 +1131,31 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
         }
         p.y -= 1.8;
         p.z *= 0.971;
-        (p, hair * (0.53 + 0.08 * (123. * u).sin()))
+        (p, hair * (0.74 + 0.14 * (123. * u).sin()))
     });
-    for i in 0..locks * 3 + 68 {
+    let loose_end = locks * 8 / 3;
+    for i in 0..loose_end + 84 {
         let fine = i >= locks;
-        let fringe = i >= locks * 3;
+        let fringe = i >= loose_end;
         let r = |k| variation(i + if side < 0. { 911 } else { 173 }, k);
         let center = if fringe {
-            (i - locks * 3) as f32 * 0.25 - 1.04
+            (i - loose_end) as f32 * 0.17 - 1.83
         } else if fine {
-            (i - locks) as f32 * 0.5
+            (i - locks) as f32 * 0.6
         } else {
             i as f32
         };
         let s = (center + 0.28 * r(0)) * last / locks as f32;
-        let tone = hair * (1.01 + 0.17 * r(1));
-        let reach = 0.999 + r(2) * (if bob { 0.070 } else { 0.10 });
+        let tone = hair * (1. + 0.17 * r(1) + 0.06 * (s * 14.).sin());
+        let reach = 0.999 + r(2) * (if bob { 0.070 } else { 0.12 });
         let spread = if fringe {
-            0.26 + 0.09 * r(4)
+            0.114 + 0.059 * r(4)
         } else if fine {
-            0.34 + 0.155 * r(4)
+            0.146 + 0.073 * r(4)
         } else {
             (248. + 55. * r(4)) / locks as f32
         };
-        let segments = if fine { 1 } else { 5 };
+        let segments = if fine { 1 } else { 3 };
         // Adjacent vertices share a tangent frame along each row.
         let mut point = Vec3::ZERO;
         let mut across = Vec3::ZERO;
@@ -1167,21 +1168,25 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
                 let v = t * reach;
                 let wave = (t * 9. + s * 3. + 1.5 * r(5)).sin();
                 let lift = (t * TAU * 0.5).sin().max(0.).sqrt();
-                let u = s + 0.083 * wave * lift + r(6) * t * 0.17;
+                let turn = (s * 4.7 + t * 4.5 - 0.6 * wave).sin();
+                let u = s + (0.105 * wave + 0.043 * turn) * lift + r(6) * t * 0.17;
                 let p = path(u, v);
                 // Use the centre as the first sample of each derivative.
                 let tangent = path(u, v + 0.003) - p;
                 let lateral = (path(u + 0.01, v) - p) * -side;
                 normal = lateral.cross(tangent).normalize_or_zero();
                 across = tangent.cross(normal).normalize_or_zero();
-                let loose = if fine { 1.44 + 1.77 * r(8) } else { 0.0 };
-                let ripple = 2.15 * (1.5 * s + wave + t * 5.).cos() + 1.06 * r(7);
+                let loose = if fine { 1.20 + 2.80 * r(8) } else { 0.0 };
+                let ripple = 1.55 * (1.5 * s + wave + t * 5.).cos()
+                    + 1.06 * r(7)
+                    + 0.87 * turn
+                    + 0.58 * (17. * s + t * 9.1).cos();
                 point = p
                     + normal * (ripple + loose) * lift
-                    + across * ((r(9) * t + wave * lift) * (1.8 + loose * 0.5));
+                    + across * ((r(9) * t + wave * lift) * (2.17 + loose * 0.77));
                 // Loose face-framing fibres bow away from the main lock.
                 if fringe {
-                    let bend = lift * (3.45 + 3.4 * r(15) + 2.35 * wave);
+                    let bend = lift * (4.74 + 4.59 * r(15) + 3.27 * wave);
                     point.z += 2.6 * lift;
                     if bob {
                         point.x -= side * bend * (0.68 + 0.40 * (t * 7. + r(16)).cos());
@@ -1190,17 +1195,22 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
                         point.y -= bend * (0.80 - 0.19 * side);
                     }
                 }
+                if !bob {
+                    point.x *= 1. - 0.038 * t.powi(4);
+                    point.z += t * t * (3.8 * r(17) + 2.4 * wave);
+                    point.y -= t.powi(3) * (2.5 + 3.7 * r(16));
+                }
                 point.x += (r(18) * 0.70 - 0.16 * side) * (1. - t * 7.).max(0.);
-                width = spread * (1. - 0.96 * t.powi(8)) * (0.70 + 0.51 * lift);
+                width = spread * (1. - 0.988 * t.powi(5)) * (0.61 + 0.58 * lift);
                 color = tone * (0.66 + 0.38 * (t * 6.).min(1.) + 0.07 * wave);
                 let root = (1. - t * 26.).max(0.) * (1. - (s / last).powi(2)).max(0.);
                 color = color.lerp(face.skin, root * (0.36 + r(19) * 0.27));
             }
             let x = a as f32 * 2. / segments as f32 - 1.;
             let ridge = 1. - x * x;
-            let tint = 0.9 + ridge * 0.12 + 0.19 * r(10 + a as u32);
+            let tint = 0.9 + ridge * 0.12 + 0.23 * r(10 + a as u32);
             (
-                point + across * (x * width) + normal * (0.14 * ridge * width),
+                point + across * (x * width) + normal * (0.16 * ridge * width),
                 color * tint,
             )
         });

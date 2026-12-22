@@ -180,25 +180,28 @@ fn both_temple_edges_break_into_fine_sideburn_tips() {
     }
 }
 
+fn fine_segments(model: &Mesh, width: f32, accepts: impl Fn(Vec3) -> bool) -> [usize; 2] {
+    let mut count = [0; 2];
+    for q in model.indices.as_chunks::<6>().0 {
+        let p = |k: usize| Vec3::from(model.vertices[q[k] as usize].position);
+        let end = p(0);
+        if model.vertices[q[0] as usize].material == 2.
+            && accepts(end)
+            && end.distance(p(1)) < width
+            && p(2).distance(p(4)) < width
+            && end.distance(p(2)) > 0.0025
+        {
+            count[usize::from(end.x > 0.)] += 1;
+        }
+    }
+    count
+}
+
 #[test]
 fn short_hair_has_fine_shafts_across_the_upper_head() {
     let mut c = Character::default();
     c.set("hair", 1).unwrap();
-    let m = model(&c);
-    let mut count = [0; 2];
-    for q in m.indices.as_chunks::<6>().0 {
-        let p = |k: usize| Vec3::from(m.vertices[q[k] as usize].position);
-        let root = p(0);
-        if root.x.abs() > 0.030
-            && root.y > 1.69
-            && m.vertices[q[0] as usize].material == 2.
-            && root.distance(p(1)) < 0.00085
-            && p(2).distance(p(4)) < 0.00085
-            && root.distance(p(2)) > 0.0025
-        {
-            count[usize::from(root.x > 0.)] += 1;
-        }
-    }
+    let count = fine_segments(&model(&c), 0.00085, |p| p.x.abs() > 0.030 && p.y > 1.69);
     assert!(
         count.iter().all(|n| *n > 500),
         "fine crop segments {count:?}"
@@ -268,5 +271,20 @@ fn parted_styles_keep_a_visible_scalp_line_on_the_crown() {
             })
             .count();
         assert!(roots > 32, "style {style}, {roots} highlighted roots");
+    }
+}
+
+#[test]
+fn fine_flyaways_break_the_silhouette_on_both_sides_of_the_face() {
+    let mut c = Character::default();
+    for style in [0, 3] {
+        c.set("hair", style).unwrap();
+        let count = fine_segments(&model(&c), 0.00031, |p| {
+            p.x.abs() > 0.045 && p.y > 1.666 && p.z > 0.046
+        });
+        assert!(
+            count.iter().all(|n| *n > 45),
+            "style {style}, thin framing fibres {count:?}"
+        );
     }
 }
