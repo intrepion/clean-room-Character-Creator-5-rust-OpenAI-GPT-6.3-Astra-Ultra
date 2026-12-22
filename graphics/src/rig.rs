@@ -25,14 +25,17 @@ impl Weight {
     }
     fn pair(a: u8, b: u8, distance: f32, radius: f32) -> Self {
         let x = (distance / (radius * 2.) + 0.5).clamp(0., 1.);
-        if x <= 0. {
+        // Smoothing can round to exactly one before x reaches the end
+        // of the transition. Only keep joints with nonzero final weight.
+        let second = x * x * (3. - 2. * x);
+        if second <= 0. {
             Self::single(a)
-        } else if x >= 1. {
+        } else if second >= 1. {
             Self::single(b)
         } else {
             Self {
                 bones: [a, b],
-                second: x * x * (3. - 2. * x),
+                second,
             }
         }
     }

@@ -5,6 +5,8 @@ struct Studio {
     frame: vec4f,
     sun: mat4x4f,
     key: vec4f,
+    anatomy: vec4f,
+    features: vec4f,
 }
 @group(0) @binding(0) var<uniform> studio: Studio;
 @group(1) @binding(0) var light_depth: texture_depth_2d;
@@ -72,9 +74,36 @@ fn noise(p: vec3f) -> f32 {
     let yz = mix(lo.xz,lo.yw,u.y);
     return mix(yz.x,yz.y,u.z);
 }
+// One irregular pigment focus per occupied cell. The rim of a
+// spot never reaches its cell boundary. Two rotated grids and a
+// slowly varying field break up otherwise regular distributions.
+fn speck(coordinates: vec2f, radius: f32, coverage: f32) -> f32 {
+    let id = floor(coordinates);
+    let seeds = vec3f(grain(vec3f(id,1.)), grain(vec3f(id,3.)), grain(vec3f(id,9.)));
+    let delta = (fract(coordinates)-0.5-seeds.xy*0.53) * vec2f(0.89+0.39*seeds.x,1.08);
+    let lim = radius*(0.72 + seeds.z*0.56);
+    let opacity = smoothstep(0.39-coverage,0.55-coverage,seeds.z);
+    return opacity * (1.-smoothstep(0.003,lim*lim,dot(delta,delta)));
+}
+fn region(delta: vec2f, extent: vec2f) -> f32 {
+    let r=delta/extent;
+    return exp(-dot(r,r));
+}
+
+// Knit loops on a jersey bend around alternating courses of yarn.
+// A fine diagonal twill replaces them on the jacket and trousers.
+fn weave(uv: vec2f, knit: bool) -> f32 {
+    let x=uv.x*4.12;
+    let y=uv.y*5.5;
+    let wale=cos(x);
+    let stitch=sin(y+1.81*abs(sin(0.5*x)));
+    let twill=sin(1.3*x+0.69*y)+0.6*sin(y*1.2-x);
+    return select(0.53*twill,0.54*wale+0.55*stitch,knit);
+}
+
 @fragment fn fragment(input: Fragment) -> @location(0) vec4f {
     let p = input.position;
-    let footprint = length(fwidth(p));
+    let footprint=length(fwidth(p));
     if input.kind < -0.5 {
         let uv = (input.clip.xy-studio.frame.xy)/studio.frame.zw;
         let pos=(uv-vec2f(0.47,0.40))*vec2f(studio.options.w,1.);
@@ -96,52 +125,125 @@ fn noise(p: vec3f) -> f32 {
     var color=pow(select(input.color,vec3f(0.77,0.73,0.68),clay),vec3f(2.2));
     let detail=1.-smoothstep(0.00042,0.0019,footprint);
     let fine=grain(floor(p*3100.))*detail;
+    let mm=p*studio.anatomy.x;
+    let face=vec2f(abs(mm.x)*studio.anatomy.y,mm.y-1510.);
+    let front=smoothstep(22.,59.,mm.z);
     var sheen=1.;
+    var oil=0.;
     if skin || lip {
-        let field=noise(p*121.);
-        let flush=noise(p*390. + field*0.55);
-        let pores=noise(p*1490.)*detail;
-        let melanin=smoothstep(0.23,0.46,pores+0.18*field);
-        color*=1.+vec3f(0.058,-0.165,-0.12)*(field+flush*0.98)
-                 +0.09*pores-vec3f(0.19,0.24,0.21)*melanin;
-        // A pore breaks up the specular reflection much more than it
-        // changes the base colour. Fade out subpixel roughness at distance.
-        sheen=clamp(0.90+0.65*pores+0.83*fine-0.48*melanin+0.38*field,0.1,2.);
-        n=normalize(n+vec3f(fine,pores,flush*0.35)*0.082);
+        let field=noise(mm*0.093);
+        let flush=noise(mm*0.344 + field*0.54);
+        let pores=noise(mm*1.67)*detail;
+        let mature=clamp(studio.anatomy.z,0.,1.);
+        let cheek=region(face-vec2f(32.,86.),vec2f(26.,16.));
+        let nose=region(face-vec2f(0.,81.),vec2f(14.,21.));
+        let temple=region(face-vec2f(51.,117.),vec2f(15.,34.));
+        let freckles=front*(cheek+0.58*nose+temple*0.67+mature*0.36);
+        let sheet=mm.xy+mm.z*vec2f(0.037,0.23)+vec2f(field,flush)*0.21;
+        let mottling=speck(sheet*0.31,0.189,0.21+field*0.34-0.1*studio.anatomy.w);
+        let flecks=speck(vec2f(sheet.y+sheet.x*0.62,sheet.x-sheet.y*0.62)*0.55,0.175,0.32);
+        let melanin=select((mottling*0.41+flecks*0.32)
+                    *clamp(freckles+field*0.22,0.,1.)*detail,0.,lip);
+        color*=1.+vec3f(0.052,-0.161,-0.124)*(field+flush*0.85)
+                 +0.11*pores-vec3f(0.725,0.99,1.065)*melanin;
+        let brow=region(face-vec2f(0.,142.),vec2f(35.,23.));
+        oil=clamp(front*(nose*1.3+cheek*0.34+brow*0.61),0.,1.);
+        sheen=clamp(0.84+0.91*pores+0.85*fine-0.58*melanin+0.38*field,0.1,2.);
+        n=normalize(n+vec3f(fine,pores,flush*0.35)*0.103);
+        if lip {
+            // Irregular furrows run across the vermilion, fanning
+            // laterally towards the corners. Break up the glossy rim.
+            let u=mm.x*(1.-0.011*(face.y-46.));
+            let tracks=vec3f(u*1.45,mm.y*0.31,0.)+field*0.62+flush*0.34;
+            let relief=noise(tracks);
+            let cut=smoothstep(0.08,0.355,relief);
+            let depth=detail*clamp(0.64+1.2*noise(mm*0.46),0.,1.);
+            let slope=noise(tracks+vec3f(0.47,0.,0.))-noise(tracks-vec3f(0.47,0.,0.));
+            n=normalize(n-vec3f(0.19*slope*depth,0.,0.));
+            color*=1.-depth*(cut*0.247-0.035);
+            sheen*=0.86+depth*(0.74-cut*1.4);
+        }
+    }
+    let cloth=!clay && abs(surface-1.)<0.1 && mm.y>102.;
+    if cloth {
+        let knitted=mm.y>968. && studio.features.w<1.5;
+        let fibre=noise(mm*vec3f(0.33,0.88,0.51));
+        let dye=noise(mm*vec3f(0.039,0.161,0.078));
+        let uv=mm+fibre*0.086;
+        let thread=dot(n*n,vec3f(weave(uv.zy,knitted),weave(uv.xz,knitted),weave(uv.xy,knitted)));
+        // Filter the yarn away as it approaches a pixel in the distance.
+        let resolved=1.-smoothstep(0.42,1.04,footprint*1000.);
+        let nap=(thread*0.21+fine*0.16)*resolved;
+        color*=1.+nap+dye*0.092+fibre*0.19*detail;
+        sheen=1.+nap*1.8;
     }
     let side=studio.eye_light.w>0.5;
     let soft=studio.eye_light.w>1.5;
-    let ambient=select(select(vec3f(0.159,0.162,0.192),vec3f(0.10,0.105,0.136),side),
+    let ambient=select(select(vec3f(0.131,0.15,0.186),vec3f(0.10,0.105,0.136),side),
                         vec3f(0.345,0.36,0.394),soft);
     let ndl=dot(n,key);
-    let wrap=select(vec3f(0.10),vec3f(0.41,0.24,0.18),skin || lip);
+    let wrap=select(vec3f(0.10),vec3f(0.465,0.305,0.24),skin || lip);
     let direct=max(vec3f(0.),(ndl+wrap)/(1.+wrap));
-    let fill=max(0.,dot(n,normalize(vec3f(0.77,0.06,0.62))));
+    let fill=max(0.,dot(n,normalize(vec3f(0.91,0.18,0.44))));
     let rim=max(0.,dot(n,normalize(vec3f(0.85,0.44,-0.55))));
     let h=normalize(key+v);
     let ndh=clamp(dot(n,h),0.,1.);
     let edge=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    let bounce=vec3f(0.087,0.05,0.028)*max(0.,-n.y);
-    let skylight=ambient*(1.+n.y*0.32)+vec3f(0.099,0.124,0.157)*fill+bounce;
-    let shadow=mix(select(vec3f(0.065),vec3f(0.21,0.125,0.084),skin),vec3f(1.),vis);
-    let diffuse=skylight+vec3f(1.22,1.165,1.116)*direct*shadow;
+    let bounce=vec3f(0.113,0.063,0.036)*max(0.,-n.y);
+    let skylight=ambient*(1.+n.y*0.32)+vec3f(0.117,0.168,0.217)*fill+bounce;
+    let shadow=mix(select(vec3f(0.065),vec3f(0.30,0.192,0.152),skin),vec3f(1.),vis);
+    let diffuse=skylight+vec3f(1.235,1.211,1.192)*direct*shadow;
     var result=color*diffuse+(color*0.81+vec3f(0.16,0.19,0.24)*edge)*rim*rim;
     if skin || lip {
+        // Broad reflection from the stratum corneum, with a tighter
+        // oily lobe over the nose and forehead. Keep recessed skin matte.
+        let shine=select(oil,0.94,lip);
         let rough=studio.options.z;
-        let coat=pow(ndh,select(144.-rough*102.,210.,lip))*(0.079-0.052*rough);
-        let broad=pow(ndh,25.-rough*13.)*0.042;
-        let fresnel=vec3f(0.11,0.125,0.157)*edge*max(0.,ndl);
-        result+=((coat+broad)*sheen+fresnel)*vis;
-        result+=color*vec3f(0.074,0.022,0.013)*exp(-6.*ndl*ndl);
+        let power=clamp(123.+shine*114.-rough*104.,43.,340.);
+        let coat=pow(ndh,power)*(0.046-0.032*rough)*(0.53+1.4*shine);
+        let broad=pow(ndh,20.-rough*9.)*(0.031+0.017*shine);
+        let fresnel=vec3f(0.10,0.122,0.156)*edge*max(0.,ndl);
+        let occlusion=smoothstep(0.05,0.34,input.color.r);
+        result+=((coat+broad)*sheen+fresnel)*vis*occlusion;
+        // Grazing studio fill and a warm transition into shaded skin.
+        let shoulder=max(0.,dot(n,normalize(vec3f(0.81,0.51,0.29))));
+        result+=vec3f(0.025,0.033,0.042)*pow(shoulder,9.)*sheen*occlusion;
+        result+=color*vec3f(0.076,0.033,0.016)*exp(-8.*ndl*ndl);
     } else if eye {
-        result+=vis*(pow(ndh,910.)*1.25+pow(ndh,72.)*0.068);
-        result+=vec3f(0.065,0.081,0.10)*edge;
+        // The cornea mirrors a curved rectangle of white diffusion cloth.
+        // Its projection follows the eye normal even when the key moves.
+        let ray=reflect(-v,n);
+        let center=vec2f(studio.features.x-0.62,110.8+sign(p.x)*studio.features.z*0.45);
+        let radius=length(face-center)/studio.features.y;
+        let cornea=1.-smoothstep(5.2,8.5,radius);
+        let panel=abs(ray.xy-vec2f(-0.415,0.32));
+        let cone=smoothstep(0.36,0.78,ray.z);
+        let box=cone*(1.-smoothstep(0.72,1.26,max(panel.x/0.146,panel.y/0.093)));
+        let sky=smoothstep(0.04,0.51,ray.y)*(1.-smoothstep(0.58,0.90,ray.y));
+        let cool=vec3f(0.71,0.88,1.);
+        result+=cool*(box*(0.046+0.864*cornea)+sky*0.031);
+        result+=vis*(pow(ndh,1120.)*(0.115+0.655*cornea)+pow(ndh,93.)*0.021);
+        result+=vec3f(0.078,0.096,0.125)*edge;
     } else if hair {
-        let band=pow(max(0.,1.-abs(dot(n,h)-0.87)),12.);
-        result+=(0.045*pow(ndh,21.)+0.009*band)*(0.6+fine*0.6)*vis;
+        // A broad, cool reflection and a softer, tinted return from
+        // the underlying fibres follow the curved facets of each lock.
+        let band=pow(ndh,16.);
+        let back=max(0.,dot(n,normalize(v+vec3f(0.68,0.87,0.27))));
+        let satin=band*0.039+pow(ndh,58.)*0.014;
+        let side_glint=pow(back,32.)*0.018;
+        let broken=0.82+0.96*fine;
+        result+=(vec3f(0.87,0.92,1.)*satin*vis+sqrt(color)*side_glint)*broken;
+    } else if cloth {
+        // Fibres catch broad highlights at glancing angles.
+        result+=sheen*(pow(ndh,14.)*0.007*vis+0.087*edge*(0.18+0.82*vis));
     } else {
         result+=pow(ndh,54.)*0.014*vis;
     }
     result*=1.+fine*select(0.084,0.,clay);
-    return output_color(result);
+    // Smooth roll-off before the display white point. Do not clip a
+    // whole cheek to the same red value on pale complexions.
+    let highlight=max(result-0.59,vec3f(0.));
+    let mapped=result-highlight+highlight/(1.+highlight/0.41);
+    let chroma=mapped.r/max(result.r,0.001);
+    return output_color(mix(mapped,result*chroma,select(0.,0.39,skin || lip)));
 }

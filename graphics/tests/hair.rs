@@ -138,3 +138,179 @@ fn curls_have_individual_fibres_along_their_length_at_the_crown() {
         .count();
     assert!(count > 350, "{count} fine curl segments");
 }
+
+#[test]
+fn sparse_roots_show_scalp_between_the_forehead_and_dense_hair() {
+    // Inspect the exported palette at the transition. For the default complexion
+    // and dark brown pigment the red channel is ~0.76 on skin and ~0.21 on hair.
+    let mut c = Character::default();
+    for style in [0, 1, 3, 4] {
+        c.set("hair", style).unwrap();
+        let mesh = model(&c);
+        let blend = |test: fn([f32; 3]) -> bool| {
+            mesh.vertices
+                .iter()
+                .filter(|v| {
+                    v.material == 2. && test(v.position) && (0.36..0.64).contains(&v.color[0])
+                })
+                .count()
+        };
+        let front = blend(|[x, y, z]| x.abs() < 0.04 && (1.66..1.70).contains(&y) && z > 0.06);
+        let left = blend(|[x, y, z]| x < -0.06 && (1.605..1.663).contains(&y) && z > 0.01);
+        let right = blend(|[x, y, z]| x > 0.06 && (1.605..1.663).contains(&y) && z > 0.01);
+        assert!(
+            front > 24 && left > 20 && right > 20,
+            "style {style} has blended roots front {front}, left {left}, right {right}"
+        );
+    }
+}
+
+#[test]
+fn both_temple_edges_break_into_fine_sideburn_tips() {
+    let mut c = Character::default();
+    for style in [0, 1, 3, 4] {
+        c.set("hair", style).unwrap();
+        let m = model(&c);
+        for side in [-1., 1.] {
+            let n = tip_count(&m, 0.00008, |[x, y, z]| {
+                x * side > 0.061 && (1.602..1.635).contains(&y) && (0.007..0.042).contains(&z)
+            });
+            assert!(n > 28, "style {style}, side {side} has {n} fine tips");
+        }
+    }
+}
+
+fn fine_segments(model: &Mesh, width: f32, accepts: impl Fn(Vec3) -> bool) -> [usize; 2] {
+    let mut count = [0; 2];
+    for q in model.indices.as_chunks::<6>().0 {
+        let p = |k: usize| Vec3::from(model.vertices[q[k] as usize].position);
+        let end = p(0);
+        if model.vertices[q[0] as usize].material == 2.
+            && accepts(end)
+            && end.distance(p(1)) < width
+            && p(2).distance(p(4)) < width
+            && end.distance(p(2)) > 0.0025
+        {
+            count[usize::from(end.x > 0.)] += 1;
+        }
+    }
+    count
+}
+
+#[test]
+fn short_hair_has_fine_shafts_across_the_upper_head() {
+    let mut c = Character::default();
+    c.set("hair", 1).unwrap();
+    let count = fine_segments(&model(&c), 0.00085, |p| p.x.abs() > 0.030 && p.y > 1.69);
+    assert!(
+        count.iter().all(|n| *n > 500),
+        "fine crop segments {count:?}"
+    );
+}
+
+#[test]
+fn hairline_follows_the_skin_across_the_temples() {
+    let mut c = Character::default();
+    c.set("hair", 1).unwrap();
+    for width in [-100, 0, 100] {
+        c.set("head", width).unwrap();
+        let m = model(&c);
+        let skin: Vec<_> = m
+            .vertices
+            .iter()
+            .filter(|v| {
+                let [_, y, z] = v.position;
+                v.material.abs() < 0.5 && y > 1.605 && z > 0.009
+            })
+            .collect();
+        let mut buried = 0;
+        let mut total = 0;
+        for v in &m.vertices {
+            let [x, y, z] = v.position;
+            if v.material == 2.
+                && v.color[0] > 0.50
+                && x.abs() > 0.05
+                && z > 0.02
+                && (1.62..1.68).contains(&y)
+            {
+                let d =
+                    |other: &graphics::Vertex| Vec3::from(v.position) - Vec3::from(other.position);
+                let nearest = skin
+                    .iter()
+                    .min_by(|a, b| d(a).length_squared().total_cmp(&d(b).length_squared()))
+                    .unwrap();
+                total += 1;
+                if d(nearest).dot(nearest.normal.into()) < -0.0005 {
+                    buried += 1;
+                }
+            }
+        }
+        assert!(
+            total > 8 && buried * 10 < total,
+            "width {width}, buried {buried} of {total}"
+        );
+    }
+}
+
+#[test]
+fn parted_styles_keep_a_visible_scalp_line_on_the_crown() {
+    let mut c = Character::default();
+    for (style, part) in [(3, 0.008), (0, 0.034)] {
+        c.set("hair", style).unwrap();
+        let m = model(&c);
+        let roots = m
+            .vertices
+            .iter()
+            .filter(|v| {
+                let [x, y, z] = v.position;
+                v.material == 2.
+                    && (x - part).abs() < 0.008
+                    && y > 1.715
+                    && (0.01..0.05).contains(&z)
+                    && v.color[0] > 0.40
+            })
+            .count();
+        assert!(roots > 32, "style {style}, {roots} highlighted roots");
+    }
+}
+
+#[test]
+fn fine_flyaways_break_the_silhouette_on_both_sides_of_the_face() {
+    let mut c = Character::default();
+    for style in [0, 3] {
+        c.set("hair", style).unwrap();
+        let count = fine_segments(&model(&c), 0.00031, |p| {
+            p.x.abs() > 0.045 && p.y > 1.666 && p.z > 0.046
+        });
+        assert!(
+            count.iter().all(|n| *n > 45),
+            "style {style}, thin framing fibres {count:?}"
+        );
+    }
+}
+
+#[test]
+fn short_styles_feather_at_the_nape_above_the_neck() {
+    let mut c = Character::default();
+    for style in [0, 1] {
+        c.set("hair", style).unwrap();
+        let tips = tip_count(&model(&c), 0.00009, |[x, y, z]| {
+            y < 1.59 && x.abs() < 0.026 && z < -0.059
+        });
+        assert!(tips > 45, "style {style}, nape tips {tips}");
+    }
+}
+
+#[test]
+fn overlapping_hair_mutes_the_glare_of_exposed_scalp_along_a_part() {
+    let mut c = Character::default();
+    for style in [0, 3] {
+        c.set("hair", style).unwrap();
+        let bright = model(&c)
+            .vertices
+            .into_iter()
+            .filter(|v| v.material == 2. && v.position[1] > 1.71 && v.color[0] > 0.55)
+            .count();
+        assert!(bright < 10, "style {style}, {bright} unshaded root samples");
+    }
+}

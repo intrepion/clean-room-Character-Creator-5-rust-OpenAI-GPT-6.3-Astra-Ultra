@@ -155,3 +155,139 @@ fn age_settles_the_mouth_corners_and_thins_the_lips_in_rest() {
     let (older, thinner) = lips(100);
     assert!(older < rest - 1. && thinner < 0.9 * volume);
 }
+
+#[test]
+fn nostril_shadow_belongs_to_the_continuous_nose_surface() {
+    let mesh = graphics::model(&Character::default());
+    for side in [-1., 1.] {
+        let mut connected = vec![false; mesh.vertices.len()];
+        let mut dark = Vec::new();
+        for (i, v) in mesh.vertices.iter().enumerate() {
+            let [x, y, z] = v.position.map(|p| p * 1000.);
+            if z > 87. && (5.0..16.).contains(&(x * side)) {
+                connected[i] = (1589.0..1593.).contains(&y);
+                if (1576.0..1582.).contains(&y) && v.color[0] < 0.26 {
+                    dark.push(i);
+                }
+            }
+        }
+        // A separate floating patch can turn into a black flake in profile.
+        let mut edges = vec![Vec::<usize>::new(); connected.len()];
+        for tri in mesh.indices.as_chunks::<3>().0 {
+            for j in 0..3 {
+                edges[tri[j] as usize].push(tri[(j + 1) % 3] as usize);
+            }
+        }
+        let mut stack: Vec<_> = connected
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| b.then_some(i))
+            .collect();
+        while let Some(i) = stack.pop() {
+            for &j in &edges[i] {
+                if !connected[j] {
+                    connected[j] = true;
+                    stack.push(j);
+                }
+            }
+        }
+        assert!(dark.len() >= 4, "no visible recess on side {side}");
+        assert!(
+            dark.iter().all(|&i| connected[i]),
+            "detached nostril on side {side}"
+        );
+    }
+}
+
+#[test]
+fn lip_edges_turn_back_into_skin_before_the_corners() {
+    for expression in [Preview::Rest, Preview::Smile] {
+        let m = posed(&Character::default(), expression);
+        let edge = m
+            .vertices
+            .iter()
+            .filter(|v| v.material == 4.)
+            .map(|v| v.position[0])
+            .fold(0., f32::max);
+        // At the centre the sealed line still has pigment. At the very
+        // end of that line it is tucked inside the flesh of the cheek.
+        let end: Vec<_> = m
+            .vertices
+            .iter()
+            .filter(|v| v.material == 4. && v.position[0] > edge - 0.0001)
+            .collect();
+        let max = end.iter().map(|v| v.color[0]).fold(0., f32::max);
+        let min = end.iter().map(|v| v.color[0]).fold(1., f32::min);
+        assert!(
+            max - min < 0.036,
+            "exposed sharp corner pigment {min}..{max}"
+        );
+    }
+}
+
+#[test]
+fn cheekbone_turns_smoothly_toward_the_ear() {
+    let m = graphics::model(&Character::default());
+    // Trace the transition at the outside edge of the cheek. An abrupt
+    // change in the normal looks like a vertical crease across the temple.
+    let mut worst = 0f32;
+    for tri in m.indices.as_chunks::<3>().0 {
+        for j in 0..3 {
+            let v = m.vertices[tri[j] as usize];
+            let w = m.vertices[tri[(j + 1) % 3] as usize];
+            let [x, y, z] = v.position;
+            if x.abs() > 0.059
+                && y > 1.578
+                && y < 1.605
+                && (0.030..0.054).contains(&z)
+                && v.material == 0.
+            {
+                let a = glam::Vec3::from(v.normal);
+                let b = glam::Vec3::from(w.normal);
+                worst = worst.max(a.angle_between(b).to_degrees());
+            }
+        }
+    }
+    assert!(worst > 0. && worst < 6., "sharpest turn {worst} degrees");
+}
+
+#[test]
+fn cheek_does_not_show_through_the_closed_mouth() {
+    let m = graphics::model(&Character::default());
+    let mut crease = std::collections::HashSet::new();
+    let mut tested = 0;
+    for v in &m.vertices {
+        if v.material != 4.
+            || v.position[0].abs() > 0.0235
+            || crease.insert(v.position.map(f32::to_bits))
+        {
+            continue;
+        }
+        let [x, y, z] = v.position;
+        for tri in m.indices.as_chunks::<3>().0 {
+            let [a, b, c] = tri.map(|i| m.vertices[i as usize]);
+            if a.material != 0. || a.position[2] < 0.05 {
+                continue;
+            }
+            let weight =
+                |[u, v, _]: [f32; 3], [r, s, _]: [f32; 3]| (u - x) * (s - y) - (r - x) * (v - y);
+            let [u, v, w] = [
+                weight(b.position, c.position),
+                weight(c.position, a.position),
+                weight(a.position, b.position),
+            ];
+            if u * v > 0. && u * w > 0. {
+                let skin =
+                    (a.position[2] * u + b.position[2] * v + c.position[2] * w) / (u + v + w);
+                assert!(
+                    z > skin,
+                    "skin covers mouth at {x}, overlap {} mm",
+                    (skin - z) * 1000.
+                );
+                tested += 1;
+                break;
+            }
+        }
+    }
+    assert!(tested > 60);
+}

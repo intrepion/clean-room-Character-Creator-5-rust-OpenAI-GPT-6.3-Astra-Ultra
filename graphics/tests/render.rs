@@ -115,3 +115,185 @@ fn hair_silhouette_preserves_partial_pixel_coverage() {
         "{soft}/80 crown edge pixels have partial coverage"
     );
 }
+
+#[ignore = "requires a hardware or software graphics adapter"]
+#[test]
+fn portrait_shows_scattered_pigment_on_the_cheek_in_color_only() {
+    // Catch distinct local flecks surrounded by lighter tissue. Diffuse
+    // shading and edges cannot satisfy the condition along all four axes.
+    let count = |clay| {
+        let view = View {
+            clay,
+            zoom: 3.,
+            center: 0.923,
+            ..View::default()
+        };
+        let frame =
+            pollster::block_on(graphics::snapshot(&Character::default(), &view, 512, 512)).unwrap();
+        let r = |x: usize, y: usize| frame[(y * 512 + x) * 4];
+        (291..351)
+            .flat_map(|y| (86..180).map(move |x| (x, y)))
+            .filter(|&(x, y)| {
+                let center = r(x, y).saturating_add(13);
+                [r(x - 4, y), r(x + 4, y), r(x, y - 4), r(x, y + 4)]
+                    .into_iter()
+                    .all(|val| val > center)
+            })
+            .count()
+    };
+    let (skin, clay) = (count(false), count(true));
+    println!("pigmented {skin}, clay {clay}");
+    assert!(
+        (22..350).contains(&skin) && clay < 4,
+        "pigmented samples {skin}, clay {clay}"
+    );
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn pale_skin_retains_highlight_detail_in_studio_light() {
+    let mut c = Character::default();
+    c.set("skin", -100).unwrap();
+    c.set("roughness", -70).unwrap();
+    let view = View {
+        zoom: 2.8,
+        center: 0.922,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+    let mut white = 0;
+    let mut light = 0;
+    for y in 284..344 {
+        for x in 104..185 {
+            let red = frame[(y * 512 + x) * 4];
+            white += usize::from(red == 255);
+            light += usize::from(red > 200);
+        }
+    }
+    println!("clipped {white}, illuminated {light}");
+    assert!(
+        white < 24 && light > 1700,
+        "clipped {white}, illuminated {light}"
+    );
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn side_lit_eyes_keep_a_softbox_reflection_on_each_cornea() {
+    let v = View {
+        light: 1,
+        zoom: 3.65,
+        center: 0.931,
+        ..View::default()
+    };
+    let frame =
+        pollster::block_on(graphics::snapshot(&Character::default(), &v, 512, 512)).unwrap();
+    for center in [104, 408] {
+        let reflection = (232..264)
+            .flat_map(|y| (center - 24..center + 24).map(move |x| (y * 512 + x) * 4))
+            .filter(|&i: &usize| frame[i + 2] > 152 && frame[i] > 150)
+            .count();
+        assert!(
+            (14..110).contains(&reflection),
+            "{reflection} bright samples near {center}"
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn corneal_highlight_stays_off_inner_eye_corners() {
+    let mut c = Character::default();
+    c.set("eyes", 24).unwrap();
+    c.set("lid_tilt", 43).unwrap();
+    for (key, value) in [
+        ("head", -14),
+        ("spacing", 6),
+        ("asymmetry", 20),
+        ("age", -28),
+        ("brow_depth", -20),
+        ("cheeks", 36),
+        ("bridge", 19),
+        ("nose", -23),
+    ] {
+        c.set(key, value).unwrap();
+    }
+    let v = View {
+        zoom: 3.25,
+        yaw: 0.013,
+        center: 0.932,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &v, 512, 512)).unwrap();
+    let inner = (237..277)
+        .flat_map(|y| (148..364).map(move |x| (y * 512 + x) * 4))
+        .filter(|&i: &usize| frame[i + 2] > 181)
+        .count();
+    assert!(inner < 3, "{inner} mirrored sky pixels on tear ducts");
+}
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn fabric_resolves_into_yarn_at_inspection_distance() {
+    let mut c = Character::default();
+    c.set("garment", 1).unwrap();
+    c.set("outfit", 3).unwrap();
+    let view = View {
+        zoom: 2.21,
+        center: 0.734,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+    // Short-range variation on a clean patch of the chest, measured
+    // separately from broad shadows or the collar and sleeve seams.
+    let green = |x: usize, y: usize| frame[(y * 512 + x) * 4 + 1] as i32;
+    let texture = (200..310)
+        .flat_map(|y| (144..368).map(move |x| (x, y)))
+        .map(|(x, y)| (green(x - 1, y) + green(x + 1, y) - 2 * green(x, y)).unsigned_abs())
+        .sum::<u32>() as f32
+        / (224. * 110.);
+    assert!((5.0..35.0).contains(&texture), "weave contrast {texture}");
+}
+
+#[ignore = "requires a hardware or software graphics adapter"]
+#[test]
+fn lower_lip_has_vertical_furrows_in_closeup() {
+    let v = View {
+        zoom: 5.0,
+        center: 0.8912,
+        ..View::default()
+    };
+    let frame =
+        pollster::block_on(graphics::snapshot(&Character::default(), &v, 512, 512)).unwrap();
+    let red = |x: usize, y: usize| frame[(y * 512 + x) * 4] as i32;
+    // A lip furrow crosses several rows. Compare six-pixel runs so
+    // isolated pore highlights cannot pass for a furrow.
+    let run = |x: usize, y: usize| -> i32 { (y..y + 6).map(|j| red(x, j)).sum::<i32>() / 6 };
+    let cuts = (242..264)
+        .flat_map(|y| (190..322).map(move |x| (x, y)))
+        .filter(|&(x, y)| run(x, y) + 7 < run(x - 3, y).min(run(x + 3, y)))
+        .count();
+    println!("troughs {cuts}");
+    assert!(cuts > 40, "{cuts} fluted samples");
+}
+
+#[ignore = "requires a hardware or software graphics adapter"]
+#[test]
+fn brown_locks_reflect_neutral_light_along_the_crown() {
+    // A soft reflection above a warm pigment lifts blue on the
+    // lit side of the crown. Measure the interior, excluding flyaways.
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    let view = View {
+        zoom: 2.4,
+        center: 0.962,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &view, 512, 512)).unwrap();
+    let sheen = (89..185)
+        .flat_map(|y| (93..189).map(move |x| (y * 512 + x) * 4))
+        .filter(|&i: &usize| frame[i + 2] > 63 && frame[i + 2] < 112)
+        .count();
+    println!("Reflected samples {sheen}");
+    assert!((350..7100).contains(&sheen));
+}
