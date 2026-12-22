@@ -635,3 +635,21 @@ fn short_crop_includes_fine_shafts_near_the_crown() {
         "only {count:?} fine crop hairs above the temples"
     );
 }
+
+// Include the loft of the fine strands in the same 2 cm clearance
+// used when the clothed character is opened in Blender.
+#[test]
+fn parted_hair_preserves_the_height_budget_on_a_tall_character() {
+    let mut c = Character::default();
+    c.set("height", 205).unwrap();
+    for style in [3, 0] {
+        c.set("hair", style).unwrap();
+        let high = model(&c)
+            .vertices
+            .into_iter()
+            .map(|v| v.position[1])
+            .reduce(f32::max)
+            .unwrap();
+        assert!(high < 2.07, "height {high} m for style {style}");
+    }
+}
