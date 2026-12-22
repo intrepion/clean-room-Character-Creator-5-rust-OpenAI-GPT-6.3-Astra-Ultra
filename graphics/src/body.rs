@@ -43,7 +43,7 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
     let hips = value(c, "hips") * 23.;
     let chest = value(c, "chest") * 25.;
     let leg = value(c, "legs") * 58.;
-    let fabric = rgb(47., 53., 64.);
+
     let torso = &[
         [
             983. + leg,
@@ -125,48 +125,10 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
             (p, rgb(168., 161., 149.) * teeth)
         });
     }
-    loft(
-        &mut mesh,
-        &[
-            [844. + leg, 108. + hips, 52., -86.],
-            [890. + leg, 155. + hips, 104., -124.],
-            [941. + leg, 160. + hips, 118., -133.],
-            [
-                970. + leg,
-                151. + hips * 0.78 + waist * 0.22,
-                112. + waist * 0.34,
-                -121.,
-            ],
-            [
-                1000. + leg,
-                142. + hips * 0.62 + waist * 0.38,
-                107. + waist * 0.45,
-                -114.,
-            ],
-        ],
-        |_| 0.,
-        FABRIC,
-        fabric,
-    );
     mesh.legs.start = mesh.vertices.len();
     for side in [-1., 1.] {
-        let offset = |y: f32| side * (88. + (y / 860.).min(1.) * (hips * 0.5 - 12.));
-        loft(
-            &mut mesh,
-            &[
-                [64., 35., 28., -44.],
-                [120., 42., 29., -54.],
-                [304., 54., 38., -82.],
-                [490., 55., 73., -45.],
-                [600., 62., 76., -62.],
-                [770. + leg, 76. + hips * 0.4, 98., -94.],
-                [890. + leg, 82. + hips * 0.5, 106., -132.],
-                [955. + leg, 63. + hips * 0.5, 76., -93.],
-            ],
-            offset,
-            FABRIC,
-            fabric,
-        );
+        trousers(&mut mesh, side, hips, waist, leg);
+        let offset = |_: f32| side * 94.;
         loft(
             &mut mesh,
             &[
@@ -340,5 +302,77 @@ fn collar(mesh: &mut Mesh, c: &Character, shirt: Vec3) {
             vec3(radius * s, y, -13. + radius * z * 0.95),
             shirt * (0.83 + 0.06 * (u * TAU * 32.).sin()),
         )
+    });
+}
+fn pulse(x: f32) -> f32 {
+    (-x * x).exp()
+}
+
+// A continuous panel per side. The circular knee section opens at the
+// inseam, turning into half the waistband without a second pelvic shell.
+fn trousers(mesh: &mut Mesh, side: f32, hips: f32, waist: f32, leg: f32) {
+    let fabric = rgb(55., 61., 73.);
+    let knee = 493. + 0.46 * leg;
+    let rise = 796. + leg;
+    let rows = [
+        [78., 47., 45., -62.],
+        [83., 48., 47., -61.],
+        [108., 45., 40., -59.],
+        [155., 44., 37., -60.],
+        [knee * 0.62, 55., 49., -80.],
+        [knee - 93., 54., 58., -68.],
+        [knee - 23., 52., 71., -52.],
+        [knee + 21., 55., 76., -51.],
+        [knee + 93., 60., 76., -60.],
+        [rise - 67., 76. + hips * 0.34, 97., -83.],
+        [rise, 81. + hips * 0.44, 104., -100.],
+        [rise + 75., 86. + hips * 0.5, 111., -137.],
+        [rise + 126., 84. + hips * 0.5, 114., -138.],
+        [
+            rise + 166.,
+            78. + hips * 0.40 + waist * 0.1,
+            106. + waist * 0.23,
+            -116.,
+        ],
+        [
+            rise + 221.,
+            69. + hips * 0.27 + waist * 0.22,
+            94. + waist * 0.52,
+            -106.,
+        ],
+    ];
+    mesh.patch(44, 104, false, FABRIC, |u, v| {
+        let y = 78. + v * (rise + 143.);
+        let [width, front, back] = section(&rows, y);
+        let a = 0.5 + side * (u - 0.5);
+        let (s, c) = (a * TAU).sin_cos();
+        let (outer, bridge) = (a * std::f32::consts::PI).sin_cos();
+        let fold = 3.9 * pulse((y - 121.) / 42.) * (0.157 * y + 2.8 * c).sin()
+            + (4.0 - 2.5 * s) * pulse((y - knee + 7.) / 55.) * (0.129 * y + c * 2.8 + s).cos()
+            + 1.7 * pulse((y - rise - 32.) / 57.) * (0.091 * y + c * 3.2).cos();
+        let radius = width + fold;
+        let ankle = (1. - y / knee).max(0.);
+        let thigh = ((y - knee) / (rise - knee)).clamp(0., 1.);
+        let gap =
+            ((82. + 12. * ankle + hips * 0.35 * thigh - radius).max(0.)) * (1. - thigh.powi(5));
+        let split = ((y - rise) / 122.).clamp(0., 1.);
+        let join = (split * (2. - split)).sqrt();
+        let lateral = (1. - c) * (1. - join) + 2. * outer.max(0.) * join;
+        let depth = s * (1. - join) + bridge * join;
+        let pocket = pulse((a - 0.305 + (y - rise - 120.) * 0.00115) / 0.018)
+            * pulse(((y - rise - 132.) / 45.).powi(4));
+        let dye = 1.
+            - 0.30 * pocket
+            - 0.21 * pulse((y - 85.) / 3.)
+            - 0.11 * pulse((a - 0.5) / 0.025)
+            - 0.18 * pulse(lateral * 9.)
+            - 0.12 * pulse((y - rise - 183.) / 26.)
+            + 0.021 * fold;
+        let p = vec3(
+            side * (gap + radius * lateral),
+            y,
+            0.5 * (front + back) + depth * (0.5 * (front - back) + fold),
+        );
+        (p, fabric * dye)
     });
 }

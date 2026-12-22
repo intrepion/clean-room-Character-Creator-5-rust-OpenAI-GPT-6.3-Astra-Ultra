@@ -1,0 +1,58 @@
+use engine::Character;
+use graphics::{Mesh, model};
+
+// Probe the garment surface along a horizontal ray in the shared output.
+fn crossings(mesh: &Mesh, x: f32, y: f32) -> usize {
+    let mut n = 0;
+    for triangle in mesh.indices.chunks_exact(3) {
+        let [a, b, c] = [0, 1, 2].map(|i| mesh.vertices[triangle[i] as usize].position);
+        let edge =
+            |p: [f32; 3], q: [f32; 3]| (x - p[0]) * (q[1] - p[1]) - (y - p[1]) * (q[0] - p[0]);
+        let [u, v, w] = [edge(a, b), edge(b, c), edge(c, a)];
+        n += usize::from(u * v > 0. && v * w > 0.);
+    }
+    n
+}
+
+#[test]
+fn trousers_form_a_single_layer_over_the_hips_at_different_leg_lengths() {
+    for size in [-100, 0, 100] {
+        let mut c = Character::default();
+        c.set("legs", size).unwrap();
+        c.set("hips", size).unwrap();
+        let mesh = model(&c);
+        for x in [-0.0871, -0.0013, 0.0292, 0.0915] {
+            let y = 0.8927 + size as f32 * 0.00058;
+            assert_eq!(crossings(&mesh, x, y), 2, "trouser panels at {x} {y}");
+        }
+    }
+}
+
+#[test]
+fn the_knee_tracks_leg_length_in_the_exported_rig() {
+    for length in [-100, 100] {
+        let mut character = Character::default();
+        character.set("legs", length).unwrap();
+        let binary = graphics::rigged_glb(&character);
+        let count = u32::from_le_bytes(binary[12..16].try_into().unwrap()) as usize;
+        let json: serde_json::Value = serde_json::from_slice(&binary[20..20 + count]).unwrap();
+        let relative_y = |name: &str| {
+            json["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|n| n["name"] == name)
+                .unwrap()["translation"][1]
+                .as_f64()
+                .unwrap()
+        };
+        let thigh = relative_y("Thigh.L") + relative_y("Hips");
+        let shin = relative_y("Shin.L") + thigh;
+        let foot = relative_y("Foot.L") + shin;
+        let ratio = (thigh - shin) / (shin - foot);
+        assert!(
+            (0.9..1.1).contains(&ratio),
+            "upper to lower leg ratio {ratio}"
+        );
+    }
+}

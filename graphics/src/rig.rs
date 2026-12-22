@@ -90,14 +90,14 @@ impl Armature {
             add(
                 &format!("Shin.{suffix}"),
                 Some(id + 3),
-                side * (81. + hip * 0.5),
-                493.,
+                side * 82.,
+                493. + 0.46 * leg,
                 14.,
             );
             add(
                 &format!("Foot.{suffix}"),
                 Some(id + 4),
-                side * 88.,
+                side * 94.,
                 90.,
                 -8.,
             );
@@ -127,7 +127,9 @@ impl Armature {
             if y < 650. {
                 return Weight::pair(arm + 3, arm + 4, elevation(arm + 4) - y, 70.);
             }
-            return Weight::pair(0, arm + 3, elevation(arm + 3) - y + 35., 68.);
+            // Both sides of the fly are sewn to the stationary pelvis.
+            let seam = (1. - x.abs() / (scale * 60.)).max(0.);
+            return Weight::pair(0, arm + 3, elevation(arm + 3) - y + 27. - 208. * seam, 70.);
         }
         if index >= mesh.head {
             return Weight::single(4);
