@@ -326,7 +326,7 @@ impl Scene {
         });
         let uniforms = device.create_buffer(&gpu::BufferDescriptor {
             label: None,
-            size: 208,
+            size: 224,
             mapped_at_creation: false,
             usage: gpu::BufferUsages::COPY_DST | gpu::BufferUsages::UNIFORM,
         });
@@ -361,7 +361,7 @@ impl Scene {
     ) {
         let [x, y, w, h] = rect.map(|n| n as f32);
         let (camera, eye) = v.camera(value(c, "height"), w / h);
-        let mut data = [0.; 52];
+        let mut data = [0.; 56];
         data[..16].copy_from_slice(&camera.to_cols_array());
         data[16..19].copy_from_slice(&eye.to_array());
         data[19] = v.light as f32;
@@ -397,11 +397,17 @@ impl Scene {
         data[44..48].copy_from_slice(&key.extend(2. * radius / Shadow::SIZE as f32).to_array());
         // Convert world metres back to the authored millimetre frame.
         // Keep the same pattern when the character's height changes.
-        data[48..].copy_from_slice(&[
+        data[48..52].copy_from_slice(&[
             1740. / height,
             1. / (1. + 0.105 * value(c, "head")),
             value(c, "age"),
             value(c, "warmth"),
+        ]);
+        data[52..].copy_from_slice(&[
+            30.5 + 4.5 * value(c, "spacing"),
+            1. + 0.14 * value(c, "eyes"),
+            3.5 * value(c, "asymmetry"),
+            c.get("garment") as f32,
         ]);
         queue.write_buffer(&self.uniforms, 0, bytemuck::cast_slice(&data));
         if self

@@ -199,3 +199,35 @@ fn side_lit_eyes_keep_a_softbox_reflection_on_each_cornea() {
         );
     }
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn corneal_highlight_stays_off_inner_eye_corners() {
+    let mut c = Character::default();
+    c.set("eyes", 24).unwrap();
+    c.set("lid_tilt", 43).unwrap();
+    for (key, value) in [
+        ("head", -14),
+        ("spacing", 6),
+        ("asymmetry", 20),
+        ("age", -28),
+        ("brow_depth", -20),
+        ("cheeks", 36),
+        ("bridge", 19),
+        ("nose", -23),
+    ] {
+        c.set(key, value).unwrap();
+    }
+    let v = View {
+        zoom: 3.25,
+        yaw: 0.013,
+        center: 0.932,
+        ..View::default()
+    };
+    let frame = pollster::block_on(graphics::snapshot(&c, &v, 512, 512)).unwrap();
+    let inner = (237..277)
+        .flat_map(|y| (148..364).map(move |x| (y * 512 + x) * 4))
+        .filter(|&i: &usize| frame[i + 2] > 181)
+        .count();
+    assert!(inner < 3, "{inner} mirrored sky pixels on tear ducts");
+}

@@ -6,6 +6,7 @@ struct Studio {
     sun: mat4x4f,
     key: vec4f,
     anatomy: vec4f,
+    features: vec4f,
 }
 @group(0) @binding(0) var<uniform> studio: Studio;
 @group(1) @binding(0) var light_depth: texture_depth_2d;
@@ -175,13 +176,16 @@ fn region(delta: vec2f, extent: vec2f) -> f32 {
         // The cornea mirrors a curved rectangle of white diffusion cloth.
         // Its projection follows the eye normal even when the key moves.
         let ray=reflect(-v,n);
+        let center=vec2f(studio.features.x-0.62,110.8+sign(p.x)*studio.features.z*0.45);
+        let radius=length(face-center)/studio.features.y;
+        let cornea=1.-smoothstep(5.2,8.5,radius);
         let panel=abs(ray.xy-vec2f(-0.415,0.32));
         let cone=smoothstep(0.36,0.78,ray.z);
         let box=cone*(1.-smoothstep(0.72,1.26,max(panel.x/0.146,panel.y/0.093)));
         let sky=smoothstep(0.04,0.51,ray.y)*(1.-smoothstep(0.58,0.90,ray.y));
         let cool=vec3f(0.71,0.88,1.);
-        result+=cool*(box*0.91+sky*0.031);
-        result+=vis*(pow(ndh,1120.)*0.77+pow(ndh,93.)*0.021);
+        result+=cool*(box*(0.046+0.864*cornea)+sky*0.031);
+        result+=vis*(pow(ndh,1120.)*(0.115+0.655*cornea)+pow(ndh,93.)*0.021);
         result+=vec3f(0.078,0.096,0.125)*edge;
     } else if hair {
         let band=pow(max(0.,1.-abs(dot(n,h)-0.87)),12.);
