@@ -6,12 +6,12 @@ use std::f32::consts::TAU;
 
 const SKULL: &[[f32; 4]] = &[
     [0., 4., 66., 56.],
-    [3., 19., 79., 28.],
-    [9., 32., 87., 5.],
-    [18., 43., 90., -14.],
-    [27., 51., 88., -23.],
-    [38., 57., 90., -31.],
-    [49., 61., 91., -42.],
+    [3., 18., 77., 28.],
+    [9., 30., 85., 5.],
+    [18., 40., 89., -14.],
+    [27., 49., 87., -23.],
+    [38., 55., 90., -31.],
+    [49., 59., 91., -42.],
     [63., 64., 90., -55.],
     [80., 68., 88., -74.],
     [96., 71., 87., -90.],
@@ -31,12 +31,12 @@ const SKULL: &[[f32; 4]] = &[
 pub(super) fn skin_tone(c: &Character) -> Vec3 {
     let t = value(c, "skin");
     let warm = value(c, "warmth");
-    let mid = rgb(199., 139., 107.);
+    let mid = rgb(193., 132., 102.);
     mid.lerp(
         if t < 0. {
-            rgb(247., 206., 180.)
+            rgb(248., 201., 178.)
         } else {
-            rgb(80., 43., 34.)
+            rgb(76., 46., 38.)
         },
         t.abs(),
     ) + vec3(0.032, -0.008, -0.059) * warm
@@ -118,33 +118,51 @@ impl Face {
             eye * 0.87,
             (lids - 17. - self.brow - x.signum() * self.asymmetric) / 10.,
         );
-        let cheek = bump((a - 39.) / 23., (y - 87. - self.cheeks * 5.) / 20.);
-        let hollow = bump((a - 48.) / 16., (y - 53.) / 26.);
-        let cheek_pad = fall((y - 76.) / 85.) * a * a * 0.005;
-        let side = fall((y - 120.) / 50.) * a * a * 0.002;
+        let cheek = bump(
+            (a - 37.) / 23.,
+            (y - 85. - self.cheeks * 5. - 0.19 * (a - 32.)) / 19.,
+        );
+        let malar = bump((a - 24.) / 18., (y - 75. - 0.41 * (a - 24.)) / 19.);
+        let masseter = bump((a - 49.) / 11., (y - 42.) / 19.);
+        let hollow = bump((a - 46.) / 14., (y - 57. - 0.37 * (a - 44.)) / 23.);
+        let cheek_pad = fall((y - 88.) / 63.) * a * a * 0.0046;
+        let side = fall((y - 124.) / 36.) * a * a * 0.0015;
         let sn = a / self.nose;
         let nasal = y + self.length;
-        let tip = bump(sn / 10., (nasal - 76.) / 8.6);
+        let tip = bump(sn / 8.8, (nasal - 76.5) / 9.);
         let ala = bump(
-            (sn - 15.6 + 0.25 * (nasal - 73.)) / 1.9,
-            (nasal - 73.) / 5.7,
+            (sn - 17.4 + 0.07 * (nasal - 73.).powi(2)) / 1.6,
+            (nasal - 73.) / 6.7,
         );
+        // The bridge flares towards the tip and blends into the glabella.
         let ridge = bump(
-            sn / (9.0 + 0.8 * self.bridge),
-            (y - 92. + 0.5 * self.length) / (23. + 0.5 * self.length),
+            sn / (8.6 + 0.8 * self.bridge + 1.5 * fall((nasal - 87.) / 14.)),
+            (y - 93. + 0.55 * self.length) / (25. + 0.45 * self.length),
         );
-        let wing = bump((sn - 11.) / 5.6, (nasal - 72.) / 6.3);
-        let septum = bump(sn / 3.3, (nasal - 69.) / 5.);
-        let nostril = bump((sn - 8.3) / 3.6, (nasal - 68.8) / 1.9);
-        let smile = bump((a - 20. - (67. - y) * 0.34) / 3.2, (y - 54.) / 17.);
-        let muzzle = bump(a / 33., (y - 47.) / 17.);
-        let philtrum = bump((a - 3.) / 2.6, (y - 60.) / 6.);
+        let wing = bump(
+            (sn - 12.8 + 0.28 * (nasal - 73.)) / 4.6,
+            (nasal - 72.5) / 6.1,
+        );
+        let septum = bump(sn / 3.8, (nasal - 68.7) / 4.95);
+        let nostril = bump((sn - 9.8) / 4.4, (nasal - 68.9 - 0.32 * (sn - 9.8)) / 2.25);
+        let fold = 19.5 + 0.43 * (68. - y) - 0.005 * (63. - y).powi(2) + 0.55 * (self.mouth - 25.);
+        let smile = bump((a - fold) / 2.4, (y - 54.) / 16.);
+        let corner = bump(
+            (a - self.mouth) / 3.8,
+            (y - 47. - x.signum() * self.asymmetric * 0.5) / 3.1,
+        );
+        let crest = bump(a / 17., (y - 52.) / 6.5);
+        let roll = bump(a / 16., (y - 40.) / 5.4);
+        let groove = bump(a / 16., (y - 33. + 0.006 * a * a) / 4.3);
+        let muzzle = bump(a / 26., (y - 48.) / 18.);
+        let philtrum = bump((a - 4. + 0.16 * (y - 58.)) / 2.5, (y - 59.) / 7.);
         let under_eye = bump(eye, (lids + 9. + (a - 32.) * 0.07) / 4.);
-        let chin = bump(x / 29., (y - 17.) / 13.);
-        let nose = tip * (14. + self.bridge * 3.5) + ridge * (14. + self.bridge * 6.) + wing * 11.8
-            - ala * 1.65
-            + septum * 5.
-            - nostril * 2.3;
+        let chin = bump(x / 22., (y - 17.) / 12.);
+        let nose =
+            tip * (16. + self.bridge * 3.) + ridge * (15. + self.bridge * 5.2) + wing * 13.25
+                - ala * 1.8
+                + septum * 5.9
+                - nostril * 3.8;
         // Forehead compression, orbital creases, and the smile fold deepen
         // together, with very different directions across these landmarks.
         let mature = (0.14 + self.age * 0.86).max(0.);
@@ -157,35 +175,51 @@ impl Face {
             * (fall((lids - 0.22 * (a - 47.)) / 0.94)
                 + fall((lids + 1. + 0.43 * (a - 46.)) / 1.02));
         let eye_bag = fall(eye * 1.15) * fall((lids + 12. - 0.012 * (a - 32.).powi(2)) / 1.8);
-        let crease = mature * (0.54 * forehead + 0.79 * fan + 0.8 * eye_bag + 0.65 * smile);
-        let z = cheek_pad - crease * 0.86 + side + (6. + self.cheeks * 4.6) * cheek
+        let crease = mature * (0.29 * forehead + 0.56 * fan + 0.72 * eye_bag + 0.67 * smile);
+        let z = cheek_pad - crease * 0.86
+            + side
+            + (6.4 + self.cheeks * 4.6) * cheek
+            + malar * (4.1 - 1.8 * mature)
+            + masseter * (2. + self.jaw * 0.32)
             - (3. + self.age * 2.) * hollow
             - 9.2 * orbit
             + (4.0 + self.depth) * brow
             + nose
-            + muzzle * 4.
-            + philtrum * 1.1
-            + chin * (self.chin + 1.)
-            - smile * (0.65 + 0.7 * self.age)
+            + muzzle * 5.6
+            + crest * 2.65
+            + roll * 2.1
+            - groove * 1.45
+            - corner * 1.4
+            + philtrum * 1.35
+            - 2.95 * bump(sn / 7.8, (nasal - 63.) / 4.15)
+            + chin * (self.chin + 2.5)
+            - smile * (0.80 + 0.55 * self.age)
             - under_eye * (0.6 + 0.55 * self.age);
         let pigment = (x * 12.6 + y * 37.6).sin() * (x * 0.2 - y * 0.81).cos();
         let freckles = fall((y - 91.) / 14.) * fall((a - 29.) / 23.) * pigment.max(0.).powi(6);
         // Occlusion from the hairline, nose, lower lip and orbital rim.
         let temples = fall((a - 58.) / 14.) * fall((y - 128.) / 43.);
-        let shade = 1. - 0.10 * temples - 0.14 * crease - freckles * 0.25 + pigment * 0.012
+        let shade = 1. - 0.10 * temples - 0.14 * crease - freckles * 0.13 + pigment * 0.012
             - 0.036 * mature * fall((y - 150.) / 30.)
             - 0.12 * bump((a - 13.) / 5., (nasal - 71.) / 3.)
-            - 0.30 * orbit
+            - 0.26 * orbit
             - 0.065 * brow
             - 0.105 * under_eye
-            - 0.052 * smile
-            - 0.20 * bump((a - self.mouth) / 3.0, (y - 47.) / 3.2)
+            - 0.067 * smile
+            - 0.25 * corner
             - 0.06 * hollow
             - 0.33 * nostril
             - 0.12 * ala
             - 0.16 * bump(sn / 17., (nasal - 67.) / 4.3)
-            - 0.17 * bump(a / 17., (y - 33.) / 4.);
-        let blush = vec3(0.036, -0.023, -0.013) * (cheek * 0.9 + tip + wing * 0.55 + orbit * 0.4);
+            - 0.14 * groove;
+        // Blood-rich regions across the midface, muted blue-grey around
+        // the lower lid, and a warmer forehead above the supraorbital ridge.
+        let blush = self.skin
+            * (vec3(0.038, -0.044, -0.027)
+                * (cheek * 0.95 + malar * 0.52 + tip + wing * 0.65 + orbit * 0.7 + corner)
+                + vec3(-0.041, -0.032, 0.026) * under_eye
+                + vec3(0.019, 0.024, -0.036) * fall((y - 146.) / 27.)
+                + vec3(-0.032, 0.018, 0.036) * fall((y - 32.) / 25.));
         let weight = (cos * 3.).clamp(0., 1.);
         (
             z * weight,
@@ -292,34 +326,40 @@ impl Face {
         });
     }
     fn lips(&self, mesh: &mut Mesh) {
-        let base = self.skin * vec3(0.86, 0.66, 0.72) + vec3(0.045, 0.006, 0.02);
+        let base = self.skin * vec3(0.89, 0.67, 0.76) + vec3(0.045, 0.006, 0.02);
         for upper in [true, false] {
-            mesh.patch(72, 14, false, LIP, |u, v| {
+            mesh.patch(96, 16, false, LIP, |u, v| {
                 let t = u * 2. - 1.;
+                let a = t.abs();
                 let x = t * self.mouth;
-                let arc = (1. - t * t).max(0.) * (1. - 0.21 * t * t);
-                let seam = 46.5 - 0.47 * fall(t / 0.19)
-                    + 0.43 * fall((t.abs() - 0.32) / 0.23)
-                    + 1.1 * t * t
-                    - 0.41 * fall((t.abs() - 0.73) / 0.22)
-                    + t * self.asymmetric * 0.38;
-                let bow = 5.0 + 2.7 * fall((t.abs() - 0.24) / 0.22);
-                let (distance, dy) = if upper { (v, bow) } else { (1. - v, -7.2) };
-                let y = seam + dy * distance * arc * self.lips;
-                let (mut p, skin) = self.surface(x, y);
-                let shape = if upper {
-                    1.1 + 3.2 * fall((distance - 0.27) / 0.36)
+                let arc = (1. - t * t).max(0.);
+                let tubercle = fall(t / 0.18);
+                let peak = fall((a - 0.29) / 0.22);
+                let seam = 46.7 - 0.83 * tubercle + 0.52 * peak - 0.65 * fall((a - 0.73) / 0.24)
+                    + 0.36 * t * t
+                    + t * self.asymmetric * 0.5;
+                let (d, dy) = if upper {
+                    (v, 5.95 + 1.84 * peak - 0.47 * tubercle)
                 } else {
-                    1.3 + 3.4 * fall((distance - 0.41) / 0.34)
+                    (1. - v, -8.2 - 0.68 * peak + 1.7 * t * t)
                 };
-                p.z += 0.12 + shape * arc * self.lips * (1. - distance.powi(3));
-                let color =
-                    base * (if upper { 0.93 } else { 1.02 }) * (1. - 0.49 * fall(distance / 0.17));
-                (
-                    p,
-                    color.lerp(skin, distance.powi(2)) * (1. + 0.027 * (t * 103. + distance).cos()),
-                )
-            })
+                let y = seam + dy * d * arc * self.lips;
+                let (mut p, skin) = self.surface(x, y);
+                // Both halves turn inward to meet at the same depth. Volume
+                // comes from one central upper lobe and two lower cushions.
+                let fold = if upper {
+                    (3.1 + 0.94 * tubercle + 0.42 * peak) * d * (1. - d).powi(2) * 5.5
+                } else {
+                    (2.35 + 0.52 * peak) * d * (1. - d).powi(2) * 6.1
+                };
+                let striae = (t * 105. + 0.66 * (t * 39.).cos() + t * d * 2.).cos();
+                let relief =
+                    1.12 * (1. - d * d).powi(2) + fold * 0.79 + 0.16 * striae * d * (1. - d);
+                p.z += 0.055 + relief * arc * self.lips;
+                let wet = 1. - 0.59 * fall(d / 0.16) - 0.08 * a;
+                let color = base * (if upper { 0.94 } else { 1.045 }) * wet;
+                (p, color.lerp(skin, d.powi(2)) * (1. + 0.028 * striae))
+            });
         }
     }
 }
@@ -341,11 +381,15 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
     let swept = c.get("hair") == 0;
     let hair_shadow = if c.get("hair") == 2 { 0. } else { 1. };
     let columns: [_; 208] = std::array::from_fn(|i| {
-        let angle = TAU * i as f32 / 208.;
+        // Concentrate samples around the nose and lips without increasing
+        // the number of triangles on the back of the skull.
+        let t = TAU * i as f32 / 208.;
+        let angle = t - 0.62 * t.sin();
         (angle.sin_cos(), root_height(angle, swept))
     });
     let sections: [_; 177] = std::array::from_fn(|j| {
-        let y = j as f32 / 176. * 230.;
+        let t = j as f32 / 176.;
+        let y = 230. * t - 15. * ((t - 0.34) * TAU).sin() - 15. * (0.34 * TAU).sin();
         let [w, f, b] = section(SKULL, y);
         (y, face.radius(y, w), f, b)
     });
@@ -373,10 +417,11 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
         // tip length and the nasal breadth, even for the most compact face.
         mesh.patch(24, 8, false, SKIN, |u, v| {
             let k = (2. * u - 1.) * side;
-            let x = side * (8.2 + 3.52 * k) * face.nose * face.width;
-            let y = 68.5 - face.length + k * 0.76 + (2. * v - 1.) * 1.32 * (1. - k * k).sqrt();
+            let x = side * (9.55 + 4.18 * k) * face.nose * face.width;
+            let y = 68.85 - face.length + k * 1.35 - k * k * 0.58
+                + (2. * v - 1.) * 1.88 * (1. - k * k).sqrt();
             let (mut p, skin) = face.surface(x, y);
-            p.z += 0.32;
+            p.z += 0.22;
             let depth = (1. - k.powi(4)) * (1. - (2. * v - 1.).powi(4));
             (p, skin * (1. - 0.70 * depth))
         });
