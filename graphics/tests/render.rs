@@ -379,3 +379,34 @@ fn age_adds_narrow_lines_among_the_broader_forehead_folds() {
     println!("Forehead creases {scores:?}");
     assert!(scores[1] > scores[0] + 200 && scores[1] < 2500);
 }
+
+#[test]
+#[ignore = "requires a hardware or software graphics adapter"]
+fn the_nose_has_small_recessed_pores_in_grazing_light() {
+    let view = View {
+        zoom: 7.7,
+        center: 0.915,
+        light: 1,
+        ..View::default()
+    };
+    let frame =
+        pollster::block_on(graphics::snapshot(&Character::default(), &view, 512, 512)).unwrap();
+    // Isolated dimples on the illuminated nasal wall, about a quarter
+    // millimetre across. Ignore broad transitions at the alar rim.
+    let sample = |x: usize, y: usize| frame[(y * 512 + x) * 4 + 1] as i32;
+    let pits = (144..302)
+        .flat_map(|y| (313..390).map(move |x| (x, y)))
+        .filter(|&(x, y)| {
+            let c = sample(x, y);
+            let around = [
+                sample(x - 2, y),
+                sample(x + 2, y),
+                sample(x, y - 2),
+                sample(x, y + 2),
+            ];
+            around.into_iter().all(|v| v > c + 7) && around.iter().sum::<i32>() > 4 * (c + 13)
+        })
+        .count();
+    println!("Nasal dimples {pits}");
+    assert!((95..1400).contains(&pits));
+}

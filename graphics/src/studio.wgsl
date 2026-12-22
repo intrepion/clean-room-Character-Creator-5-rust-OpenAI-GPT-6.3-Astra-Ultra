@@ -126,6 +126,19 @@ fn expression_lines(face: vec2f, x: f32, age: f32, field: f32, flush: f32) -> ve
     return lines * clamp(0.78+1.83*flush+0.68*field,0.2,1.36);
 }
 
+// Depth plus the two partial derivatives of an irregular depression.
+// Both fields fade before the boundary of the jittered cell. Rotate the
+// second field to avoid a repeating grid on the cheek.
+fn follicle(q: vec2f) -> vec3f {
+    let cell=floor(q);
+    let shift=vec2f(grain(vec3f(cell,7.)),grain(vec3f(cell,14.)));
+    let seed=grain(vec3f(cell,3.));
+    let d=(fract(q)-0.5-0.51*shift)*vec2f(1.08,0.91)/(0.124+0.071*seed);
+    let z=dot(d,d);
+    let h=(0.66+seed)*exp(-z)*(1.-smoothstep(2.,3.8,z));
+    return vec3f(h,d*h);
+}
+
 // Knit loops on a jersey bend around alternating courses of yarn.
 // A fine diagonal twill replaces them on the jacket and trousers.
 fn weave(uv: vec2f, knit: bool) -> f32 {
@@ -206,6 +219,17 @@ fn line(x: f32) -> f32 {
         sheen=clamp(0.84+0.91*pores+0.85*fine-0.58*melanin+0.38*field,0.1,2.);
         n=normalize(n+vec3f(fine,pores,flush*0.35)*0.103);
         if !lip {
+            let resolved=1.-smoothstep(0.12,0.51,footprint*1000.);
+            let density=front*(0.37+0.51*nose+0.18*cheek+0.11*mature)*resolved;
+            let q=mm.xy+vec2f(-0.27*(mm.z-90.)*clamp(mm.x/19.,-1.,1.),0.09*mm.z)
+                 +vec2f(field,flush)*0.32;
+            let rot=mat2x2f(0.8,0.6,-0.6,0.8);
+            let large=follicle(q*1.58);
+            let small=follicle((rot*q)*2.52);
+            let pore=(large+0.68*vec3f(small.x,transpose(rot)*small.yz))*density;
+            color*=1.-vec3f(0.42,0.49,0.53)*pore.x;
+            n=normalize(n-vec3f(pore.yz*0.72,0.));
+            sheen*=max(0.06,1.-pore.x);
             let marks=expression_lines(face,mm.x,0.10+0.90*mature,field,flush)*detail*front;
             color*=1.-0.226*marks.x;
             n=normalize(n-vec3f(0.,0.43*marks.y,0.));
