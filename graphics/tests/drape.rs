@@ -233,3 +233,27 @@ fn the_bent_sleeve_has_space_for_the_elbow() {
     let breadth = wall.clone().reduce(f32::max).unwrap() - wall.reduce(f32::min).unwrap();
     assert!((0.084..0.115).contains(&breadth), "bent width {breadth} m");
 }
+
+#[test]
+fn drape_around_the_raglan_seam_differs_between_the_shoulders() {
+    let garment = posed(&Character::default(), Preview::Rest);
+    let sample = |side: f32, y: f32| {
+        garment
+            .vertices
+            .iter()
+            .filter_map(|v| {
+                let [x, h, z] = v.position;
+                (v.material == 1. && (x * side - 0.077).abs() < 0.009 && (h - y).abs() < 0.008)
+                    .then_some(z)
+            })
+            .reduce(f32::max)
+            .unwrap()
+    };
+    let shape = [1.322, 1.34, 1.36, 1.377, 1.391].map(|y| sample(-1., y) - sample(1., y));
+    let range =
+        shape.into_iter().reduce(f32::max).unwrap() - shape.into_iter().reduce(f32::min).unwrap();
+    assert!(
+        (0.0035..0.017).contains(&range),
+        "differences across chest {shape:?}"
+    );
+}

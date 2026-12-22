@@ -127,9 +127,22 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
             + (5.2 - 2.9 * s) * crease((belt_pull - 113. - 13. * s * z) / 24.)
             + 3.6 * crease((belt_pull - 135. - 0.21 * tip) / 14.) * pulse((tip - 20.) / 39.))
             * (1. - pulse(belt / 35.));
-        let shoulder = pulse((y - 1370.) / 81.)
-            * (2.8 * crease((tip - 16. + 0.56 * (y - 1372.) + 5. * s) / 14.)
-                + 2.5 * crease((tip - 33. - 0.23 * (y - 1382.) + 7. * s) / 14.));
+        // The seam takes up cloth on a bias. The centre panel hangs from
+        // the neckline, while the shorter tucks at each shoulder turn
+        // towards the sleeve and relax on the lower chest.
+        let shoulder = if y > 1220. {
+            let angle = x - 61. + 0.54 * (y - 1374.) + 14. * s - 10. * z;
+            let pinch = y - 1331. - 0.5 * tip - 0.006 * tip * tip + 33. * s;
+            let yoke = (4.1 * crease(angle / 13.)
+                + 2.8 * crease((angle - 45. - 0.21 * (y - 1370.) + 16. * s) / 17.))
+                * pulse((y - 1388.) / 54.);
+            let gather = (4.2 * crease(pinch / 17.)
+                + 2.9 * crease((pinch + 38. + 0.48 * tip - 16. * s) / 21.))
+                * pulse((tip - 9. + 11. * s) / 47.);
+            (yoke + gather) * (1. - pulse(x / 31.))
+        } else {
+            0.
+        };
         let tension = pull(s);
         let mut relief = draw + gather + shoulder;
         if tension > 0. {
