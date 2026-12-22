@@ -288,3 +288,15 @@ fn fine_flyaways_break_the_silhouette_on_both_sides_of_the_face() {
         );
     }
 }
+
+#[test]
+fn short_styles_feather_at_the_nape_above_the_neck() {
+    let mut c = Character::default();
+    for style in [0, 1] {
+        c.set("hair", style).unwrap();
+        let tips = tip_count(&model(&c), 0.00009, |[x, y, z]| {
+            y < 1.59 && x.abs() < 0.026 && z < -0.059
+        });
+        assert!(tips > 45, "style {style}, nape tips {tips}");
+    }
+}

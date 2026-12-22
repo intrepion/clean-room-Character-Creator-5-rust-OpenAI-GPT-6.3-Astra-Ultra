@@ -640,6 +640,7 @@ fn root_height(t: f32, swept: bool) -> f32 {
     let fringe = 0.9 * (t * 29. + (t * 13.).cos()).sin() + 0.6 * (t * 73.).cos();
     104. + 63. * z + (if swept { 14. } else { 10. }) * corners + 3.2 * (t * 3.).sin() - 19. * temple
         + 33. * ear
+        + 21. * z.min(0.).powi(2)
         + fringe
 }
 
@@ -1252,7 +1253,10 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         } else {
             0.
         };
-        vec3(x, 1510. + y, 0.5 * (f + b + (f - b) * z) + temple)
+        // Carry the short back hairs beyond the steep turn from skull to
+        // neck. The tips sit just outside the neck at the back.
+        let drape = z.min(0.).powi(2) * ((67. - y) * 0.64).clamp(0., 10.);
+        vec3(x, 1510. + y, 0.5 * (f + b + (f - b) * z) + temple - drape)
     };
     // Move from the hairline to the crown. The quadratic spacing gives
     // smaller height steps as the surface becomes nearly horizontal.
