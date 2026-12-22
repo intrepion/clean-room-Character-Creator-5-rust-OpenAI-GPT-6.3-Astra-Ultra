@@ -8,7 +8,14 @@ fn align(data: &mut Vec<u8>, padding: u8) {
 
 // Repeating fine-scale variation. Broad pigment, anatomical shading and
 // iris patterns live in the vertex attribute, independent of this detail.
-fn grain(hair: bool) -> Vec<u8> {
+#[derive(Clone, Copy)]
+enum Detail {
+    Grain,
+    Strands,
+    Twill,
+    Knit,
+}
+fn grain(map: Detail) -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut state = 1763u32;
     // One repeat is about eleven millimetres on a ribbon. Keep
@@ -21,7 +28,22 @@ fn grain(hair: bool) -> Vec<u8> {
     let pixels: Vec<_> = (0..128 * 128)
         .map(|i| {
             state = state.wrapping_mul(1664525).wrapping_add(1013904223);
-            let tone = if hair { shafts[i % 128] } else { 246 };
+            let tone = match map {
+                Detail::Grain => 246,
+                Detail::Strands => shafts[i % 128],
+                Detail::Knit | Detail::Twill => {
+                    // Integer repeats at the tile seams, with a ridged
+                    // diagonal bias for twill or curved loops for knit.
+                    let u = std::f32::consts::TAU * (i % 128) as f32 / 128.;
+                    let v = std::f32::consts::TAU * (i / 128) as f32 / 128.;
+                    let thread = if matches!(map, Detail::Knit) {
+                        (12. * u).cos() + (16. * v + 1.81 * (6. * u).sin().abs()).sin()
+                    } else {
+                        (16. * u + 11. * v).sin() + 0.6 * (19. * v - 12. * u).sin()
+                    };
+                    (229. + 9.5 * thread) as u8
+                }
+            };
             tone + (state >> 29) as u8
         })
         .collect();
@@ -65,6 +87,8 @@ fn build(c: &Character, rigged: bool) -> Vec<u8> {
             // Hairline and eyebrow patches without a guide sample the
             // pale centre of the first column, preserving their color.
             [v.detail[3] as f32 / 32767. + 0.5 / 128., p.y * 12.]
+        } else if let Some([x, y, z]) = v.fabric_coordinate() {
+            [(x + 0.41 * z) / 18., (y + 0.23 * z) / 18.]
         } else {
             [(p.x + 0.41 * p.z) * 16., (p.y + 0.23 * p.z) * 16.]
         };
@@ -108,16 +132,30 @@ fn build(c: &Character, rigged: bool) -> Vec<u8> {
             json!({"attributes":{"POSITION":0,"NORMAL":1,"COLOR_0":2,"TEXCOORD_0":3},
             "indices":accessors.len(),"material":materials.len()}),
         );
+        let texture = match id {
+            1 => 2, // Wardrobe
+            2 => 1, // Hair
+            _ => 0,
+        };
         materials.push(json!({"name":name,"doubleSided":true,
-            "pbrMetallicRoughness":{"baseColorTexture":{"index":usize::from(name=="Hair")},"metallicFactor":0,"roughnessFactor":roughness}}));
+            "pbrMetallicRoughness":{"baseColorTexture":{"index":texture},"metallicFactor":0,"roughnessFactor":roughness}}));
         accessors.push(
             json!({"bufferView":views.len(),"componentType":5125,"count":len/4,"type":"SCALAR"}),
         );
         views.push(json!({"buffer":0,"byteOffset":start,"byteLength":len,"target":34963}));
     }
     let mut images = Vec::new();
-    for name in ["Surface grain", "Hair fibres"] {
-        let image = grain(name == "Hair fibres");
+    let cloth = if c.get("garment") == 2 {
+        ("Twill", Detail::Twill)
+    } else {
+        ("Knit", Detail::Knit)
+    };
+    for (name, map) in [
+        ("Surface grain", Detail::Grain),
+        ("Hair fibres", Detail::Strands),
+        cloth,
+    ] {
+        let image = grain(map);
         images.push(json!({"name":name,"bufferView":views.len(),"mimeType":"image/png"}));
         views.push(json!({"buffer":0,"byteOffset":bin.len(),"byteLength":image.len()}));
         bin.extend(image);
@@ -128,7 +166,7 @@ fn build(c: &Character, rigged: bool) -> Vec<u8> {
         "scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"name":"Character","mesh":0}],
         "meshes":[{"primitives":primitives}],"materials":materials,
         "buffers":[{"byteLength":bin.len()}],"bufferViews":views,"accessors":accessors,
-        "images":images,"textures":[{"source":0},{"source":1}]
+        "images":images,"textures":[{"source":0},{"source":1},{"source":2}]
     });
     if rigged {
         add_rig(c, &mesh, &mut manifest, &mut bin);

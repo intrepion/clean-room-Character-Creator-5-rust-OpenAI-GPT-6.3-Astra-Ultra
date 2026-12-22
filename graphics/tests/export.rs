@@ -101,3 +101,20 @@ fn the_exported_hair_map_follows_long_fibres() {
         delta(128)
     );
 }
+
+#[test]
+fn a_knit_and_a_zipped_jacket_export_different_yarn_patterns() {
+    let mut c = engine::Character::default();
+    let knit = material_map(&graphics::glb(&c), "Wardrobe");
+    c.set("garment", 2).unwrap();
+    let jacket = material_map(&graphics::glb(&c), "Wardrobe");
+    let differences = knit
+        .iter()
+        .zip(&jacket)
+        .filter(|(a, b)| a.abs_diff(**b) > 10)
+        .count();
+    assert!(
+        differences > 3100,
+        "{differences} texels distinguish knit from twill"
+    );
+}
