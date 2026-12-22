@@ -540,3 +540,22 @@ fn fine_fibres_break_up_the_smooth_skyline_over_both_temples() {
         );
     }
 }
+
+#[test]
+fn bob_has_more_root_volume_on_the_heavier_side_of_the_part() {
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    let m = model(&c);
+    let crest = |side: f32| {
+        m.vertices
+            .iter()
+            .filter_map(|v| {
+                let [x, y, z] = v.position;
+                (v.material == 2. && (0.022..0.054).contains(&(x * side)) && z > 0.012).then_some(y)
+            })
+            .reduce(f32::max)
+            .unwrap()
+    };
+    let lift = crest(-1.) - crest(1.);
+    assert!(lift > 0.004 && lift < 0.017, "crest difference is {lift} m");
+}

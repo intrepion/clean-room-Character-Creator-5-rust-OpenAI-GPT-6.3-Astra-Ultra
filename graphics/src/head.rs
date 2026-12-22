@@ -1028,8 +1028,8 @@ const TUCK: &[Guide] = &[
     ],
     &[
         [35, 187, 64],
-        [47, 202, 76],
-        [59, 194, 74],
+        [47, 205, 77],
+        [59, 198, 76],
         [66, 167, 57],
         [74, 145, 45],
         [76, 125, 29],
@@ -1037,8 +1037,8 @@ const TUCK: &[Guide] = &[
     ],
     &[
         [35, 204, 51],
-        [47, 213, 66],
-        [63, 202, 65],
+        [47, 216, 67],
+        [63, 206, 67],
         [71, 177, 46],
         [78, 157, 27],
         [78, 139, 14],
@@ -1146,8 +1146,16 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
             p.x = side * p.x
                 + 10. * (1. - v).powi(3) * (1. - s / last)
                 + 6.5 * v * (s * 1.1 + v * 10.).sin();
-            p.y += 6. * (s * 1.2 + v * 3.2).sin() * v * side;
-            p.z += 5. * (s * 1.4 + v * 7.).sin() * v * side;
+            // The fuller side rises at the roots and sweeps back
+            // over the cheek before the ends tuck under the jaw.
+            let lift = 14.
+                * v
+                * (1. - 1.9 * v).max(0.).powi(2)
+                * (0.05 + 0.95 * s.powi(2) / (1.5 + s.powi(2)));
+            let sweep = 1. - (s / last).powi(2);
+            p.x -= 3.8 * lift * sweep;
+            p.y += 6. * (s * 1.2 + v * 3.2).sin() * v * side + (2.9 - 5.5 * side) * lift * sweep;
+            p.z += 5. * (s * 1.4 + v * 7.).sin() * v * side + (3.2 - 1.9 * side) * lift * sweep;
         }
         // Expose a narrow part at the roots before the locks gain volume.
         if v < 0.2 {
@@ -1195,7 +1203,7 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
         let origin = path(s, 0.) - out * 0.24 + Vec3::X * (1.13 * r(2));
         let tone = hair * (0.97 + 0.21 * r(3));
         let reach = 11.9 + 6.5 * r(4);
-        let bend = 3.2 + 1.8 * r(5);
+        let bend = (2.9 + 1.8 * r(5)) * (0.28 + 0.72 * (s * 0.34).clamp(0., 1.));
         mesh.patch(1, 6, false, HAIR, |u, t| {
             let v = (2. * u - 1.) * 0.079 * (1.04 - t * t);
             let arc = t * (1. - t);
