@@ -399,3 +399,50 @@ fn upper_lid_roll_turns_under_the_skin_of_the_brow() {
         );
     }
 }
+
+#[test]
+fn brow_roots_touch_skin_even_along_the_arch() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    c.set("brow_depth", 100).unwrap();
+    let mesh = posed(&c, Preview::Rest);
+    let skin: Vec<_> = mesh
+        .indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .filter_map(|tri| {
+            let a = mesh.vertices[tri[0] as usize];
+            (a.material.abs() < 0.5
+                && (1.627..1.645).contains(&a.position[1])
+                && a.position[2] > 0.035)
+                .then(|| tri.map(|i| glam::Vec3::from(mesh.vertices[i as usize].position)))
+        })
+        .collect();
+    let mut count = 0;
+    for strand in hair_surfaces(&mesh) {
+        let mut points: Vec<_> = strand
+            .iter()
+            .map(|&i| glam::Vec3::from(mesh.vertices[i].position))
+            .collect();
+        if points.iter().any(|p| p.y < 1.628) {
+            continue;
+        }
+        // Follow each hair back towards the bridge. The first edge
+        // straddles the follicle and should meet a triangle of skin.
+        points.sort_by(|a, b| a.x.abs().total_cmp(&b.x.abs()));
+        let root = (points[0] + points[1]) * 0.5;
+        let touches = skin.iter().any(|&[a, b, c]| {
+            let ab = b - a;
+            let ac = c - a;
+            let ar = root - a;
+            let area = ab.truncate().perp_dot(ac.truncate());
+            let s = ar.truncate().perp_dot(ac.truncate()) / area;
+            let t = ab.truncate().perp_dot(ar.truncate()) / area;
+            s >= 0. && t >= 0. && s + t <= 1. && (ar.z - s * ab.z - t * ac.z).abs() < 0.000005
+        });
+        assert!(touches, "detached eyebrow root at {root}");
+        count += 1;
+    }
+    assert!(count > 300);
+}

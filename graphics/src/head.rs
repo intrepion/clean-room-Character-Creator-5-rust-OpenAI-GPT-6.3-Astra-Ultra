@@ -535,7 +535,14 @@ impl Face {
         }
         // A soft underlayer occupies the brow ridge. Hairs stand upright
         // near the nose, then bend out and sweep down towards the temples.
-        let brow = |t: f32, h: f32| {
+        const COLUMNS: usize = 66;
+        const ROWS: usize = 10;
+        let first = mesh.vertices.len();
+        let pigment = hair * 0.72;
+        let across = |u: f32| if side > 0. { u } else { 1. - u };
+        mesh.patch(COLUMNS, ROWS, false, SKIN, |u, v| {
+            let t = across(u);
+            let h = 2. * v - 1.;
             let x = side * (cx + self.width * (44. * t - 21.));
             let apex = 0.625 + 0.022 * side;
             let arch =
@@ -548,16 +555,34 @@ impl Face {
             let rate = (1. - h.powi(2)).max(0.);
             let density = rate * rate * (1. - fall(t * 8.3)) * (1. - t.powi(8));
             p.z += 0.055 + 0.34 * density;
-            (p, col, density)
-        };
-        let pigment = hair * 0.72;
-        mesh.patch(66, 10, false, SKIN, |u, v| {
-            let t = if side > 0. { u } else { 1. - u };
-            let (p, color, density) = brow(t, 2. * v - 1.);
             let texture =
                 (t * 141. - v * 12. + (v * 7.).sin()).sin() + 0.5 * (t * 55. + v * 4. + side).cos();
-            (p, color.lerp(pigment, (0.805 + 0.12 * texture) * density))
+            (p, col.lerp(pigment, (0.805 + 0.12 * texture) * density))
         });
+        // Locate follicles on the same triangles as the visible skin.
+        // Reuse their positions for the rest of the hair path instead
+        // of evaluating all facial landmarks for each strand sample.
+        let brow = |mesh: &Mesh, t: f32, h: f32| {
+            let u = across(t).clamp(0., 1.) * COLUMNS as f32;
+            let v = 0.5 * (h + 1.).clamp(0., 2.) * ROWS as f32;
+            let i = (u as usize).min(COLUMNS - 1);
+            let j = (v as usize).min(ROWS - 1);
+            let x = u - i as f32;
+            let y = v - j as f32;
+            let corner = |offset: usize| {
+                Vec3::from(mesh.vertices[first + j * (COLUMNS + 1) + i + offset].position)
+            };
+            let a = corner(0);
+            let b = corner(1);
+            let c = corner(COLUMNS + 1);
+            let d = corner(COLUMNS + 2);
+            // Each cell splits along b–c where x + y = 1.
+            if x + y <= 1. {
+                a + (b - a) * x + (c - a) * y
+            } else {
+                d + (c - d) * (1. - x) + (b - d) * (1. - y)
+            }
+        };
         for i in 0..207 {
             let k = (i as f32 + 0.5 + 0.41 * scatter(i, 3.9)) / 207.;
             let t = 0.007 + 0.856 * (1.26 * k - 0.26 * k * k);
@@ -569,8 +594,8 @@ impl Face {
             let path: [_; 4] = std::array::from_fn(|j| {
                 let v = j as f32 / 3.;
                 let h = start + (end - start) * v + bow * v * (1. - v);
-                let mut p = brow(t + length * v, h).0;
-                p.z += 0.02 + 0.92 * v * (1. - v) + 0.08 * scatter(i, 43.4) * v;
+                let mut p = brow(mesh, t + length * v, h);
+                p.z += 0.98 * v * (1. - v) + (0.02 + 0.08 * scatter(i, 43.4)) * v;
                 p
             });
             mesh.patch_indexed(1, 3, false, HAIR, |i_edge, j| {
