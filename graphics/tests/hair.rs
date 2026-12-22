@@ -115,3 +115,26 @@ fn coils_have_fine_ends_at_both_temples() {
         assert!(tips > 20, "only {tips} fine curl tips at {side}");
     }
 }
+
+#[test]
+fn curls_have_individual_fibres_along_their_length_at_the_crown() {
+    let mut c = Character::default();
+    c.set("hair", 4).unwrap();
+    // A fine strand has a narrow edge on both ends of a segment,
+    // while a large lock only tapers to a point at its end.
+    let m = model(&c);
+    let count = m
+        .indices
+        .as_chunks::<6>()
+        .0
+        .iter()
+        .filter(|q| {
+            let point = |i: usize| Vec3::from(m.vertices[q[i] as usize].position);
+            point(0).y > 1.747
+                && point(0).distance(point(1)) < 0.00045
+                && point(2).distance(point(4)) < 0.00045
+                && point(0).distance(point(2)) > 0.0008
+        })
+        .count();
+    assert!(count > 350, "{count} fine curl segments");
+}

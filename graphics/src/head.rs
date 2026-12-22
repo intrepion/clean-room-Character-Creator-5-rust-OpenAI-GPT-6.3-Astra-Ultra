@@ -1229,21 +1229,28 @@ fn curls(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) 
         let size = 4.7 + 1.56 * r(1);
         let layer = 2.9 + 3.0 * r(2);
         let tint = hair * (0.905 + 0.19 * r(3));
-        mesh.patch(2, 11, false, HAIR, |u, h| {
-            let phi = TAU * (r(4) + h * (1.07 + 0.30 * r(5)));
+        // The core carries volume. A much thinner fibre winds more
+        // tightly, separating from its lock as the arc leaves the scalp.
+        let coil = |u: f32, h: f32, fine: f32| {
+            let phi = TAU * (r(4) + h * (1.07 + 0.30 * r(5) + fine * 0.17));
             let (s, c) = phi.sin_cos();
             let edge = 2. * u - 1.;
             let radial = across * c + up * (s * (0.79 + 0.2 * r(6)));
             let arch = (h * TAU * 0.5).sin();
-            let width = (1.043 - h.powi(3)) * (2.04 + 0.70 * r(7));
+            let radius = 1.82 + 0.74 * r(7);
+            let width = (1.043 - h.powi(3)) * (radius + (0.154 - radius) * fine);
+            let lift = arch * fine;
             let p = origin
                 + up * (h * 4. - 2.)
-                + radial * (size + edge * width)
-                + n * ((layer + 4.1) * arch + 2.5 * c + width * (1. - edge * edge) * 0.46 - 1.7);
+                + radial * (size + edge * width + lift * (1.3 + 0.9 * r(9)))
+                + n * ((layer + 4.1) * arch + 2.5 * c + width * (1. - edge * edge) * 0.46 - 1.7
+                    + lift * (1.65 + 1.7 * r(10)));
             (
                 p,
-                tint * (0.54 + arch * 0.42 - edge * edge * 0.18 + 0.13 * c),
+                tint * (0.54 + arch * 0.42 - edge * edge * 0.18 + 0.13 * c + 0.23 * fine),
             )
-        });
+        };
+        mesh.patch(2, 11, false, HAIR, |u, h| coil(u, h, 0.));
+        mesh.patch(1, 11, false, HAIR, |u, h| coil(u, h, 1.));
     }
 }
