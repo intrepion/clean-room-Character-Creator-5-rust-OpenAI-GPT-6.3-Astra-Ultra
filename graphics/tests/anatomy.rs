@@ -150,6 +150,8 @@ fn age_settles_the_mouth_corners_and_thins_the_lips_in_rest() {
         (corner, thickness)
     };
     let (rest, volume) = lips(0);
+    let (early, full) = lips(-100);
+    assert!((early - rest).abs() < 0.01 && (full - volume).abs() < 0.01);
     let (older, thinner) = lips(100);
     assert!(older < rest - 1. && thinner < 0.9 * volume);
 }

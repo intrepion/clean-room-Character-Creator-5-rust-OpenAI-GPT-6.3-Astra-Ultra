@@ -1,8 +1,8 @@
 {
   "graphics/src/body.rs": {
     "lines": [
-      327,
-      327
+      495,
+      495
     ],
     "branches": [
       18,
@@ -21,12 +21,12 @@
   },
   "graphics/src/head.rs": {
     "lines": [
-      483,
-      483
+      808,
+      808
     ],
     "branches": [
-      54,
-      54
+      126,
+      126
     ]
   },
   "graphics/src/lib.rs": {
@@ -41,18 +41,18 @@
   },
   "graphics/src/renderer.rs": {
     "lines": [
-      308,
-      408
+      445,
+      547
     ],
     "branches": [
-      16,
-      50
+      21,
+      56
     ]
   },
   "graphics/src/rig.rs": {
     "lines": [
-      144,
-      146
+      148,
+      148
     ],
     "branches": [
       28,
