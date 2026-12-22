@@ -1625,15 +1625,18 @@ fn curls(mesh: &mut Mesh, hair: Vec3, scalp: impl Fn(f32, f32) -> (Vec3, Vec3)) 
         let (sin, cos) = (r(8) * 2.2).sin_cos();
         let across = lateral * cos + n.cross(lateral) * sin;
         let up = n.cross(across).normalize();
-        let size = 4.7 + 1.56 * r(1);
-        let layer = 2.9 + 3.0 * r(2);
+        // The lowest curls turn more tightly and have less bulk.
+        // Follow the hairline rather than cropping at a world height.
+        let fullness = 0.41 + 0.59 * (v * 7.3).min(1.);
+        let size = (4.7 + 1.56 * r(1)) * fullness;
+        let layer = (2.9 + 3.0 * r(2)) * fullness;
         let tint = hair * (0.905 + 0.19 * r(3));
         // A dense core and two thinner fibres share their initial
         // curve. Each follows a different radius and phase as it lifts
         // above the bulk of the coil. Sample one frame per row.
         let count = 11;
         for (columns, width, spread) in [
-            (2, 1.56 + 0.64 * r(7), 0.),
+            (2, (1.56 + 0.64 * r(7)) * fullness, 0.),
             (1, 0.144 + 0.042 * r(14), 0.93),
             (1, 0.047 + 0.018 * r(15), -1.21),
         ] {

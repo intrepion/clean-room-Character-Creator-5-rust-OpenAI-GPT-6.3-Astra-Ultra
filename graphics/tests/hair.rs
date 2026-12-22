@@ -598,3 +598,29 @@ fn curls_do_not_start_with_a_flat_cut_end_across_the_forehead() {
     }
     assert!(blunt < 6, "{blunt} open broad ends above the forehead");
 }
+
+#[test]
+fn curls_become_finer_at_the_sideburns_and_front_hairline() {
+    let mut c = Character::default();
+    c.set("hair", 4).unwrap();
+    let m = model(&c);
+    let count = m
+        .indices
+        .as_chunks::<6>()
+        .0
+        .iter()
+        .filter(|q| {
+            let a = m.vertices[q[0] as usize];
+            let b = m.vertices[q[1] as usize];
+            let [x, y, z] = a.position;
+            let width = Vec3::from(a.position).distance(b.position.into());
+            let side = x.abs() > 0.078 && y < 1.637 && z > 0.;
+            let front = x.abs() < 0.055 && y < 1.689 && z > 0.084;
+            a.material == 2. && (side || front) && (0.0012..0.0024).contains(&width)
+        })
+        .count();
+    assert!(
+        count < 30,
+        "{count} broad loops hanging over the brow or ears"
+    );
+}
