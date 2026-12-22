@@ -88,3 +88,39 @@ fn lips_roll_into_the_surrounding_tissue_before_the_chin() {
         at(63.)
     );
 }
+
+#[test]
+fn asymmetry_carries_through_the_midface_and_nasal_cartilage() {
+    let tip = |balance| {
+        let mut c = Character::default();
+        c.set("asymmetry", balance).unwrap();
+        graphics::model(&c)
+            .vertices
+            .into_iter()
+            .filter(|v| (1.578..1.599).contains(&v.position[1]) && v.material == 0.)
+            .max_by(|a, b| a.position[2].total_cmp(&b.position[2]))
+            .unwrap()
+            .position[0]
+    };
+    assert!(tip(-100) < -0.001 && tip(100) > 0.001 && tip(0).abs() < 0.0001);
+}
+
+#[test]
+fn raised_inner_ear_folds_can_be_seen_above_the_canal_in_profile() {
+    let mut c = Character::default();
+    c.set("hair", 2).unwrap();
+    for side in [-1., 1.] {
+        let active = graphics::model(&c)
+            .vertices
+            .into_iter()
+            .filter(|v| {
+                let [x, y, z] = v.position.map(|v| v * 1000.);
+                x * side > 75.
+                    && (1611.0..1629.0).contains(&y)
+                    && z.abs() < 9.
+                    && v.normal[1].abs() > 0.42
+            })
+            .count();
+        assert!(active > 12, "{active} samples defining the inner ear folds");
+    }
+}

@@ -101,6 +101,9 @@ impl Face {
     fn eye_y(&self, side: f32) -> f32 {
         110. + side * self.asymmetric * 0.45
     }
+    fn nasal_axis(&self, y: f32) -> f32 {
+        self.asymmetric * 0.56 * fall((y + self.length - 76.) / 23.)
+    }
     fn surface(&self, x: f32, y: f32) -> (Vec3, Vec3) {
         let [w, f, b] = section(SKULL, y);
         let q = x / self.radius(y, w);
@@ -127,9 +130,9 @@ impl Face {
         let hollow = bump((a - 46.) / 14., (y - 57. - 0.37 * (a - 44.)) / 23.);
         let cheek_pad = fall((y - 88.) / 63.) * a * a * 0.0046;
         let side = fall((y - 124.) / 36.) * a * a * 0.0015;
-        let sn = a / self.nose;
+        let sn = (x - self.nasal_axis(y)).abs() / (self.nose * self.width);
         let nasal = y + self.length;
-        let tip = bump(sn / 8.8, (nasal - 76.5) / 9.);
+        let tip = bump(sn / 8.65, (nasal - 76.5) / 9.55);
         let ala = bump(
             (sn - 17.4 + 0.07 * (nasal - 73.).powi(2)) / 1.6,
             (nasal - 73.) / 6.7,
@@ -159,10 +162,10 @@ impl Face {
         let under_eye = bump(eye, (lids + 9. + (a - 32.) * 0.07) / 4.);
         let chin = bump(x / 22., (y - 17.) / 12.);
         let nose =
-            tip * (16. + self.bridge * 3.) + ridge * (15. + self.bridge * 5.2) + wing * 13.25
+            tip * (14.3 + self.bridge * 2.8) + ridge * (15.3 + self.bridge * 4.95) + wing * 12.3
                 - ala * 1.8
-                + septum * 5.9
-                - nostril * 3.8;
+                + septum * 5.1
+                - nostril * 3.05;
         // Forehead compression, orbital creases, and the smile fold deepen
         // together, with very different directions across these landmarks.
         let mature = (0.14 + self.age * 0.86).max(0.);
@@ -179,7 +182,7 @@ impl Face {
         let z = cheek_pad - crease * 0.86
             + side
             + (6.4 + self.cheeks * 4.6) * cheek
-            + malar * (4.1 - 1.8 * mature)
+            + malar * (4.2 - 1.8 * mature + x.signum() * self.asymmetric * 0.37)
             + masseter * (2. + self.jaw * 0.32)
             - (3. + self.age * 2.) * hollow
             - 9.2 * orbit
@@ -193,7 +196,7 @@ impl Face {
             + philtrum * 1.35
             - 2.95 * bump(sn / 7.8, (nasal - 63.) / 4.15)
             + chin * (self.chin + 2.5)
-            - smile * (0.80 + 0.55 * self.age)
+            - smile * (0.57 + 0.42 * self.age)
             - under_eye * (0.6 + 0.55 * self.age);
         let pigment = (x * 12.6 + y * 37.6).sin() * (x * 0.2 - y * 0.81).cos();
         let freckles = fall((y - 91.) / 14.) * fall((a - 29.) / 23.) * pigment.max(0.).powi(6);
@@ -205,11 +208,11 @@ impl Face {
             - 0.26 * orbit
             - 0.065 * brow
             - 0.105 * under_eye
-            - 0.067 * smile
-            - 0.25 * corner
+            - 0.044 * smile
+            - 0.19 * corner
             - 0.06 * hollow
             - 0.33 * nostril
-            - 0.12 * ala
+            - 0.087 * ala
             - 0.16 * bump(sn / 17., (nasal - 67.) / 4.3)
             - 0.14 * groove;
         // Blood-rich regions across the midface, muted blue-grey around
@@ -332,16 +335,17 @@ impl Face {
                 let t = u * 2. - 1.;
                 let a = t.abs();
                 let x = t * self.mouth;
-                let arc = (1. - t * t).max(0.);
+                let arc = (1. - t * t).max(0.).powf(0.86);
                 let tubercle = fall(t / 0.18);
                 let peak = fall((a - 0.29) / 0.22);
-                let seam = 46.7 - 0.83 * tubercle + 0.52 * peak - 0.65 * fall((a - 0.73) / 0.24)
-                    + 0.36 * t * t
+                let seam = 46.7 - 0.83 * tubercle + 0.52 * peak
+                    - 0.65 * fall((a - 0.73) / 0.24)
+                    - 0.22 * t * t
                     + t * self.asymmetric * 0.5;
                 let (d, dy) = if upper {
-                    (v, 5.95 + 1.84 * peak - 0.47 * tubercle)
+                    (v, 6.3 + 1.92 * peak - 0.47 * tubercle)
                 } else {
-                    (1. - v, -8.2 - 0.68 * peak + 1.7 * t * t)
+                    (1. - v, -8.9 - 0.68 * peak + 1.7 * t * t)
                 };
                 let y = seam + dy * d * arc * self.lips;
                 let (mut p, skin) = self.surface(x, y);
@@ -356,7 +360,7 @@ impl Face {
                 let relief =
                     1.12 * (1. - d * d).powi(2) + fold * 0.79 + 0.16 * striae * d * (1. - d);
                 p.z += 0.055 + relief * arc * self.lips;
-                let wet = 1. - 0.59 * fall(d / 0.16) - 0.08 * a;
+                let wet = 1. - 0.52 * fall(d / 0.139) - 0.08 * a;
                 let color = base * (if upper { 0.94 } else { 1.045 }) * wet;
                 (p, color.lerp(skin, d.powi(2)) * (1. + 0.028 * striae))
             });
@@ -420,27 +424,35 @@ pub(super) fn build(mesh: &mut Mesh, c: &Character, preview: Preview) {
             let x = side * (9.55 + 4.18 * k) * face.nose * face.width;
             let y = 68.85 - face.length + k * 1.35 - k * k * 0.58
                 + (2. * v - 1.) * 1.88 * (1. - k * k).sqrt();
-            let (mut p, skin) = face.surface(x, y);
+            let (mut p, skin) = face.surface(x + face.nasal_axis(y), y);
             p.z += 0.22;
             let depth = (1. - k.powi(4)) * (1. - (2. * v - 1.).powi(4));
             (p, skin * (1. - 0.70 * depth))
         });
         // An outward-facing pinna, tilted back from the tragus and tucked
         // into the temporal region. The local horizontal axis points back.
-        mesh.patch(64, 52, true, SKIN, |u, v| {
+        mesh.patch(68, 60, true, SKIN, |u, v| {
             let (h, scale) = ((v - 0.5) * 3.13).sin_cos();
             let (s, out) = (TAU * u).sin_cos();
             let t = side * s * scale;
-            let aperture = bump((t + 0.29) / 0.23, (h + 0.12) / 0.21);
-            let helix = fall((t.hypot(h) - 0.86) / 0.12);
-            let concha = bump((t + 0.08) / 0.48, (h + 0.09) / 0.43);
-            let antihelix = fall((t - 0.41 + 0.9 * h * h) / 0.18) * fall(h / 0.58);
-            let tragus = bump((t + 0.64) / 0.17, (h + 0.15) / 0.20);
-            let relief = 3.9 * helix + 2.6 * antihelix + 3.8 * tragus - 3.2 * concha;
-            let extent = out * scale * 6.8 + out.max(0.) * relief;
-            let x = face.width * 69.5 + 2.1 + 6.6 * t + 4.0 * h + extent;
-            let z = 3. - t * (16.6 + 2.3 * h) - 6. * h + 0.36 * extent;
-            let light = 0.81 + 0.16 * helix + 0.12 * antihelix - 0.17 * concha - 0.42 * aperture;
+            // The antihelix divides around the triangular fossa. A second
+            // short spur enters the bowl from the temple above the tragus.
+            let aperture = bump((t + 0.31) / 0.20, (h + 0.12) / 0.19);
+            let helix = fall((t.hypot(h) - 0.856) / 0.105) * (1. - 0.85 * fall((h + 0.78) / 0.24));
+            let concha = bump((t + 0.1) / 0.48, (h + 0.08) / 0.42);
+            let antihelix = fall((t - 0.395 + 1.28 * h * h) / 0.146) * fall((h - 0.015) / 0.58);
+            let fork = bump((t + 0.08) / 0.44, (h - 0.36 + 0.21 * t) / 0.094);
+            let spur = bump((t + 0.44) / 0.375, (h - 0.126 + 0.14 * t) / 0.087);
+            let tragus = bump((t + 0.665) / 0.18, (h + 0.117) / 0.159);
+            let lobe = bump((t + 0.24) / 0.45, (h + 0.68) / 0.2);
+            let relief = 6.3 * helix + 3.8 * antihelix + 3.95 * fork + 4.7 * spur + 5.2 * tragus
+                - 3.15 * concha
+                + 2.5 * lobe;
+            let extent = out * scale * 6.65 + out.max(0.) * relief;
+            let x = face.width * 69.5 + 2.65 + 5.6 * t + 3.0 * h + extent;
+            let z = 3. - t * (16.7 + 3.1 * h) - 6.5 * h + 0.36 * extent;
+            let light = 0.79 + 0.20 * helix + 0.12 * antihelix - 0.21 * concha - 0.43 * aperture
+                + 0.1 * (lobe + fork + spur + tragus);
             (
                 vec3(x * side, 1609. + 31. * h, z),
                 face.skin * vec3(1.06, 0.94, 0.93) * light,
