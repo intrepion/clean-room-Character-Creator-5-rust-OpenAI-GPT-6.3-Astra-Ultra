@@ -45,29 +45,26 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
     let leg = value(c, "legs") * 58.;
 
     let neck = value(c, "neck") * 8.;
+    let band = 155. + hips * 0.68 + waist * 0.32;
     let torso = &[
+        [983. + leg, band, 113. + waist * 0.45, -121.],
+        [1009. + leg, band - 3., 110. + waist * 0.46, -115.],
+        [1023. + leg, band - 1., 113. + waist * 0.48, -114.],
         [
-            983. + leg,
-            151. + hips * 0.62 + waist * 0.38,
-            113. + waist * 0.48,
-            -121.,
+            1057. + leg,
+            144. + hips * 0.29 + waist * 0.52,
+            111. + waist * 0.73,
+            -100.,
         ],
+        [1108. + leg, 134. + waist * 0.82, 105. + waist * 0.85, -91.],
         [
-            1006. + leg,
-            149. + hips * 0.62 + waist * 0.38,
-            113. + waist * 0.48,
-            -117.,
+            1160. + leg * 0.65,
+            141. + waist * 0.54 + chest * 0.31,
+            107. + waist * 0.4 + chest * 0.34,
+            -98.,
         ],
-        [
-            1020. + leg,
-            151. + hips * 0.50 + waist * 0.50,
-            115. + waist * 0.55,
-            -114.,
-        ],
-        [1050. + leg, 129. + waist, 110. + waist, -87.],
-        [1130. + leg, 135. + waist, 106. + waist, -92.],
-        [1250., 152. + chest, 128. + chest, -108.],
-        [1310., 166. + chest, 132. + chest, -114.],
+        [1250., 153. + chest * 0.85, 118. + chest * 0.85, -108.],
+        [1300., 164. + chest * 0.78, 122. + chest * 0.86, -112.],
         [1370., 177. + shoulders * 0.67 + 0.25 * chest, 105., -102.],
         [1410., 163. + shoulders * 0.78, 88., -95.],
         [1436., 127. + shoulders * 0.6, 73., -92.],
@@ -86,14 +83,27 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
     let shell = |y: f32, a: f32| {
         let [w, f, b] = section(torso, y);
         let (s, z) = a.sin_cos();
-        let fold = (-((y - hem - 92.) / 91.).powi(2)).exp();
-        let ripple = (y * 0.13 + 6. * s + 1.9 * (5. * a).sin()).sin();
-        let ease = fold * (ripple * 2.4 + 1.7) + if jacket { 8. } else { 0. };
+        // Cloth pulls diagonally between the underarm and waist,
+        // gathers above the ribbed hem, and follows the clavicles.
+        let x = (s * w).abs();
+        let belt = y - hem;
+        let fold = pulse((belt - 83.) / 66.);
+        let ripple = (belt * 0.106 + 2.7 * s - 4.6 * z + 1.3 * (5. * a).sin()).sin();
+        let pleat = pulse((y - 1235. - (x - 145.) * 0.76) / 49.) * s.powi(4);
+        let ease = fold * (ripple * 2.2 + 1.7)
+            + pleat * 2.4 * (0.133 * y - 0.11 * x).cos()
+            + if jacket { 8. } else { 0. };
         let slope = ((y - 1322.) / 160.).max(0.).powi(2);
+        let height = y - (drop + scoop * z) * slope;
+        let chest_relief = pulse((x - 74.) / 56.) * pulse((height - 1291.) / 62.);
+        let clavicle = pulse((height - 1401. - 0.16 * x) / 14.) * pulse((x - 82.) / 58.);
+        let back_relief = pulse((x - 85.) / 51.) * pulse((height - 1330.) / 73.);
+        let tailoring = z.max(0.) * ((11. + chest * 0.23) * chest_relief + 3.4 * clavicle)
+            + z.min(0.) * 8. * back_relief;
         vec3(
             s * (w + ease),
-            y - (drop + scoop * z) * slope,
-            0.5 * (f + b + (f - b) * z) + z * ease,
+            height,
+            0.5 * (f + b + (f - b) * z) + z * ease + tailoring,
         )
     };
     // Open the side of each panel at the armhole. Angle and elevation
@@ -123,7 +133,13 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
                 dye *= 1. - 0.51 * (-pocket * pocket - end).exp();
             }
             let edge = (p.y - hem).min(1482. - p.y);
-            let shade = 1. - 0.24 * (-edge / 25.).exp() - 0.10 * a.sin().powi(8);
+            let band = p.y - hem;
+            let ribbing = pulse(((band - 14.) / 14.).powi(4));
+            let shade = 1.
+                - 0.21 * (-edge / 25.).exp()
+                - 0.10 * a.sin().powi(8)
+                - 0.21 * pulse((band - 29.) / 3.)
+                - ribbing * (0.044 + 0.036 * (48. * a).cos());
             (p, dye * shade)
         });
     }

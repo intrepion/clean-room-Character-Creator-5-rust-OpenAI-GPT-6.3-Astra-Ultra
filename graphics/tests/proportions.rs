@@ -143,3 +143,29 @@ fn the_knit_neckline_curves_below_the_throat_and_rises_at_the_nape() {
         assert!(top(1.) < 1.46, "knit comes too close to the chin");
     }
 }
+
+#[test]
+fn a_narrow_waist_tapers_smoothly_into_wide_hips() {
+    let mut c = Character::default();
+    c.set("hips", 100).unwrap();
+    c.set("waist", -100).unwrap();
+    let mesh = model(&c);
+    let width = |at: f32| {
+        mesh.vertices
+            .iter()
+            .filter(|v| {
+                let [x, y, _] = v.position;
+                x < 0.195 && (y - at).abs() < 0.004
+            })
+            .map(|v| v.position[0])
+            .reduce(f32::max)
+            .unwrap()
+    };
+    // Avoid an abrupt ledge where the loose fabric meets the waistband.
+    let taper = width(1.02) - width(1.05);
+    assert!(
+        (0.0..0.024).contains(&taper),
+        "30 mm above the hem the shirt suddenly widens by {} mm",
+        taper * 1000.
+    );
+}
