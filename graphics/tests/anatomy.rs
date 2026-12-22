@@ -198,3 +198,29 @@ fn nostril_shadow_belongs_to_the_continuous_nose_surface() {
         );
     }
 }
+
+#[test]
+fn lip_edges_turn_back_into_skin_before_the_corners() {
+    for expression in [Preview::Rest, Preview::Smile] {
+        let m = posed(&Character::default(), expression);
+        let edge = m
+            .vertices
+            .iter()
+            .filter(|v| v.material == 4.)
+            .map(|v| v.position[0])
+            .fold(0., f32::max);
+        // At the centre the sealed line still has pigment. At the very
+        // end of that line it is tucked inside the flesh of the cheek.
+        let end: Vec<_> = m
+            .vertices
+            .iter()
+            .filter(|v| v.material == 4. && v.position[0] > edge - 0.0001)
+            .collect();
+        let max = end.iter().map(|v| v.color[0]).fold(0., f32::max);
+        let min = end.iter().map(|v| v.color[0]).fold(1., f32::min);
+        assert!(
+            max - min < 0.036,
+            "exposed sharp corner pigment {min}..{max}"
+        );
+    }
+}
