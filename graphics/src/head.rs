@@ -304,7 +304,7 @@ impl Face {
         let peak = self.surface(side * cx, axis).0.z + 6.45 * radius;
         let iris = palette(c, "iris");
         let scale = 1.035 * radius.sqrt();
-        let sclera_base = rgb(189., 184., 179.) * (0.916 - 0.085 * value(c, "skin"));
+        let sclera_base = rgb(201., 198., 192.) * (0.918 - 0.081 * value(c, "skin"));
         let aperture = |t: f32| {
             let x = side * (cx + width * t);
             let middle = cy + tilt * t - 0.32 * fall((t + 0.91) / 0.13);
@@ -370,7 +370,17 @@ impl Face {
             let rise = ((top - bottom) * 0.64).min(1.) * 4. * v * (1. - v);
             p.z += rise * (0.334 * lobe + 0.15 * fold);
             let pink = rgb(198., 117., 109.) * (0.86 + 0.23 * lobe + 0.14 * fold);
-            let sclera = sclera_base.lerp(rgb(161., 109., 97.), t.powi(4));
+            // Two small branching capillaries taper towards the limbus.
+            // Keep them in eye coordinates through aperture and tilt edits.
+            let temple = t.abs();
+            let vessel = v - 0.46 + 0.031 * (41. * t + side).sin() + 0.079 * (11. * t).cos();
+            let fork = (0.78 - temple).max(0.) * (1.04 + 0.27 * side);
+            let capillaries = fall(vessel / 0.023)
+                + 0.69 * fall((vessel - fork) / 0.022)
+                + 0.72 * fall((v - 0.27 - 0.054 * (24. * t + side).sin()) / 0.026);
+            let flush = (0.76 * temple * temple + 0.24 * t.powi(4))
+                * (0.76 + 0.15 * self.age + 0.54 * capillaries);
+            let sclera = sclera_base.lerp(rgb(177., 118., 118.), flush.min(1.));
             let mut color = sclera.lerp(pink, duct);
             // Pigment radiates through an amber collarette into a soft,
             // dark limbal ring. Feather both edges on the exported mesh.

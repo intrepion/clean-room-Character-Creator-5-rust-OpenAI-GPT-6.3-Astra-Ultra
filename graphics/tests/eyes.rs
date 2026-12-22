@@ -330,3 +330,25 @@ fn brows_feather_into_the_skin_at_the_nasal_bridge() {
         );
     }
 }
+
+#[test]
+fn fine_warm_tints_cross_the_sclera_near_each_temple() {
+    let mesh = posed(&Character::default(), Preview::Rest);
+    for side in [-1., 1.] {
+        let tint = mesh
+            .vertices
+            .iter()
+            .filter(|v| {
+                v.material == 3.
+                    && (0.0402..0.0408).contains(&(side * v.position[0]))
+                    && (1.619..1.6215).contains(&v.position[1])
+            })
+            .map(|v| v.color[0] / v.color[1]);
+        let high = tint.clone().reduce(f32::max).unwrap();
+        let low = tint.reduce(f32::min).unwrap();
+        assert!(
+            (0.04..0.22).contains(&(high - low)),
+            "sclera tint range {low}..{high}"
+        );
+    }
+}
