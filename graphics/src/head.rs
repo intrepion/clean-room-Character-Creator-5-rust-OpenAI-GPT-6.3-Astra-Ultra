@@ -1298,6 +1298,39 @@ fn comb(mesh: &mut Mesh, face: &Face, hair: Vec3, guides: &[Guide], side: f32, b
     }
 }
 
+// Interpolate the upper envelope of the actual collar and shoulders. Hair
+// follows its support whether the neck is broad or narrow, clothed in
+// a thick jacket or a thinner knit. Positions here are in millimetres.
+fn rest_on_collar(mesh: &mut Mesh, first: usize) {
+    let grid = |x: f32| (x * 0.125 + 18.).clamp(0., 35.);
+    let mut envelope = [[1410_f32; 37]; 37];
+    for v in &mesh.vertices[..mesh.head] {
+        let [x, y, z] = v.position;
+        if v.material == FABRIC && y > 1410. {
+            let i = grid(x) as usize;
+            let j = grid(z) as usize;
+            for row in &mut envelope[j..=j + 1] {
+                for high in &mut row[i..=i + 1] {
+                    *high = high.max(y);
+                }
+            }
+        }
+    }
+    for v in &mut mesh.vertices[first..] {
+        let [x, y, z] = v.position;
+        if y < 1530. {
+            let (a, b) = (grid(x), grid(z));
+            let (i, j) = (a as usize, b as usize);
+            let at = |row: &[f32; 37]| row[i] + (row[i + 1] - row[i]) * (a - i as f32);
+            let low = at(&envelope[j]);
+            let top = low + (at(&envelope[j + 1]) - low) * (b - j as f32);
+            let pressure = top + 2. - y;
+            let rise = 0.5 * (pressure + (pressure * pressure + 9.).sqrt());
+            v.position[1] += rise;
+        }
+    }
+}
+
 fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
     let style = c.get("hair");
     if style == 2 {
@@ -1422,9 +1455,11 @@ fn hair(mesh: &mut Mesh, c: &Character, face: &Face) {
         comb(mesh, face, hair, TUCK, 1., false);
     }
     if style == 3 {
+        let first = mesh.vertices.len();
         for side in [-1., 1.] {
             comb(mesh, face, hair, BOB, side, true);
         }
+        rest_on_collar(mesh, first);
     }
     if style == 1 {
         crop(mesh, hair, scalp);

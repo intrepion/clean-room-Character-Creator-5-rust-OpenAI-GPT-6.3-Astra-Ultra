@@ -339,3 +339,51 @@ fn bob_breaks_into_feathered_ends_before_reaching_the_shoulders() {
         "{fine} fine and {broad} broad ends"
     );
 }
+
+#[test]
+fn bob_ends_clear_the_neck_and_rest_outside_the_jacket() {
+    let mut c = Character::default();
+    c.set("hair", 3).unwrap();
+    c.set("garment", 2).unwrap();
+    for value in [-100, 0, 100] {
+        c.set("neck", value).unwrap();
+        c.set("head", -value).unwrap();
+        let m = model(&c);
+        // Measure penetration against the actual garment. Use the projected
+        // highest triangle at each hair vertex so this includes the collar.
+        let mut buried = 0;
+        let mut tips = 0;
+        let cloth = m
+            .indices
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .filter_map(|tri| {
+                let [a, b, c] = tri.map(|i| m.vertices[i as usize]);
+                (a.material == 1. && a.position[1] > 1.41)
+                    .then(|| [a, b, c].map(|v| Vec3::from(v.position)))
+            })
+            .collect::<Vec<_>>();
+        for hair in m.vertices.iter().step_by(17) {
+            let p = Vec3::from(hair.position);
+            if hair.material != 2. || p.y > 1.51 {
+                continue;
+            }
+            tips += 1;
+            let occluded = cloth.iter().any(|&[a, b, c]| {
+                if a.y.max(b.y).max(c.y) < p.y + 0.002 {
+                    return false;
+                }
+                let n = (b - a).cross(c - a);
+                let s = (p - a).cross(c - a).y / n.y;
+                let t = (b - a).cross(p - a).y / n.y;
+                s >= 0. && t >= 0. && s + t <= 1. && (a + s * (b - a) + t * (c - a)).y > p.y + 0.002
+            });
+            buried += usize::from(occluded);
+        }
+        assert!(
+            tips > 500 && buried * 100 < tips,
+            "neck {value}, {buried} of {tips} tips buried"
+        );
+    }
+}
