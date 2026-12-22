@@ -80,6 +80,14 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         2 => (12., 7.),
         _ => (31., 25.),
     };
+    // The arms lift the body of the garment through the side seams.
+    // Keep the centre of the placket grounded as each side rises.
+    let pull = |s: f32| match preview {
+        Preview::OpenArms => 1.,
+        Preview::Greeting if s < 0. => 0.74,
+        _ => 0.,
+    };
+    let hem_travel = if jacket { 16. } else { 22. };
     let cloth = |y: f32, a: f32| {
         let [w, f, b] = section(torso, y);
         let (s, z) = a.sin_cos();
@@ -113,7 +121,8 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         let ease = relief + if jacket { 8. } else { 0. };
         let slope = ((y - 1322.) / 160.).max(0.).powi(2);
         let lift = 7. * pulse((y - 1435.) / 28.) * s.powi(4);
-        let height = y - (drop + scoop * z) * slope + lift;
+        let rise = pull(s) * s * s * hem_travel * pulse(belt / 290.);
+        let height = y - (drop + scoop * z) * slope + lift + rise;
         let chest_relief = pulse((x - 74.) / 56.) * pulse((height - 1291.) / 62.);
         let clavicle = pulse((height - 1401. - 0.16 * x) / 14.) * pulse((x - 82.) / 58.);
         let back_relief = pulse((x - 85.) / 51.) * pulse((height - 1330.) / 73.);
@@ -150,8 +159,8 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
                 // Keep the zipper seam smooth as the width of the torso changes.
                 dye *= 1. - 0.39 * (-(p.x / 13.).powi(2)).exp();
             }
-            let edge = (p.y - hem).min(1482. - p.y);
-            let band = p.y - hem;
+            let band = y - hem;
+            let edge = band.min(1482. - p.y);
             let ribbing = pulse(((band - 14.) / 14.).powi(4));
             let shade = 1.
                 - 0.21 * (-edge / 25.).exp()
