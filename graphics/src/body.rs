@@ -122,7 +122,7 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
             let a = panel + (i as f32 / 26. - 1.) * (OPENING * breadth).acos();
             let p = shell(y, a);
             let mut dye = shirt;
-            if crew && p.y > 1347. - 12. * a.cos() {
+            if crew && y > 1333. {
                 dye = shirt.lerp(rgb(212., 208., 195.), 0.67);
             }
             if jacket && a.cos() > 0. {

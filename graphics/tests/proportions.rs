@@ -191,3 +191,35 @@ fn a_relaxed_hand_curls_the_shorter_fingers_further_inward() {
         "the fingers still hang in a flat plane"
     );
 }
+
+#[test]
+fn crew_yoke_follows_an_unbroken_edge_across_the_chest() {
+    let mut c = Character::default();
+    c.set("garment", 1).unwrap();
+    let mesh = model(&c);
+    let mut lower_edge = vec![];
+    for v in &mesh.vertices {
+        let [x, y, z] = v.position;
+        if (0.0..0.080).contains(&x) && (1.32..1.37).contains(&y) && z > 0.06 && v.color[0] > 0.37 {
+            lower_edge.push((x, y));
+        }
+    }
+    let mut seam = vec![];
+    for slot in 0..8 {
+        let start = slot as f32 * 0.01;
+        seam.push(
+            lower_edge
+                .iter()
+                .filter(|(x, _)| (start..start + 0.01).contains(x))
+                .map(|(_, y)| *y)
+                .reduce(f32::min)
+                .unwrap(),
+        );
+    }
+    for pair in seam.windows(2) {
+        assert!(
+            (pair[0] - pair[1]).abs() < 0.002,
+            "visible steps in yoke {seam:?}"
+        );
+    }
+}
