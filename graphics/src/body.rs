@@ -162,26 +162,7 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         for side in [-1., 1.] {
             welt(&mut mesh, &shell, hem, side, shirt);
         }
-        // The pull tab follows the fabric profile above the zipper teeth.
-        mesh.patch(20, 20, true, FABRIC, |u, v| {
-            let mut p = shell(1432. + 31. * v, 0.);
-            let (sin, cos) = (u * TAU).sin_cos();
-            let bevel = (1. - (2. * v - 1.).powi(8)).max(0.).sqrt();
-            p.x = sin * (6.4 - 2.2 * v) * bevel;
-            p.z += 5. + (1. - v) * 2. + 1.9 * cos * bevel;
-            (p, rgb(195., 181., 153.) * (0.93 + 0.07 * cos))
-        });
-        mesh.patch(10, 160, false, FABRIC, |u, v| {
-            let mut p = shell(hem + (1472. - hem) * v, 0.);
-            p.x = (u - 0.5) * 12.;
-            p.z += 2.0 + 1.7 * (u * std::f32::consts::PI).sin();
-            let teeth = if (u - 0.5).abs() < 0.26 {
-                0.68 + 0.13 * (v * TAU * 69.).cos()
-            } else {
-                0.23
-            };
-            (p, rgb(168., 161., 149.) * teeth)
-        });
+        zipper(&mut mesh, &shell, hem, shirt);
     }
     mesh.legs.start = mesh.vertices.len();
     for side in [-1., 1.] {
@@ -202,6 +183,63 @@ pub fn posed(c: &Character, preview: Preview) -> Mesh {
         mesh.recalculate_normals();
     }
     mesh
+}
+
+fn zipper(mesh: &mut Mesh, shell: &impl Fn(f32, f32) -> Vec3, hem: f32, shirt: Vec3) {
+    let metal = rgb(188., 169., 142.);
+    // A recessed tape with a raised stitched edge borders each half of
+    // the chain. Stagger the teeth on alternating sides of the centre.
+    let path: [Vec3; 209] =
+        std::array::from_fn(|j| shell(hem + (1482. - hem) * j as f32 / 208., 0.));
+    let tape = [
+        (0., 1.7, metal * 0.37),
+        (1., 2.8, metal * 0.62),
+        (2.9, 2.6, metal * 0.64),
+        (3.3, 1.1, shirt * 0.21),
+        (5., 1.9, shirt * 0.33),
+        (6., 2.8, shirt * 0.87),
+        (10., 2.4, shirt * 0.92),
+        (10.8, 2.3, shirt * 1.16),
+        (11.6, 1.9, shirt * 0.65),
+        (13., 1.2, shirt),
+    ];
+    mesh.patch_indexed(18, 208, false, FABRIC, |i, j| {
+        let (x, z, base) = tape[i.abs_diff(9)];
+        let step = if i < 9 { -1. } else { 1. };
+        let tooth = if (1.0..3.0).contains(&x) {
+            step * if j % 2 == 0 { 0.41 } else { -0.41 }
+        } else {
+            0.
+        };
+        (
+            path[j] + vec3(x * step, 0., z + tooth),
+            base * (1. + tooth * 0.51),
+        )
+    });
+
+    // Pin the ring to the slider. Let the lower end hang away from
+    // the placket so it still casts a silhouette when viewed in profile.
+    mesh.patch(14, 10, true, FABRIC, |u, v| {
+        let (s, z) = (TAU * u).sin_cos();
+        let p = shell(1462. + 17. * v, 0.);
+        let bevel = (1. - (2. * v - 1.).powi(6)).max(0.).sqrt();
+        (
+            p + vec3(5.8 * s * bevel, 0., 4.3 + 5.6 * z * bevel),
+            metal * (0.71 + 0.21 * z + 0.19 * v),
+        )
+    });
+    mesh.patch(10, 36, true, FABRIC, |u, v| {
+        let (r, z) = (TAU * u).sin_cos();
+        let (s, c) = (TAU * v).sin_cos();
+        let p = shell(1447. + 19. * c, 0.);
+        let width = 5.5 - 1.17 * c + 1.65 * r;
+        let lift = 9.1 - 1.6 * c + 1.32 * z;
+        let glint = (5.6 * z + 6. * s - 12. * c).cos();
+        (
+            p + vec3(-s * width, c * r * 2.5, lift),
+            metal * (0.79 + 0.32 * z + 0.19 * glint),
+        )
+    });
 }
 
 // Each pocket runs diagonally across the cloth. Return the rolled lip

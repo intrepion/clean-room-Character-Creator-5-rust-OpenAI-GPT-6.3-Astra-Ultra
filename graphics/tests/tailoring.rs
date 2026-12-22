@@ -121,3 +121,34 @@ fn jacket_pockets_have_two_raised_welts_seated_on_the_front_panels() {
         }
     }
 }
+
+#[test]
+fn jacket_pull_has_a_clear_opening_between_the_two_metal_edges() {
+    let mut character = Character::default();
+    character.set("garment", 2).unwrap();
+    let mesh = model(&character);
+    let mut left = 0;
+    let mut right = 0;
+    let mut obstruction = 0;
+    for v in mesh.vertices {
+        let [x, y, z] = v.position;
+        if v.material == 1.
+            && (1.425..1.435).contains(&y)
+            && x.abs() < 0.01
+            && z > 0.07
+            && v.color[0] > 0.62
+        {
+            if x < -0.002 {
+                left += 1;
+            } else if x > 0.002 {
+                right += 1;
+            } else {
+                obstruction += 1;
+            }
+        }
+    }
+    assert!(
+        left > 3 && right > 3 && obstruction == 0,
+        "metal to the left {left}, right {right}, at the centre {obstruction}"
+    );
+}
