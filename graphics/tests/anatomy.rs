@@ -609,3 +609,24 @@ fn a_hooded_fold_turns_back_above_the_outer_eye_corner() {
         }
     }
 }
+
+#[test]
+fn the_resting_lids_narrow_beyond_the_temporal_edge_of_the_iris() {
+    let mesh = graphics::model(&Character::default());
+    for side in [-1., 1.] {
+        let gap = |x: f32| {
+            let ys = mesh
+                .vertices
+                .iter()
+                .filter(|v| v.material == 3. && (v.position[0] * side - x).abs() < 0.0003)
+                .map(|v| v.position[1] * 1000.);
+            ys.clone().reduce(f32::max).unwrap() - ys.reduce(f32::min).unwrap()
+        };
+        let centre = gap(0.030);
+        let outer = gap(0.039);
+        assert!(
+            outer > 4. && outer < centre * 0.61,
+            "centre {centre} mm, outer {outer} mm"
+        );
+    }
+}

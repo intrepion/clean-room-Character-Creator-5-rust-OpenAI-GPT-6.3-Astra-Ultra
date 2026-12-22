@@ -330,14 +330,23 @@ impl Face {
             let arc = (1. - t * t).max(0.).powf(0.688);
             let notch = fall((t + 0.823) / 0.095);
             let inner = 1. + 0.24 * fall((t + 0.939) / 0.095);
+            // Relax the outer lid over the exposed white of the eye
+            // without moving the tear duct beside the nose.
+            let outer = ((t + 0.1) / 0.9).clamp(0., 1.);
+            let outer = outer * outer * (3. - 2. * outer);
             let (bottom, top) = if closed {
                 let seam = middle - (2.7 + 0.72 * t) * arc * radius;
                 (seam, seam + 0.02 * arc)
             } else {
                 (
-                    middle - (4.01 + 1.34 * t - 0.63 * t * t) * arc * inner * radius,
+                    middle - (4.01 + 1.34 * t - 0.63 * t * t - 0.68 * outer) * arc * inner * radius,
                     middle
-                        + (4.46 - 1.14 * t - 1.39 * t * t - self.age * 0.56 - 1.75 * notch)
+                        + (4.46
+                            - 1.14 * t
+                            - 1.39 * t * t
+                            - self.age * 0.56
+                            - 1.75 * notch
+                            - 1.15 * outer)
                             * inner
                             * arc
                             * radius,
